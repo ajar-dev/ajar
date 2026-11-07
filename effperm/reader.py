@@ -1,0 +1,223 @@
+"""Collect a repository's configuration into a plain, JSON-serializable snapshot.
+
+Anything that cannot be read becomes None plus an entry in `unread`.
+Unknown data is never treated as safe by the calculation.
+"""
+from __future__ import annotations
+
+import base64
+import binascii
+import re
+from datetime import datetime, timezone
+from urllib.parse import quote
+
+from .api import ApiResult, gh_get
+from .workflow_parser import parse_workflow
+
+REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+
+
+class InvalidRepo(ValueError):
+    pass
+
+
+class _Reader:
+    def __init__(self, full_name: str, get=gh_get):
+        self.base = f"repos/{full_name}"
+        self.get = get
+        self.unread: list[dict] = []
+
+    def fetch(self, what: str, path: str, paginate: bool = False) -> ApiResult:
+        result = self.get(path, paginate=paginate)
+        if not result.ok:
+            self.unread.append({
+                "what": what,
+                "endpoint": result.endpoint,
+                "status": result.status,
+                "reason": result.error,
+            })
+        return result
+
+    def workflows(self, ref: str) -> list[dict] | None:
+        states: dict[str, str] = {}
+        listed = self.fetch("estado dos workflows", f"{self.base}/actions/workflows?per_page=100", True)
+        if listed.ok:
+            states = {w["path"]: w.get("state") for w in listed.data.get("workflows", [])}
+        directory = self.fetch("pasta .github/workflows",
+                               f"{self.base}/contents/.github/workflows?ref={quote(ref, safe='')}")
+        if not directory.ok or not isinstance(directory.data, list):
+            return None
+        workflows = []
+        for entry in directory.data:
+            path = entry.get("path", "")
+            if entry.get("type") != "file" or not path.endswith((".yml", ".yaml")):
+                continue
+            content = self.fetch(f"arquivo {path}",
+                                 f"{self.base}/contents/{quote(path)}?ref={quote(ref, safe='')}")
+            if not content.ok:
+                workflows.append({"path": path, "state": states.get(path), "unreadable": True,
+                                  "triggers": [], "jobs": [], "secret_refs": [],
+                                  "github_token_lines": [], "all_secrets_lines": [],
+                                  "all_secrets_refs": [], "parse_error": content.error})
+                continue
+            try:
+                text = base64.b64decode(content.data.get("content", "")).decode("utf-8")
+            except (binascii.Error, UnicodeDecodeError, ValueError):
+                self.unread.append({"what": f"conteúdo de {path}", "endpoint": content.endpoint,
+                                    "status": 200, "reason": "não deu para decodificar"})
+                workflows.append({"path": path, "state": states.get(path), "unreadable": True,
+                                  "triggers": [], "jobs": [], "secret_refs": [],
+                                  "github_token_lines": [], "all_secrets_lines": [],
+                                  "all_secrets_refs": [], "parse_error": "conteúdo ilegível"})
+                continue
+            workflow = parse_workflow(path, text, states.get(path))
+            if workflow["parse_error"]:
+                self.unread.append({"what": f"estrutura de {path}", "endpoint": content.endpoint,
+                                    "status": 200, "reason": workflow["parse_error"]})
+            workflows.append(workflow)
+        return workflows
+
+    def environments(self) -> list[dict] | None:
+        listed = self.fetch("environments", f"{self.base}/environments?per_page=100", True)
+        if not listed.ok:
+            return None
+        environments = []
+        for raw in listed.data.get("environments", []):
+            name = raw.get("name", "")
+            encoded = quote(name, safe="")
+            reviewers, wait_timer, prevent_self_review = [], 0, False
+            for rule in raw.get("protection_rules") or []:
+                if rule.get("type") == "required_reviewers":
+                    prevent_self_review = bool(rule.get("prevent_self_review"))
+                    for item in rule.get("reviewers") or []:
+                        reviewer = item.get("reviewer") or {}
+                        reviewers.append(reviewer.get("login") or reviewer.get("slug") or "?")
+                elif rule.get("type") == "wait_timer":
+                    wait_timer = rule.get("wait_timer") or 0
+            policy = raw.get("deployment_branch_policy")
+            patterns = None
+            if policy and policy.get("custom_branch_policies"):
+                custom = self.fetch(f"regras de branch/tag do environment {name}",
+                                    f"{self.base}/environments/{encoded}/deployment-branch-policies?per_page=100",
+                                    True)
+                if custom.ok:
+                    patterns = [{"name": p.get("name"), "type": p.get("type")}
+                                for p in custom.data.get("branch_policies", [])]
+            secrets = self.fetch(f"nomes dos secrets do environment {name}",
+                                 f"{self.base}/environments/{encoded}/secrets?per_page=100", True)
+            environments.append({
+                "name": name,
+                "endpoint": f"GET /{self.base}/environments",
+                "reviewers": reviewers,
+                "prevent_self_review": prevent_self_review,
+                "wait_timer": wait_timer,
+                "can_admins_bypass": raw.get("can_admins_bypass"),
+                "branch_policy": policy,
+                "branch_patterns": patterns,
+                "secrets": [s["name"] for s in secrets.data.get("secrets", [])] if secrets.ok else None,
+            })
+        return environments
+
+    def rulesets(self) -> list[dict] | None:
+        listed = self.fetch("rulesets", f"{self.base}/rulesets?includes_parents=true&per_page=100", True)
+        if not listed.ok:
+            return None
+        rulesets = []
+        for raw in listed.data or []:
+            endpoint = f"{self.base}/rulesets/{raw['id']}"
+            detail = self.fetch(f"detalhes do ruleset {raw.get('name')}", endpoint)
+            ref_name = ((detail.data or {}).get("conditions") or {}).get("ref_name") or {} if detail.ok else {}
+            rulesets.append({
+                "id": raw["id"],
+                "name": raw.get("name"),
+                "target": raw.get("target"),
+                "enforcement": raw.get("enforcement"),
+                "source_type": raw.get("source_type"),
+                "endpoint": "GET /" + endpoint,
+                "include": ref_name.get("include") if detail.ok else None,
+                "exclude": ref_name.get("exclude") if detail.ok else None,
+                "rules": [r.get("type") for r in detail.data.get("rules", [])] if detail.ok else None,
+                # Per the REST docs, only returned to callers with write access to the ruleset.
+                "bypass_actors": detail.data.get("bypass_actors") if detail.ok else None,
+            })
+        return rulesets
+
+    def default_branch(self, branch: str) -> dict:
+        encoded = quote(branch, safe="")
+        summary = self.fetch(f"branch {branch}", f"{self.base}/branches/{encoded}")
+        rules = self.fetch(f"regras ativas na branch {branch}", f"{self.base}/rules/branches/{encoded}?per_page=100",
+                           True)
+        info = {
+            "name": branch,
+            "endpoint": f"GET /{self.base}/branches/{branch}",
+            "rules_endpoint": f"GET /{self.base}/rules/branches/{branch}",
+            "protected": summary.data.get("protected") if summary.ok else None,
+            "protection": None,
+            "active_rules": ([{"type": r.get("type"), "ruleset_id": r.get("ruleset_id")} for r in rules.data]
+                             if rules.ok else None),
+        }
+        if info["protected"]:  # details need admin rights and may come back 403
+            detail = self.fetch(f"proteção clássica da branch {branch}", f"{self.base}/branches/{encoded}/protection")
+            if detail.ok:
+                info["protection"] = {
+                    "requires_pull_request": "required_pull_request_reviews" in detail.data,
+                    "requires_status_checks": "required_status_checks" in detail.data,
+                    "restricts_pushers": "restrictions" in detail.data,
+                }
+        return info
+
+
+def read_repository(full_name: str, get=gh_get) -> dict:
+    if not REPO_RE.match(full_name):
+        raise InvalidRepo(f"repositório inválido: {full_name!r} (use owner/repo)")
+    reader = _Reader(full_name, get)
+    snapshot = {
+        "repo": None,
+        "collected_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "workflows": None,
+        "environments": None,
+        "rulesets": None,
+        "repo_secrets": None,
+        "org_secrets": None,
+        "actions": None,
+        "default_branch": None,
+        "unread": reader.unread,
+    }
+    meta = reader.fetch("dados do repositório", reader.base)
+    if not meta.ok:
+        return snapshot
+    data = meta.data
+    owner_type = (data.get("owner") or {}).get("type")
+    branch = data.get("default_branch")
+    snapshot["repo"] = {
+        "full_name": data.get("full_name"),
+        "endpoint": "GET /" + reader.base,
+        "owner_type": owner_type,
+        "default_branch": branch,
+        "visibility": data.get("visibility"),
+        "allow_forking": data.get("allow_forking"),
+        "archived": data.get("archived"),
+    }
+    if not branch:
+        reader.unread.append({"what": "branch padrão", "endpoint": snapshot["repo"]["endpoint"],
+                              "status": 200, "reason": "o repositório não informou branch padrão"})
+        return snapshot
+    snapshot["workflows"] = reader.workflows(branch)
+    snapshot["environments"] = reader.environments()
+    snapshot["rulesets"] = reader.rulesets()
+    snapshot["default_branch"] = reader.default_branch(branch)
+    secrets = reader.fetch("nomes dos secrets do repositório", f"{reader.base}/actions/secrets?per_page=100", True)
+    if secrets.ok:
+        snapshot["repo_secrets"] = [s["name"] for s in secrets.data.get("secrets", [])]
+    if owner_type == "Organization":
+        org = reader.fetch("nomes dos secrets da organização visíveis no repositório",
+                           f"{reader.base}/actions/organization-secrets?per_page=100", True)
+        if org.ok:
+            snapshot["org_secrets"] = [s["name"] for s in org.data.get("secrets", [])]
+    else:
+        snapshot["org_secrets"] = []  # a user-owned repository has no organization secrets
+    actions = reader.fetch("Actions ligado ou desligado", f"{reader.base}/actions/permissions")
+    if actions.ok:
+        snapshot["actions"] = {"enabled": actions.data.get("enabled"),
+                               "endpoint": f"GET /{reader.base}/actions/permissions"}
+    return snapshot

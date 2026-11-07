@@ -1,0 +1,568 @@
+"""Effective capabilities per role. Pure function of the snapshot: no network, no repo names.
+
+Status values:
+  yes      the role can do it
+  no       the role cannot do it
+  gated    possible only after a required reviewer approves
+  unknown  could not be determined; never counts as safe
+"""
+from __future__ import annotations
+
+import fnmatch
+import re
+
+DOC_ROLES = ("https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/"
+             "managing-repository-roles/repository-roles-for-an-organization")
+DOC_PERSONAL = "https://docs.github.com/en/account-and-profile/reference/permission-levels-for-a-personal-account-repository"
+DOC_SECURE = "https://docs.github.com/en/actions/reference/security/secure-use"
+DOC_ENVS = "https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments"
+DOC_MANAGE_ENVS = "https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments"
+DOC_SYNTAX = "https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax"
+
+ROLES = ("triage", "write", "maintain")
+PUSH_ROLES = ("write", "maintain")
+# Not in the official docs: numeric ids of base roles as bypass actors, as commonly observed.
+# An id outside this map becomes "unknown".
+BYPASS_ROLE_IDS = {"write": {4}, "maintain": {2, 4}}
+KNOWN_ROLE_IDS = {2, 4, 5}
+SEVERITY = {"yes": 3, "unknown": 2, "gated": 1, "no": 0}
+DIRECT_PUSH_RULES = {"pull_request", "update", "required_status_checks", "merge_queue"}
+PROBE_BRANCH = "effperm-probe-branch"
+DEFAULT_TAG_PROBE = "v1.0.0"
+
+
+def file_ev(path, line, detail=""):
+    return {"kind": "file", "path": path, "line": line, "detail": detail}
+
+
+def api_ev(endpoint, detail=""):
+    return {"kind": "api", "endpoint": endpoint, "detail": detail}
+
+
+def doc_ev(url, quote):
+    return {"kind": "docs", "url": url, "detail": quote}
+
+
+def _worst(statuses, default="no"):
+    statuses = list(statuses)
+    return max(statuses, key=SEVERITY.__getitem__) if statuses else default
+
+
+def _repo_ep(snapshot):
+    repo = snapshot.get("repo") or {}
+    return repo.get("endpoint", "GET /repos/?")
+
+
+def _match_ref(patterns, ref, default_branch):
+    for pattern in patterns or []:
+        if pattern == "~ALL":
+            return True
+        if pattern == "~DEFAULT_BRANCH" and ref == f"refs/heads/{default_branch}":
+            return True
+        if fnmatch.fnmatchcase(ref, pattern):
+            return True
+    return False
+
+
+def _bypass_state(ruleset, role):
+    """'bypass', 'none' or 'unknown' for a role against a ruleset."""
+    actors = ruleset.get("bypass_actors")
+    if actors is None:
+        return "unknown"
+    state = "none"
+    for actor in actors:
+        if actor.get("actor_type") != "RepositoryRole":
+            continue
+        actor_id = actor.get("actor_id")
+        if actor_id in BYPASS_ROLE_IDS.get(role, set()):
+            return "bypass"
+        if actor_id not in KNOWN_ROLE_IDS:
+            state = "unknown"
+    return state
+
+
+def ruleset_state(snapshot, target, ref, blocking, role, uncertain=frozenset()):
+    """Does an active ruleset stop `role` on this ref? -> (blocked|open|unknown, evidence)."""
+    rulesets = snapshot.get("rulesets")
+    full_name = (snapshot.get("repo") or {}).get("full_name", "?")
+    list_ep = f"GET /repos/{full_name}/rulesets"
+    if rulesets is None:
+        return "unknown", [api_ev(list_ep, "rulesets não lidos; não dá para afirmar que nada bloqueia")]
+    default_branch = (snapshot.get("repo") or {}).get("default_branch")
+    state, evidence = "open", []
+    for ruleset in rulesets:
+        if ruleset.get("enforcement") != "active" or ruleset.get("target") != target:
+            continue
+        name = ruleset.get("name")
+        if ruleset.get("rules") is None:
+            state = "unknown"
+            evidence.append(api_ev(ruleset["endpoint"], f"ruleset '{name}' ativo, mas os detalhes não foram lidos"))
+            continue
+        if not _match_ref(ruleset.get("include"), ref, default_branch) or \
+                _match_ref(ruleset.get("exclude"), ref, default_branch):
+            continue
+        rules = set(ruleset["rules"])
+        if rules & blocking:
+            bypass = _bypass_state(ruleset, role)
+            if bypass == "none":
+                evidence.append(api_ev(ruleset["endpoint"],
+                                       f"ruleset '{name}' ativo aplica {sorted(rules & blocking)} em {ref}"))
+                return "blocked", evidence
+            if bypass == "bypass":
+                evidence.append(api_ev(ruleset["endpoint"], f"ruleset '{name}' tem bypass para o papel {role}"))
+            else:
+                state = "unknown"
+                evidence.append(api_ev(ruleset["endpoint"],
+                                       f"ruleset '{name}' aplica {sorted(rules & blocking)} em {ref}, "
+                                       "mas a lista de bypass não foi lida"))
+        elif rules & uncertain:
+            state = "unknown"
+            evidence.append(api_ev(ruleset["endpoint"],
+                                   f"ruleset '{name}' tem {sorted(rules & uncertain)} em {ref}; efeito não calculado"))
+    if not evidence:
+        evidence.append(api_ev(list_ep, f"{len(rulesets)} ruleset(s) lido(s); nenhum ativo bloqueia {ref}"))
+    return state, evidence
+
+
+def tag_create_state(snapshot, tag, role):
+    return ruleset_state(snapshot, "tag", f"refs/tags/{tag}", {"creation"}, role,
+                         uncertain=frozenset({"tag_name_pattern"}))
+
+
+def probe_for_pattern(pattern):
+    """A concrete ref name matching a workflow filter pattern, or None if not derivable."""
+    probe = pattern.replace("[0-9]+", "1").replace("[0-9]", "1").replace("**", "1.0.0").replace("*", "1.0.0")
+    probe = probe.replace("?", "1")
+    return None if re.search(r"[\[\]+!]", probe) else probe
+
+
+def _tag_probes(trigger):
+    """Tags that fire this trigger -> list of probes; None inside means 'not derivable'."""
+    if trigger["event"] == "create":
+        return [DEFAULT_TAG_PROBE]
+    if trigger["event"] != "push":
+        return []
+    if "tags" in trigger:
+        return [probe_for_pattern(p) for p in trigger["tags"] if not p.startswith("!")]
+    if "tags_ignore" in trigger:
+        return [DEFAULT_TAG_PROBE]
+    if "branches" in trigger or "branches_ignore" in trigger:
+        return []  # docs: filtering only branches means tag pushes do not run the workflow
+    return [DEFAULT_TAG_PROBE]
+
+
+def _branch_probes(trigger):
+    if trigger["event"] != "push" or (("tags" in trigger or "tags_ignore" in trigger)
+                                      and "branches" not in trigger and "branches_ignore" not in trigger):
+        return []
+    if "branches" in trigger:
+        return [probe_for_pattern(p) for p in trigger["branches"] if not p.startswith("!")]
+    return [PROBE_BRANCH]
+
+
+def job_gate(snapshot, workflow, job):
+    """open|gated|unknown for the secrets of a job, based on its environment."""
+    path = workflow["path"]
+    name = job.get("environment")
+    if job.get("environment_line") is None:
+        return "open", [file_ev(path, job["line"], f"job '{job['id']}' sem environment")]
+    evidence = [file_ev(path, job["environment_line"], f"job '{job['id']}' usa environment '{name}'")]
+    if job.get("environment_dynamic"):
+        evidence[0]["detail"] = f"job '{job['id']}' define o environment por expressão; não dá para resolver"
+        return "unknown", evidence
+    environments = snapshot.get("environments")
+    if environments is None:
+        evidence.append(api_ev(f"GET /repos/{snapshot['repo']['full_name']}/environments", "environments não lidos"))
+        return "unknown", evidence
+    environment = next((e for e in environments if e["name"] == name), None)
+    if environment is None:
+        evidence.append(api_ev(f"GET /repos/{snapshot['repo']['full_name']}/environments",
+                               f"environment '{name}' não existe na configuração: sem nenhuma regra"))
+        return "open", evidence
+    if environment["reviewers"]:
+        evidence.append(api_ev(environment["endpoint"], f"'{name}' exige aprovação de required reviewer"))
+        return "gated", evidence
+    if environment.get("branch_policy"):
+        evidence.append(api_ev(environment["endpoint"],
+                               f"'{name}' só limita branch/tag, sem required reviewer; efeito não garantido"))
+        return "unknown", evidence
+    evidence.append(api_ev(environment["endpoint"], f"'{name}' não tem required reviewer nem limite de branch/tag"))
+    return "open", evidence
+
+
+def _job_credentials(workflow, job):
+    """Credentials a job can use: secrets, OIDC, inherited secrets, all secrets."""
+    credentials = []
+    for ref in workflow.get("secret_refs", []):
+        if ref.get("job") in (None, job["id"]):
+            credentials.append({"label": f"secret {ref['name']}", "name": ref["name"], "line": ref["line"]})
+    for ref in workflow.get("all_secrets_refs", []):
+        if ref.get("job") in (None, job["id"]):
+            credentials.append({"label": "todos os secrets (toJSON)", "name": None, "line": ref["line"]})
+    if job.get("secrets_inherit_line"):
+        credentials.append({"label": "secrets herdados (secrets: inherit)", "name": None,
+                            "line": job["secrets_inherit_line"]})
+    if job.get("oidc_line"):
+        credentials.append({"label": "token OIDC (id-token: write)", "name": None, "line": job["oidc_line"]})
+    return credentials
+
+
+def _actions_off(snapshot):
+    actions = snapshot.get("actions")
+    return bool(actions) and actions.get("enabled") is False
+
+
+def _actions_note(snapshot):
+    if snapshot.get("actions") is None:
+        return ["não foi possível ler se o Actions está ligado; assumido ligado (desconhecido não conta como seguro)"]
+    return []
+
+
+def _trigger_state(snapshot, workflow_path, trigger, role):
+    """Can `role` fire this trigger? -> (kind, status, evidence), kinds: tag|release|dispatch|branch."""
+    results = []
+    default_branch = snapshot["repo"]["default_branch"]
+    event = trigger["event"]
+    if event == "release":
+        results.append(("release", "yes", [doc_ev(DOC_ROLES, "Create and edit releases: write ou maior")]))
+    elif event == "workflow_dispatch":
+        results.append(("dispatch", "yes", [doc_ev(DOC_ROLES, "Create, edit, run, re-run, and cancel workflows: write ou maior")]))
+    for probe in _tag_probes(trigger):
+        if probe is None:
+            results.append(("tag", "unknown", [file_ev(workflow_path, trigger["line"], "padrão de tag não resolvido para exemplo concreto")]))
+            continue
+        state, evidence = tag_create_state(snapshot, probe, role)
+        results.append(("tag", {"open": "yes", "blocked": "no", "unknown": "unknown"}[state], evidence))
+    for probe in _branch_probes(trigger):
+        if probe is None:
+            results.append(("branch", "unknown", [file_ev(workflow_path, trigger["line"], "padrão de branch não resolvido para exemplo concreto")]))
+        elif probe == default_branch:
+            status, evidence, _ = default_push_state(snapshot, role)
+            results.append(("branch", status, evidence))
+        else:
+            state, evidence = ruleset_state(snapshot, "branch", f"refs/heads/{probe}", {"creation", "update"}, role)
+            results.append(("branch", {"open": "yes", "blocked": "no", "unknown": "unknown"}[state], evidence))
+    return results
+
+
+def automation_paths(snapshot, role):
+    """Every (workflow, job, trigger) a role can fire, with the credentials it reaches."""
+    paths = []
+    for workflow in snapshot.get("workflows") or []:
+        for trigger in workflow.get("triggers", []):
+            fired = _trigger_state(snapshot, workflow["path"], trigger, role)
+            for kind, trigger_status, trigger_evidence in fired:
+                for job in workflow.get("jobs", []):
+                    credentials = _job_credentials(workflow, job)
+                    gate, gate_evidence = job_gate(snapshot, workflow, job)
+                    if trigger_status == "no" or not credentials:
+                        status = trigger_status
+                    elif gate == "gated":
+                        status = "gated"
+                    elif gate == "unknown":
+                        status = "unknown"
+                    else:
+                        status = trigger_status
+                    evidence = [file_ev(workflow["path"], trigger["line"], f"gatilho {trigger['event']}")]
+                    if trigger.get("tags_line"):
+                        evidence.append(file_ev(workflow["path"], trigger["tags_line"],
+                                                f"filtro de tags {trigger.get('tags')}"))
+                    evidence += [file_ev(workflow["path"], c["line"], c["label"]) for c in credentials]
+                    if credentials:
+                        evidence += gate_evidence
+                    evidence += trigger_evidence
+                    paths.append({"workflow": workflow["path"], "job": job["id"], "kind": kind,
+                                  "event": trigger["event"], "status": status, "gate": gate,
+                                  "credentials": [c["label"] for c in credentials], "evidence": evidence})
+    return paths
+
+
+def default_push_state(snapshot, role):
+    info = snapshot.get("default_branch") or {}
+    branch = info.get("name", "?")
+    evidence, notes = [], []
+    protected = info.get("protected")
+    if protected is None:
+        return "unknown", [api_ev(info.get("endpoint", "GET branch"), "não foi possível ler a proteção da branch")], notes
+    status = "yes"
+    if protected:
+        details = info.get("protection")
+        if role == "maintain":
+            evidence.append(doc_ev(DOC_ROLES, "Push to protected branches: maintain ou maior (não vale para rulesets)"))
+            evidence.append(api_ev(info["endpoint"], f"{branch}: protected=true"))
+        elif details is None:
+            status = "unknown"
+            evidence.append(api_ev(info["endpoint"], f"{branch}: protected=true, detalhes não lidos"))
+        elif details["requires_pull_request"] or details["requires_status_checks"] or details["restricts_pushers"]:
+            status = "no"
+            evidence.append(api_ev(info["endpoint"] + "/protection", f"{branch}: proteção clássica restringe push direto"))
+        else:
+            evidence.append(api_ev(info["endpoint"] + "/protection", f"{branch}: proteção clássica sem restrição de push direto"))
+    else:
+        evidence.append(api_ev(info["endpoint"], f"{branch}: protected=false"))
+    rules = info.get("active_rules")
+    if rules is None:
+        status = "unknown" if status == "yes" else status
+        evidence.append(api_ev(info.get("rules_endpoint", "GET rules"), "regras ativas da branch não lidas"))
+    else:
+        blocking = sorted({r["type"] for r in rules if r["type"] in DIRECT_PUSH_RULES})
+        if blocking:
+            by_id = {r["id"]: r for r in snapshot.get("rulesets") or []}
+            bypass = {_bypass_state(by_id[r["ruleset_id"]], role) if r.get("ruleset_id") in by_id else "unknown"
+                      for r in rules if r["type"] in DIRECT_PUSH_RULES}
+            evidence.append(api_ev(info["rules_endpoint"], f"regras ativas em {branch}: {blocking}"))
+            if bypass == {"bypass"}:
+                notes.append("o papel tem bypass nessas regras")
+            elif "bypass" in bypass or "unknown" in bypass:
+                status = "unknown"
+            else:
+                status = "no"
+        else:
+            evidence.append(api_ev(info["rules_endpoint"], f"{len(rules)} regra(s) ativa(s) em {branch}; nenhuma impede push direto"))
+    return status, evidence, notes
+
+
+def _workflow_placement(snapshot, role):
+    """Can the role place a new workflow on a new branch? open|blocked|unknown."""
+    state, evidence = ruleset_state(snapshot, "branch", f"refs/heads/{PROBE_BRANCH}", {"creation"}, role)
+    for ruleset in snapshot.get("rulesets") or []:
+        if ruleset.get("enforcement") == "active" and ruleset.get("target") == "push" \
+                and "file_path_restriction" in (ruleset.get("rules") or []):
+            state = "unknown"
+            evidence.append(api_ev(ruleset["endpoint"], "regra de push pode restringir caminhos de arquivo"))
+    return state, evidence
+
+
+def secret_analysis(snapshot, role):
+    """Which secrets a push-capable role can read through a workflow it writes itself."""
+    full_name = snapshot["repo"]["full_name"]
+    secrets_ep = f"GET /repos/{full_name}/actions/secrets"
+    org_ep = f"GET /repos/{full_name}/actions/organization-secrets"
+    repo_list, org_list = snapshot.get("repo_secrets"), snapshot.get("org_secrets")
+    environments = snapshot.get("environments") or []
+    entries = {}
+
+    def add(name, status, evidence, note=""):
+        entry = entries.setdefault(name, {"name": name, "status": "no", "evidence": [], "notes": []})
+        entry["evidence"].extend(evidence)
+        if note:
+            entry["notes"].append(note)
+        entry["status"] = _worst([entry["status"], status])
+
+    for name in repo_list or []:
+        add(name, "yes", [api_ev(secrets_ep, f"{name} existe no nível do repositório")])
+    for name in org_list or []:
+        add(name, "yes", [api_ev(org_ep, f"{name} é secret da organização visível no repositório")])
+    for environment in environments:
+        for name in environment.get("secrets") or []:
+            gated = bool(environment["reviewers"])
+            has_policy = bool(environment.get("branch_policy"))
+            status = "gated" if gated else ("unknown" if has_policy else "yes")
+            add(name, status, [api_ev(environment["endpoint"], f"{name} existe no environment '{environment['name']}'")])
+
+    all_visible = None if repo_list is None or org_list is None else set(repo_list) | set(org_list)
+    for workflow in snapshot.get("workflows") or []:
+        for ref in workflow.get("secret_refs", []):
+            jobs = [j for j in workflow.get("jobs", []) if ref.get("job") in (None, j["id"])] or [None]
+            for job in jobs:
+                gate, gate_evidence = job_gate(snapshot, workflow, job) if job else ("open", [])
+                evidence = [file_ev(workflow["path"], ref["line"], f"usa {ref['name']}")] + gate_evidence
+                if gate == "gated":
+                    # Same name may also exist at repository level, which stays readable.
+                    status = "unknown" if all_visible is None else ("yes" if ref["name"] in all_visible else "gated")
+                    add(ref["name"], status, evidence)
+                elif gate == "unknown":
+                    add(ref["name"], "unknown", evidence)
+                else:
+                    environment = next((e for e in environments if e["name"] == (job or {}).get("environment")), None)
+                    in_env = environment is not None and environment.get("secrets") is not None \
+                        and ref["name"] in environment["secrets"]
+                    env_unknown = environment is not None and environment.get("secrets") is None
+                    if all_visible is None or env_unknown:
+                        add(ref["name"], "yes", evidence, "a lista de secrets não foi lida; vale se o secret existir")
+                    elif ref["name"] in all_visible or in_env:
+                        add(ref["name"], "yes", evidence)
+                    else:
+                        add(ref["name"], "no", evidence, "referenciado no workflow, mas não existe nas listas lidas")
+    return list(entries.values()), repo_list, org_list
+
+
+def _cap(cap_id, role, status, summary, evidence, notes=None, details=None, repo_specific=True):
+    return {"id": cap_id, "role": role, "status": status, "summary": summary, "evidence": evidence,
+            "notes": notes or [], "details": details or [], "repo_specific": repo_specific}
+
+
+def _no_push_evidence(snapshot):
+    return [doc_ev(DOC_ROLES, "Push to (write) the assigned repositories: write ou maior"),
+            api_ev(_repo_ep(snapshot), "papel calculado para este repositório")]
+
+
+def _capabilities_for_role(snapshot, role):
+    repo = snapshot["repo"]
+    pushes = role in PUSH_ROLES
+    caps = []
+    public_fork = repo.get("visibility") == "public" and repo.get("allow_forking") is not False
+    caps.append(_cap("propose_via_fork", role, "yes" if public_fork else "unknown",
+                     "propor mudanças por pull request a partir de um fork",
+                     [api_ev(repo["endpoint"], f"visibility={repo.get('visibility')}, allow_forking={repo.get('allow_forking')}")]))
+    caps.append(_cap("triage_issues_prs", role, "yes",
+                     "organizar issues e pull requests (rótulos, fechar, atribuir, milestones, pedir revisão)",
+                     [doc_ev(DOC_ROLES, "Apply/dismiss labels; Close, reopen, and assign; Apply milestones; Request reviews: triage ou maior")],
+                     repo_specific=False))
+    if not pushes:
+        note = "sem push e sem rodar workflows; esses itens não dependem da configuração deste repositório"
+        for cap_id, summary in (("push_branches", "criar branch e dar push"),
+                                ("push_default_branch", "dar push direto na branch padrão"),
+                                ("merge_prs", "fazer merge de pull request"),
+                                ("create_tags", "criar tags"),
+                                ("create_github_release", "criar GitHub Release com anexos"),
+                                ("trigger_tag_workflows", "disparar workflows por tag"),
+                                ("run_release_automation", "disparar automação de release com credencial"),
+                                ("run_credentialed_workflow", "rodar outro workflow com credencial"),
+                                ("read_repo_secrets", "ler secrets via workflow"),
+                                ("overwrite_repo_secrets", "criar ou sobrescrever secrets do repositório")):
+            caps.append(_cap(cap_id, role, "no", summary, _no_push_evidence(snapshot), [note]))
+    else:
+        state, evidence = ruleset_state(snapshot, "branch", f"refs/heads/{PROBE_BRANCH}", {"creation"}, role)
+        caps.append(_cap("push_branches", role, {"open": "yes", "blocked": "no", "unknown": "unknown"}[state],
+                         "criar branch e dar push (incluindo arquivos de workflow novos)",
+                         evidence + [doc_ev(DOC_ROLES, "Push to the assigned repositories: write ou maior")]))
+        status, evidence, notes = default_push_state(snapshot, role)
+        caps.append(_cap("push_default_branch", role, status,
+                         f"dar push direto na branch padrão ({repo['default_branch']})", evidence, notes))
+        caps.append(_cap("merge_prs", role, "yes", "fazer merge de pull request",
+                         [doc_ev(DOC_ROLES, "Merge a pull request: write ou maior"),
+                          api_ev((snapshot.get("default_branch") or {}).get("rules_endpoint", repo["endpoint"]),
+                                 "revisões exigidas na branch, se houver, continuam valendo")]))
+
+        patterns = sorted({probe for w in snapshot.get("workflows") or [] for t in w.get("triggers", [])
+                           for probe in _tag_probes(t) if probe}) or [DEFAULT_TAG_PROBE]
+        results = [(p, *tag_create_state(snapshot, p, role)) for p in patterns]
+        status = _worst([{"open": "yes", "blocked": "no", "unknown": "unknown"}[r[1]] for r in results])
+        caps.append(_cap("create_tags", role, status, f"criar tags (exemplos testados: {', '.join(patterns)})",
+                         [e for r in results for e in r[2]]))
+        caps.append(_cap("create_github_release", role, "yes", "criar GitHub Release com anexos",
+                         [doc_ev(DOC_ROLES, "Create and edit releases: write ou maior"),
+                          api_ev(repo["endpoint"], "papel calculado para este repositório")],
+                         ["o limite de tag só impede tag nova; release pode usar tag que já existe"]))
+
+        workflows = snapshot.get("workflows")
+        unread_wf = workflows is None
+        all_paths = automation_paths(snapshot, role)
+        actions_off = _actions_off(snapshot)
+        actions_evidence = [api_ev(snapshot["actions"]["endpoint"], "Actions desligado")] if actions_off else []
+        extra_notes = _actions_note(snapshot)
+
+        def summarize(paths, cap_id, summary, none_detail):
+            if actions_off:
+                return _cap(cap_id, role, "no", summary, actions_evidence)
+            if unread_wf:
+                return _cap(cap_id, role, "unknown", summary,
+                            [api_ev(f"GET /repos/{repo['full_name']}/contents/.github/workflows", "workflows não lidos")])
+            live = [p for p in paths if p["status"] != "no"]
+            if not paths:
+                return _cap(cap_id, role, "no", summary,
+                            [api_ev(f"GET /repos/{repo['full_name']}/contents/.github/workflows", none_detail)])
+            status = _worst([p["status"] for p in paths])
+            chosen = live or paths
+            return _cap(cap_id, role, status, summary,
+                        [e for p in chosen for e in p["evidence"]], extra_notes,
+                        [{"workflow": p["workflow"], "job": p["job"], "event": p["event"],
+                          "status": p["status"], "credentials": p["credentials"]} for p in chosen])
+
+        caps.append(summarize([p for p in all_paths if p["kind"] == "tag"], "trigger_tag_workflows",
+                              "disparar workflows ao criar tag", "nenhum workflow lido dispara por tag"))
+        caps.append(summarize([p for p in all_paths if p["kind"] in ("tag", "release") and p["credentials"]],
+                              "run_release_automation", "disparar automação de release com credencial (tag ou release)",
+                              "nenhum workflow lido combina gatilho de tag/release com credencial"))
+        caps.append(summarize([p for p in all_paths if p["kind"] in ("dispatch", "branch") and p["credentials"]],
+                              "run_credentialed_workflow",
+                              "rodar workflow com credencial por workflow_dispatch ou push em branch",
+                              "nenhum workflow lido combina esses gatilhos com credencial"))
+
+        entries, repo_list, org_list = secret_analysis(snapshot, role)
+        placement, placement_evidence = _workflow_placement(snapshot, role)
+        evidence = [e for entry in entries for e in entry["evidence"]]
+        notes = [n for entry in entries for n in entry["notes"]]
+        statuses = [entry["status"] for entry in entries]
+        secrets_ep = f"GET /repos/{repo['full_name']}/actions/secrets"
+        if repo_list is None:
+            statuses.append("unknown")
+            evidence.append(api_ev(secrets_ep, "lista de secrets do repositório não lida; pode haver secret não referenciado"))
+        if org_list is None:
+            statuses.append("unknown")
+            evidence.append(api_ev(f"GET /repos/{repo['full_name']}/actions/organization-secrets", "secrets da organização não lidos"))
+        if snapshot.get("environments") is None or any(e.get("secrets") is None for e in snapshot.get("environments") or []):
+            statuses.append("unknown")
+            evidence.append(api_ev(f"GET /repos/{repo['full_name']}/environments", "secrets de environment não lidos por completo"))
+        if unread_wf:
+            statuses.append("unknown")
+        status = _worst(statuses)
+        if not evidence:
+            evidence.append(api_ev(secrets_ep, "listas lidas e vazias; nenhum workflow referencia secret"))
+        if status == "yes" and placement != "open":
+            status = "unknown"
+            evidence += placement_evidence
+        if actions_off:
+            status, evidence = "no", actions_evidence
+        evidence.append(doc_ev(DOC_SECURE, "Any user with write access to your repository has read access to all secrets configured in your repository."))
+        caps.append(_cap("read_repo_secrets", role, status, "ler secrets com um workflow próprio numa branch nova", evidence,
+                         sorted(set(notes)) + extra_notes,
+                         [{"secret": e["name"], "status": e["status"]} for e in entries]))
+        referenced = sorted({r["name"] for w in snapshot.get("workflows") or [] for r in w.get("secret_refs", [])})
+        caps.append(_cap("overwrite_repo_secrets", role, "yes", "criar ou sobrescrever secrets do nível do repositório",
+                         [doc_ev(DOC_ROLES, "Create, update, and delete GitHub Actions secrets: write ou maior"),
+                          api_ev(repo["endpoint"], "papel calculado para este repositório")],
+                         [f"workflows usam: {', '.join(referenced)}"] if referenced else []))
+
+    for cap_id, summary, doc in (("change_rulesets", "mudar rulesets ou proteção de branch",
+                                  doc_ev(DOC_ROLES, "Manage branch protection rules and repository rulesets: só admin")),
+                                 ("configure_environments", "configurar environment e required reviewers",
+                                  doc_ev(DOC_MANAGE_ENVS, "To configure an environment in an organization repository, you must have admin access"))):
+        caps.append(_cap(cap_id, role, "no", summary, [doc], repo_specific=False))
+    return caps
+
+
+def _alerts(snapshot):
+    alerts = []
+    for workflow in snapshot.get("workflows") or []:
+        for trigger in workflow.get("triggers", []):
+            if trigger["event"] in ("pull_request_target", "workflow_run"):
+                alerts.append({"message": f"{workflow['path']} usa {trigger['event']}, que pode rodar com acesso de escrita e secrets",
+                               "evidence": [file_ev(workflow["path"], trigger["line"], trigger["event"]),
+                                            doc_ev(DOC_SECURE, "may have repository write access and access to referenced secrets")]})
+        if workflow.get("state") and workflow["state"] != "active":
+            alerts.append({"message": f"{workflow['path']} está com estado {workflow['state']}; quem pode editar workflows pode reativar",
+                           "evidence": [file_ev(workflow["path"], 1, f"state={workflow['state']}")]})
+    return alerts
+
+
+def analyze(snapshot):
+    """Return per-role capabilities, alerts, and role availability for a snapshot."""
+    if not snapshot.get("repo"):
+        return {"repo": None, "readable": False, "capabilities": {}, "alerts": [],
+                "unread": snapshot.get("unread", [])}
+    repo = snapshot["repo"]
+    if not repo.get("default_branch"):
+        return {"repo": repo.get("full_name"), "readable": False, "capabilities": {}, "alerts": [],
+                "unread": snapshot.get("unread", [])}
+    org = repo.get("owner_type") == "Organization"
+    known_owner = repo.get("owner_type") in ("Organization", "User")
+    availability = {
+        role: {
+            "grantable": True if org else ("unknown" if not known_owner else role == "write"),
+            "note": "" if org else ("colaborador de repositório pessoal equivale, na prática, a este papel" if role == "write"
+                                    else "repositório de conta pessoal só tem dono e colaborador; este papel não existe aqui"),
+            "evidence": [api_ev(repo["endpoint"], f"owner.type={repo.get('owner_type')}")] +
+                        ([] if org else [doc_ev(DOC_PERSONAL, "the repository owner and collaborators")]),
+        } for role in ROLES
+    }
+    return {
+        "repo": repo["full_name"],
+        "readable": True,
+        "owner_type": repo.get("owner_type"),
+        "role_availability": availability,
+        "capabilities": {role: _capabilities_for_role(snapshot, role) for role in ROLES},
+        "alerts": _alerts(snapshot),
+        "unread": snapshot.get("unread", []),
+    }
