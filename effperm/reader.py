@@ -153,18 +153,44 @@ class _Reader:
             "rules_endpoint": f"GET /{self.base}/rules/branches/{branch}",
             "protected": summary.data.get("protected") if summary.ok else None,
             "protection": None,
-            "active_rules": ([{"type": r.get("type"), "ruleset_id": r.get("ruleset_id")} for r in rules.data]
+            "active_rules": ([{"type": r.get("type"), "ruleset_id": r.get("ruleset_id"),
+                               "parameters": r.get("parameters")} for r in rules.data]
                              if rules.ok else None),
         }
         if info["protected"]:  # details need admin rights and may come back 403
             detail = self.fetch(f"proteção clássica da branch {branch}", f"{self.base}/branches/{encoded}/protection")
             if detail.ok:
+                reviews = detail.data.get("required_pull_request_reviews") or {}
                 info["protection"] = {
+                    "required_approvals": reviews.get("required_approving_review_count", 0),
+                    "dismisses_stale": bool(reviews.get("dismiss_stale_reviews")),
+                    "requires_last_push_approval": bool(reviews.get("require_last_push_approval")),
                     "requires_pull_request": "required_pull_request_reviews" in detail.data,
                     "requires_status_checks": "required_status_checks" in detail.data,
                     "restricts_pushers": "restrictions" in detail.data,
                 }
         return info
+
+    def release_state(self) -> dict:
+        """Tags, published releases and the immutable releases setting."""
+        state = {"tags": None, "releases": None, "immutable_releases": None}
+        tags = self.fetch("tags existentes", f"{self.base}/tags?per_page=1")
+        if tags.ok:
+            state["tags"] = {"any": bool(tags.data), "endpoint": f"GET /{self.base}/tags"}
+        releases = self.fetch("releases publicadas", f"{self.base}/releases?per_page=100", True)
+        if releases.ok:
+            items = releases.data or []
+            state["releases"] = {"count": len(items),
+                                 "mutable": sum(1 for r in items if r.get("immutable") is not True),
+                                 "endpoint": f"GET /{self.base}/releases"}
+        # The docs say 404 means "not enabled", but this endpoint answered 200 with enabled=false
+        # when tested. So 403/404 stay unknown instead of being read as a setting.
+        immutable = self.fetch("immutable releases", f"{self.base}/immutable-releases")
+        if immutable.ok:
+            state["immutable_releases"] = {"enabled": immutable.data.get("enabled"),
+                                           "enforced_by_owner": immutable.data.get("enforced_by_owner"),
+                                           "endpoint": f"GET /{self.base}/immutable-releases"}
+        return state
 
 
 def read_repository(full_name: str, get=gh_get) -> dict:
@@ -181,6 +207,9 @@ def read_repository(full_name: str, get=gh_get) -> dict:
         "org_secrets": None,
         "actions": None,
         "default_branch": None,
+        "tags": None,
+        "releases": None,
+        "immutable_releases": None,
         "unread": reader.unread,
     }
     meta = reader.fetch("dados do repositório", reader.base)
@@ -206,6 +235,7 @@ def read_repository(full_name: str, get=gh_get) -> dict:
     snapshot["environments"] = reader.environments()
     snapshot["rulesets"] = reader.rulesets()
     snapshot["default_branch"] = reader.default_branch(branch)
+    snapshot.update(reader.release_state())
     secrets = reader.fetch("nomes dos secrets do repositório", f"{reader.base}/actions/secrets?per_page=100", True)
     if secrets.ok:
         snapshot["repo_secrets"] = [s["name"] for s in secrets.data.get("secrets", [])]

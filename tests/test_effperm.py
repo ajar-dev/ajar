@@ -41,7 +41,7 @@ jobs:
 
 
 def snap(workflows=None, repo_secrets=(), owner_type="User", full_name="acme/widget", environments=(), rulesets=(),
-         protected=False, active_rules=()):
+         protected=False, active_rules=(), immutable=False, releases=(0, 0), tags=False):
     workflows = {"ci.yml": CI} if workflows is None else workflows
     return {
         "repo": {"full_name": full_name, "endpoint": f"GET /repos/{full_name}", "owner_type": owner_type,
@@ -55,6 +55,11 @@ def snap(workflows=None, repo_secrets=(), owner_type="User", full_name="acme/wid
         "default_branch": {"name": "main", "endpoint": f"GET /repos/{full_name}/branches/main",
                            "rules_endpoint": f"GET /repos/{full_name}/rules/branches/main",
                            "protected": protected, "protection": None, "active_rules": list(active_rules)},
+        "tags": None if tags is None else {"any": tags, "endpoint": f"GET /repos/{full_name}/tags"},
+        "releases": None if releases is None else {"count": releases[0], "mutable": releases[1],
+                                                   "endpoint": f"GET /repos/{full_name}/releases"},
+        "immutable_releases": None if immutable is None else {"enabled": immutable, "enforced_by_owner": False,
+                                                              "endpoint": f"GET /repos/{full_name}/immutable-releases"},
         "unread": [],
     }
 
@@ -332,6 +337,213 @@ class NothingHardcodedTests(unittest.TestCase):
         self.assertEqual(looks_auto["decision"], "grant_now")
 
 
+def pr_rule(approvals=1, dismiss=True, last_push=False, ruleset_id=9):
+    return {"type": "pull_request", "ruleset_id": ruleset_id,
+            "parameters": {"required_approving_review_count": approvals, "dismiss_stale_reviews_on_push": dismiss,
+                           "require_last_push_approval": last_push}}
+
+
+def branch_ruleset(bypass=(), ruleset_id=9):
+    return {"id": ruleset_id, "name": "main", "target": "branch", "enforcement": "active",
+            "endpoint": f"GET /repos/acme/widget/rulesets/{ruleset_id}", "include": ["~DEFAULT_BRANCH"], "exclude": [],
+            "rules": ["pull_request"], "bypass_actors": None if bypass is None else list(bypass)}
+
+
+def plan_item(rec, change_id):
+    return next(c for c in rec["config_changes"] if c["id"] == change_id)
+
+
+class DefaultBranchRiskTests(unittest.TestCase):
+    def test_unprotected_branch_allows_both(self):
+        for cap in ("push_default_branch", "land_without_approval"):
+            self.assertEqual(status(snap(), "write", cap), "yes")
+
+    def test_pull_request_with_fresh_approval_stops_both(self):
+        snapshot = snap(rulesets=[branch_ruleset()], active_rules=[pr_rule()])
+        for cap in ("push_default_branch", "land_without_approval"):
+            self.assertEqual(status(snapshot, "write", cap), "no")
+
+    def test_zero_approvals_stops_push_but_not_landing(self):
+        snapshot = snap(rulesets=[branch_ruleset()], active_rules=[pr_rule(approvals=0)])
+        self.assertEqual(status(snapshot, "write", "push_default_branch"), "no")
+        self.assertEqual(status(snapshot, "write", "land_without_approval"), "yes")
+
+    def test_stale_approval_does_not_count(self):
+        snapshot = snap(rulesets=[branch_ruleset()], active_rules=[pr_rule(dismiss=False, last_push=False)])
+        self.assertEqual(status(snapshot, "write", "land_without_approval"), "yes")
+
+    def test_last_push_approval_counts(self):
+        snapshot = snap(rulesets=[branch_ruleset()], active_rules=[pr_rule(dismiss=False, last_push=True)])
+        self.assertEqual(status(snapshot, "write", "land_without_approval"), "no")
+
+    def test_unreadable_bypass_is_unknown(self):
+        snapshot = snap(rulesets=[branch_ruleset(bypass=None)], active_rules=[pr_rule()])
+        self.assertEqual(status(snapshot, "write", "land_without_approval"), "unknown")
+
+    def test_unread_rules_are_unknown(self):
+        snapshot = snap()
+        snapshot["default_branch"]["active_rules"] = None
+        self.assertEqual(status(snapshot, "write", "land_without_approval"), "unknown")
+
+    def test_classic_protection_approval_needs_freshness(self):
+        snapshot = snap(protected=True)
+        snapshot["default_branch"]["protection"] = {"requires_pull_request": True, "requires_status_checks": False,
+                                                    "restricts_pushers": False, "required_approvals": 1,
+                                                    "dismisses_stale": True, "requires_last_push_approval": False}
+        self.assertEqual(status(snapshot, "write", "land_without_approval"), "no")
+        self.assertEqual(status(snapshot, "maintain", "land_without_approval"), "yes")  # docs: maintain pushes past it
+        snapshot["default_branch"]["protection"]["dismisses_stale"] = False
+        self.assertEqual(status(snapshot, "write", "land_without_approval"), "yes")
+
+
+class ReleaseRiskTests(unittest.TestCase):
+    def test_write_publishes_new_release_triage_does_not(self):
+        self.assertEqual(status(snap(), "write", "create_github_release"), "yes")
+        self.assertEqual(status(snap(), "triage", "create_github_release"), "no")
+        self.assertEqual(status(snap(), "triage", "replace_release_assets"), "no")
+
+    def test_ruleset_on_version_tags_leaves_other_tags_open(self):
+        snapshot = snap(rulesets=[tag_ruleset()])
+        self.assertEqual(status(snapshot, "write", "create_tags"), "no")
+        self.assertEqual(status(snapshot, "write", "create_github_release"), "yes")
+
+    def test_ruleset_on_all_tags_with_existing_tag_still_allows_release(self):
+        snapshot = snap(rulesets=[tag_ruleset(include=("~ALL",))], tags=True)
+        self.assertEqual(status(snapshot, "write", "create_github_release"), "yes")
+
+    def test_ruleset_on_all_tags_and_no_tags_is_unknown_not_safe(self):
+        snapshot = snap(rulesets=[tag_ruleset(include=("~ALL",))], tags=False)
+        self.assertEqual(status(snapshot, "write", "create_github_release"), "unknown")
+        snapshot = snap(rulesets=[tag_ruleset(include=("~ALL",))], tags=None)
+        self.assertEqual(status(snapshot, "write", "create_github_release"), "unknown")
+
+    def test_unfiltered_trigger_is_not_stopped_by_version_tag_ruleset(self):
+        text = "on:\n  push:\njobs:\n  a:\n    env:\n      T: ${{ secrets.K }}\n"
+        snapshot = snap({"x.yml": text}, ["K"], rulesets=[tag_ruleset()])
+        self.assertEqual(status(snapshot, "write", "run_release_automation"), "yes")
+
+    def test_immutable_setting_drives_asset_replacement(self):
+        self.assertEqual(status(snap(immutable=False), "write", "replace_release_assets"), "yes")
+        self.assertEqual(status(snap(immutable=True), "write", "replace_release_assets"), "no")
+        self.assertEqual(status(snap(immutable=None), "write", "replace_release_assets"), "unknown")
+
+    def test_old_mutable_releases_stay_exposed_even_when_enabled(self):
+        snapshot = snap(immutable=True, releases=(3, 2))
+        self.assertEqual(status(snapshot, "write", "replace_release_assets"), "yes")
+
+    def test_mutable_release_is_known_without_reading_the_setting(self):
+        self.assertEqual(status(snap(immutable=None, releases=(3, 3)), "write", "replace_release_assets"), "yes")
+
+    def test_unread_releases_are_unknown(self):
+        self.assertEqual(status(snap(immutable=True, releases=None), "write", "replace_release_assets"), "unknown")
+
+
+class ProtectionRecommendationTests(unittest.TestCase):
+    def test_release_and_push_do_not_hold_write_back(self):
+        rec = recommend(snap({"ci.yml": CI}, []))
+        self.assertEqual(rec["decision"], "grant_now")
+        self.assertEqual(rec["recommended_now"], "write")
+        unlocked = {u["id"]: u["status"] for u in rec["unlocks_now"]}
+        self.assertEqual(unlocked["create_github_release"], "yes")
+        self.assertEqual(unlocked["push_default_branch"], "yes")
+
+    def test_all_three_protections_are_listed_when_missing(self):
+        ids = [c["id"] for c in recommend(snap({"ci.yml": CI}, []))["config_changes"]]
+        self.assertEqual(ids, ["default_branch_ruleset", "tag_ruleset", "immutable_releases"])
+
+    def test_protections_already_in_place_are_not_repeated(self):
+        snapshot = snap({"ci.yml": CI}, [], rulesets=[branch_ruleset(), tag_ruleset()], active_rules=[pr_rule()], immutable=True)
+        self.assertEqual(recommend(snapshot)["config_changes"], [])
+
+    def test_unreadable_immutable_setting_still_recommends_it(self):
+        self.assertIn("immutable_releases", [c["id"] for c in recommend(snap({"ci.yml": CI}, [], immutable=None))["config_changes"]])
+
+    def test_each_protection_is_measured_alone(self):
+        rec = recommend(snap({"ci.yml": CI}, []))
+        effects = {c["id"]: {e["id"]: e["after"] for e in c["effects"]} for c in rec["config_changes"]}
+        self.assertEqual(effects["default_branch_ruleset"], {"push_default_branch": "no", "land_without_approval": "no"})
+        self.assertEqual(effects["tag_ruleset"], {"create_tags": "no"})
+        self.assertEqual(effects["immutable_releases"], {"replace_release_assets": "no"})
+
+    def test_only_secret_move_is_required(self):
+        rec = recommend(snap({"rel.yml": TAG_RELEASE}, ["SHIP_KEY"]))
+        self.assertEqual([c["id"] for c in rec["config_changes"] if c["required"]], ["move_secrets_to_environment"])
+        self.assertTrue(rec["simulation_after_changes"]["required_changes_clear_high_risk"])
+
+    def test_no_configuration_zeroes_the_release_risk(self):
+        rec = recommend(snap({"ci.yml": CI}, []))
+        self.assertEqual(rec["simulation_after_changes"]["status_after"]["create_github_release"], "yes")
+        self.assertIn("GitHub Release nova com anexos", rec["residual_risk"])
+        self.assertIn("v*", rec["residual_risk"])
+        self.assertEqual(rec["residual_risk"].count("\n"), 0)
+
+    def test_residual_risk_names_old_mutable_releases(self):
+        self.assertIn("releases publicadas sem trava", recommend(snap({"ci.yml": CI}, [], releases=(2, 2)))["residual_risk"])
+
+    def test_simulation_never_changes_the_input(self):
+        snapshot = snap({"rel.yml": TAG_RELEASE}, ["SHIP_KEY"])
+        before = copy.deepcopy(snapshot)
+        recommend(snapshot)
+        self.assertEqual(snapshot, before)
+
+    def test_personal_repo_note_states_collaborator_and_alternative(self):
+        for snapshot in (snap({"ci.yml": CI}, []), snap({"rel.yml": TAG_RELEASE}, ["SHIP_KEY"])):
+            text = recommend(snapshot)["availability_note"]["text"]
+            self.assertIn("só existe colaborador (= write)", text)
+            self.assertIn("o mantenedor faz os merges e recebe as contribuições por pull request", text)
+
+    def test_report_shows_protections_and_residual(self):
+        text = render_recommendation(recommend(snap({"ci.yml": CI}, [])))
+        for expected in ("efeito:", "limite:", "Risco que sobra", "immutable releases"):
+            self.assertIn(expected, text)
+
+
+class WithoutSecretListTests(unittest.TestCase):
+    """Third-party repositories always answer 403 on the secret list."""
+
+    def test_secret_cited_in_workflow_already_counts(self):
+        snapshot = snap({"rel.yml": TAG_RELEASE}, None)
+        self.assertEqual(status(snapshot, "write", "read_repo_secrets"), "yes")
+        self.assertEqual(status(snapshot, "write", "run_release_automation"), "yes")
+        self.assertEqual(recommend(snapshot)["decision"], "harden_first")
+
+    def test_nothing_cited_is_unknown_not_safe(self):
+        snapshot = snap({"ci.yml": CI}, None)
+        self.assertEqual(status(snapshot, "write", "read_repo_secrets"), "unknown")
+        self.assertEqual(recommend(snapshot)["decision"], "confirm_first")
+
+    def test_list_is_extra_evidence_not_a_requirement(self):
+        with_list = recommend(snap({"rel.yml": TAG_RELEASE}, ["SHIP_KEY"]))
+        without = recommend(snap({"rel.yml": TAG_RELEASE}, None))
+        self.assertEqual(with_list["decision"], without["decision"])
+        self.assertEqual(with_list["recommended_now"], without["recommended_now"])
+
+
+class RealResultTests(unittest.TestCase):
+    """The go/no-go criterion, checked on the saved real snapshots."""
+
+    @staticmethod
+    def load(name):
+        return json.loads((ROOT / "results" / name).read_text())["snapshot"]
+
+    def test_same_request_gets_different_recommendation(self):
+        auto = recommend(self.load("MuriloDPV__demo-autorelease.json"))
+        manual = recommend(self.load("MuriloDPV__demo-manual-release.json"))
+        self.assertEqual((auto["decision"], manual["decision"]), ("harden_first", "grant_now"))
+        self.assertEqual(manual["recommended_now"], "write")
+        self.assertNotEqual(auto["recommended_now"], manual["recommended_now"])
+
+    def test_real_lists_were_actually_read(self):
+        self.assertEqual(self.load("MuriloDPV__demo-autorelease.json")["repo_secrets"], ["DEMO_PUBLISH_TOKEN"])
+        self.assertEqual(self.load("MuriloDPV__demo-manual-release.json")["repo_secrets"], [])
+
+    def test_real_snapshot_without_list_behaves_like_third_party(self):
+        auto, manual = self.load("MuriloDPV__demo-autorelease.json"), self.load("MuriloDPV__demo-manual-release.json")
+        auto["repo_secrets"] = manual["repo_secrets"] = None
+        self.assertEqual(recommend(auto)["decision"], "harden_first")
+        self.assertEqual(recommend(manual)["decision"], "confirm_first")
+
+
 class FakeApi:
     """Stands in for gh_get; routes by path suffix."""
 
@@ -375,6 +587,30 @@ class ReaderTests(unittest.TestCase):
         for cap in ("run_release_automation", "read_repo_secrets"):
             self.assertEqual(status(snapshot, "write", cap), "unknown")
         self.assertIn("não foi possível ler:", render_analysis(analyze(snapshot)))
+
+    def test_immutable_404_and_403_stay_unknown(self):
+        for code in (403, 404):
+            routes = {"repos/o/r": self.META, "repos/o/r/immutable-releases": code,
+                      "repos/o/r/releases": [], "repos/o/r/tags": []}
+            snapshot = read_repository("o/r", get=FakeApi(routes))
+            self.assertIsNone(snapshot["immutable_releases"])
+            self.assertIn("immutable releases", [u["what"] for u in snapshot["unread"]])
+
+    def test_release_state_is_read(self):
+        routes = {"repos/o/r": self.META, "repos/o/r/tags": [{"name": "v1"}],
+                  "repos/o/r/releases": [{"immutable": True}, {"immutable": False}, {}],
+                  "repos/o/r/immutable-releases": {"enabled": True, "enforced_by_owner": False}}
+        snapshot = read_repository("o/r", get=FakeApi(routes))
+        self.assertTrue(snapshot["tags"]["any"])
+        self.assertEqual((snapshot["releases"]["count"], snapshot["releases"]["mutable"]), (3, 2))
+        self.assertTrue(snapshot["immutable_releases"]["enabled"])
+
+    def test_rule_parameters_are_kept(self):
+        routes = {"repos/o/r": self.META, "repos/o/r/branches/main": {"protected": False},
+                  "repos/o/r/rules/branches/main": [{"type": "pull_request", "ruleset_id": 3,
+                                                     "parameters": {"required_approving_review_count": 2}}]}
+        rule = read_repository("o/r", get=FakeApi(routes))["default_branch"]["active_rules"][0]
+        self.assertEqual(rule["parameters"]["required_approving_review_count"], 2)
 
     def test_user_owned_repo_skips_org_secrets(self):
         api = FakeApi({"repos/o/r": {**self.META, "owner": {"type": "User"}}})

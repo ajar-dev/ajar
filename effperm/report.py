@@ -82,12 +82,18 @@ def render_recommendation(rec: dict) -> str:
             lines += [f"  - evidência: {line}" for line in _unique(block["evidence"])]
     else:
         lines.append("- nada confirmado nem desconhecido")
-    lines.append("\n## Mudanças de configuração")
+    lines.append("\n## Mudanças de configuração (simuladas; nada foi ligado)")
     for change in rec["config_changes"]:
-        lines.append(f"- {change['text']}")
+        kind = "obrigatória para o papel maior" if change["required"] else "reduz o risco"
+        lines.append(f"- [{kind}] {change['text']}")
+        lines += [f"  - efeito: {e['summary']}: {STATUS[e['before']]} → {STATUS[e['after']]}" for e in change["effects"]]
+        lines += [f"  - limite: {change['limit']}"] if change.get("limit") else []
         lines += [f"  - evidência: {line}" for line in _unique(change["evidence"])]
     if not rec["config_changes"]:
         lines.append("- nenhuma")
+    if rec["smallest_role_covering_request"]:
+        lines.append(f"\n## Risco que sobra em {rec['smallest_role_covering_request']} com todas as mudanças")
+        lines.append(f"- {rec['residual_risk'] or 'nenhum calculado'}")
     sim = rec["simulation_after_changes"]
     if sim:
         lines.append("\n## Simulação das mudanças (só no cálculo; nada foi alterado)")

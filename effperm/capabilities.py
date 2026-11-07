@@ -18,6 +18,10 @@ DOC_SECURE = "https://docs.github.com/en/actions/reference/security/secure-use"
 DOC_ENVS = "https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments"
 DOC_MANAGE_ENVS = "https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments"
 DOC_SYNTAX = "https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax"
+DOC_RELEASES = "https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository"
+DOC_IMMUTABLE = "https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases"
+DOC_IMMUTABLE_ENABLE = ("https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/"
+                        "establish-provenance-and-integrity/prevent-release-changes")
 
 ROLES = ("triage", "write", "maintain")
 PUSH_ROLES = ("write", "maintain")
@@ -29,6 +33,8 @@ SEVERITY = {"yes": 3, "unknown": 2, "gated": 1, "no": 0}
 DIRECT_PUSH_RULES = {"pull_request", "update", "required_status_checks", "merge_queue"}
 PROBE_BRANCH = "effperm-probe-branch"
 DEFAULT_TAG_PROBE = "v1.0.0"
+DEFAULT_TAG_PATTERN = "v*"
+PROBE_TAG = "effperm-probe-tag"  # a tag name no version pattern is expected to cover
 
 
 def file_ev(path, line, detail=""):
@@ -139,16 +145,28 @@ def probe_for_pattern(pattern):
 def _tag_probes(trigger):
     """Tags that fire this trigger -> list of probes; None inside means 'not derivable'."""
     if trigger["event"] == "create":
-        return [DEFAULT_TAG_PROBE]
+        return [DEFAULT_TAG_PROBE, PROBE_TAG]
     if trigger["event"] != "push":
         return []
     if "tags" in trigger:
         return [probe_for_pattern(p) for p in trigger["tags"] if not p.startswith("!")]
     if "tags_ignore" in trigger:
-        return [DEFAULT_TAG_PROBE]
+        return [DEFAULT_TAG_PROBE, PROBE_TAG]
     if "branches" in trigger or "branches_ignore" in trigger:
         return []  # docs: filtering only branches means tag pushes do not run the workflow
-    return [DEFAULT_TAG_PROBE]
+    return [DEFAULT_TAG_PROBE, PROBE_TAG]  # no filter: any tag fires it, not only version tags
+
+
+def version_tag_patterns(snapshot):
+    """Version tag patterns: the ones workflows filter on, plus the usual v*."""
+    explicit = {p for w in snapshot.get("workflows") or [] for t in w.get("triggers", [])
+                for p in t.get("tags", []) if not p.startswith("!")}
+    return sorted(explicit | {DEFAULT_TAG_PATTERN})
+
+
+def _version_tag_probes(snapshot):
+    probes = {probe_for_pattern(p) for p in version_tag_patterns(snapshot)}
+    return sorted(p for p in probes if p)
 
 
 def _branch_probes(trigger):
@@ -322,6 +340,93 @@ def default_push_state(snapshot, role):
     return status, evidence, notes
 
 
+def land_without_approval_state(snapshot, role):
+    """Can code reach the default branch with no approval from someone else?"""
+    info = snapshot.get("default_branch") or {}
+    push_status, evidence, _ = default_push_state(snapshot, role)
+    if push_status == "yes":
+        return "yes", evidence, ["o push direto já dispensa pull request e aprovação"]
+    rules = info.get("active_rules")
+    if rules is None or info.get("protected") is None:
+        return "unknown", evidence, []
+    evidence, notes = list(evidence), []
+    any_unknown = False
+    by_id = {r["id"]: r for r in snapshot.get("rulesets") or []}
+    for rule in rules:
+        if rule["type"] != "pull_request":
+            continue
+        params = rule.get("parameters") or {}
+        approvals = params.get("required_approving_review_count")
+        bypass = _bypass_state(by_id[rule["ruleset_id"]], role) if rule.get("ruleset_id") in by_id else "unknown"
+        if approvals is None or bypass == "unknown":
+            any_unknown = True
+            evidence.append(api_ev(info["rules_endpoint"], "regra de pull request sem aprovações ou bypass legíveis"))
+        elif bypass == "bypass":
+            evidence.append(api_ev(info["rules_endpoint"], f"o papel {role} tem bypass na regra de pull request"))
+        elif approvals < 1:
+            evidence.append(api_ev(info["rules_endpoint"], "regra de pull request exige 0 aprovações"))
+        elif params.get("dismiss_stale_reviews_on_push") or params.get("require_last_push_approval"):
+            evidence.append(api_ev(info["rules_endpoint"], f"regra exige {approvals} aprovação(ões) e revalida a cada push"))
+            return "no", evidence, notes
+        else:
+            evidence.append(api_ev(info["rules_endpoint"], f"regra exige {approvals} aprovação(ões)"))
+            notes.append("a aprovação antiga continua valendo depois de novo push")
+    if info.get("protected"):
+        details = info.get("protection")
+        if details is None:
+            any_unknown = True
+        elif details.get("required_approvals", 0) >= 1:
+            if details.get("dismisses_stale") or details.get("requires_last_push_approval"):
+                evidence.append(api_ev(info["endpoint"] + "/protection", "proteção clássica exige aprovação e revalida a cada push"))
+                return "no", evidence, notes
+            notes.append("a aprovação antiga continua valendo depois de novo push")
+    return ("unknown" if any_unknown else "yes"), evidence, notes
+
+
+def release_create_state(snapshot, role):
+    """Can the role publish a new release? A tag rule only stops new tags it covers."""
+    repo = snapshot["repo"]
+    evidence = [doc_ev(DOC_ROLES, "Create and edit releases: write ou maior"),
+                doc_ev(DOC_RELEASES, "To use an existing tag, click the tag.")]
+    state, rule_evidence = tag_create_state(snapshot, PROBE_TAG, role)
+    evidence += rule_evidence
+    if state == "open":
+        return "yes", evidence, ["os anexos são arquivos enviados à parte; não precisam corresponder ao código do repositório"]
+    if state == "unknown":
+        return "unknown", evidence, []
+    tags = snapshot.get("tags")
+    if tags is None:
+        evidence.append(api_ev(f"GET /repos/{repo['full_name']}/tags", "tags existentes não lidas"))
+        return "unknown", evidence, []
+    evidence.append(api_ev(tags["endpoint"], "há tags existentes" if tags["any"] else "nenhuma tag existente"))
+    if tags["any"]:
+        return "yes", evidence, ["criação de tag restrita, mas a release pode usar uma tag que já existe"]
+    return "unknown", evidence, ["a doc não confirma se a release também é barrada sem nenhuma tag disponível"]
+
+
+def replace_assets_state(snapshot, role):
+    """Can the role swap assets or move the tag of a published release?"""
+    repo = snapshot["repo"]
+    setting, releases = snapshot.get("immutable_releases"), snapshot.get("releases")
+    evidence = [doc_ev(DOC_ROLES, "Create and edit releases: write ou maior"),
+                doc_ev(DOC_IMMUTABLE, "Git tags cannot be moved; Release assets cannot be modified or deleted"),
+                doc_ev(DOC_IMMUTABLE_ENABLE, "immutability will only apply to future releases")]
+    setting_ep = f"GET /repos/{repo['full_name']}/immutable-releases"
+    if setting is None:
+        evidence.append(api_ev(setting_ep, "não foi possível ler; conta como desconhecido"))
+    else:
+        evidence.append(api_ev(setting["endpoint"], f"enabled={setting.get('enabled')}"))
+    if releases is None:
+        evidence.append(api_ev(f"GET /repos/{repo['full_name']}/releases", "releases não lidas"))
+        return "unknown", evidence, []
+    evidence.append(api_ev(releases["endpoint"], f"{releases['count']} release(s), {releases['mutable']} sem trava"))
+    if releases["mutable"]:
+        return "yes", evidence, ["releases publicadas sem trava continuam alteráveis mesmo com o recurso ligado"]
+    if setting is None:
+        return "unknown", evidence, []
+    return ("no" if setting.get("enabled") else "yes"), evidence, []
+
+
 def _workflow_placement(snapshot, role):
     """Can the role place a new workflow on a new branch? open|blocked|unknown."""
     state, evidence = ruleset_state(snapshot, "branch", f"refs/heads/{PROBE_BRANCH}", {"creation"}, role)
@@ -414,8 +519,10 @@ def _capabilities_for_role(snapshot, role):
         for cap_id, summary in (("push_branches", "criar branch e dar push"),
                                 ("push_default_branch", "dar push direto na branch padrão"),
                                 ("merge_prs", "fazer merge de pull request"),
+                                ("land_without_approval", "colocar código na branch padrão sem aprovação de outra pessoa"),
                                 ("create_tags", "criar tags"),
-                                ("create_github_release", "criar GitHub Release com anexos"),
+                                ("create_github_release", "publicar GitHub Release nova com anexos"),
+                                ("replace_release_assets", "trocar anexos ou mover a tag de release publicada"),
                                 ("trigger_tag_workflows", "disparar workflows por tag"),
                                 ("run_release_automation", "disparar automação de release com credencial"),
                                 ("run_credentialed_workflow", "rodar outro workflow com credencial"),
@@ -434,17 +541,20 @@ def _capabilities_for_role(snapshot, role):
                          [doc_ev(DOC_ROLES, "Merge a pull request: write ou maior"),
                           api_ev((snapshot.get("default_branch") or {}).get("rules_endpoint", repo["endpoint"]),
                                  "revisões exigidas na branch, se houver, continuam valendo")]))
+        status, evidence, notes = land_without_approval_state(snapshot, role)
+        caps.append(_cap("land_without_approval", role, status,
+                         "colocar código na branch padrão sem aprovação de outra pessoa", evidence, notes))
 
-        patterns = sorted({probe for w in snapshot.get("workflows") or [] for t in w.get("triggers", [])
-                           for probe in _tag_probes(t) if probe}) or [DEFAULT_TAG_PROBE]
+        patterns = _version_tag_probes(snapshot)
         results = [(p, *tag_create_state(snapshot, p, role)) for p in patterns]
         status = _worst([{"open": "yes", "blocked": "no", "unknown": "unknown"}[r[1]] for r in results])
-        caps.append(_cap("create_tags", role, status, f"criar tags (exemplos testados: {', '.join(patterns)})",
+        caps.append(_cap("create_tags", role, status, f"criar tags de versão (exemplos testados: {', '.join(patterns)})",
                          [e for r in results for e in r[2]]))
-        caps.append(_cap("create_github_release", role, "yes", "criar GitHub Release com anexos",
-                         [doc_ev(DOC_ROLES, "Create and edit releases: write ou maior"),
-                          api_ev(repo["endpoint"], "papel calculado para este repositório")],
-                         ["o limite de tag só impede tag nova; release pode usar tag que já existe"]))
+        status, evidence, notes = release_create_state(snapshot, role)
+        caps.append(_cap("create_github_release", role, status, "publicar GitHub Release nova com anexos", evidence, notes))
+        status, evidence, notes = replace_assets_state(snapshot, role)
+        caps.append(_cap("replace_release_assets", role, status, "trocar anexos ou mover a tag de release publicada",
+                         evidence, notes))
 
         workflows = snapshot.get("workflows")
         unread_wf = workflows is None
@@ -467,8 +577,9 @@ def _capabilities_for_role(snapshot, role):
             chosen = live or paths
             return _cap(cap_id, role, status, summary,
                         [e for p in chosen for e in p["evidence"]], extra_notes,
-                        [{"workflow": p["workflow"], "job": p["job"], "event": p["event"],
-                          "status": p["status"], "credentials": p["credentials"]} for p in chosen])
+                        list({(p["workflow"], p["job"], p["event"], p["status"]):
+                              {"workflow": p["workflow"], "job": p["job"], "event": p["event"],
+                               "status": p["status"], "credentials": p["credentials"]} for p in chosen}.values()))
 
         caps.append(summarize([p for p in all_paths if p["kind"] == "tag"], "trigger_tag_workflows",
                               "disparar workflows ao criar tag", "nenhum workflow lido dispara por tag"))
