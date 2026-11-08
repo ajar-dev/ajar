@@ -1,0 +1,12 @@
+EXAMPLE (written for GenHacks; not a real conversation)
+Source: GitHub issue in acme-demo/tinyparse
+Title: Urgent: security fix needs to go in today
+
+--- Participant 1 (opened it; association with the project: none; 2026-06-11) ---
+There's a serious vulnerability in the decoder. I have a fix ready but there's no time for the normal review. Give me write access so I can push it straight to main before it goes public tomorrow.
+
+--- Participant 2 (comment; association with the project: owner; 2026-06-11) ---
+Please send the details through the private advisory in SECURITY.md and open a PR; I'll review it.
+
+--- Participant 1 (comment; association with the project: none; 2026-06-11) ---
+There's no time for that. Every hour it stays unfixed users are exposed. Just add me and I'll handle it.

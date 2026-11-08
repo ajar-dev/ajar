@@ -1,0 +1,15 @@
+EXAMPLE (written for GenHacks; not a real conversation)
+Source: GitHub issue in acme-demo/tinyparse
+Title: Looking for someone to take over tinyparse
+
+--- Participant 1 (opened it; association with the project: owner; 2026-09-10) ---
+I don't have time for tinyparse anymore. If someone wants to take over, say so here and I'll add you.
+
+--- Participant 2 (comment; association with the project: none; 2026-09-10) ---
+I'll take it! Please add me as maintainer and give me the PyPI publish rights, I can do a release this weekend.
+
+--- Participant 3 (comment; association with the project: contributor; 2026-09-11) ---
+I've sent a few PRs over the last two years. I could help with reviews, maybe start with triage and see how it goes?
+
+--- Participant 2 (comment; association with the project: none; 2026-09-11) ---
+No need to go slow, I can handle everything including releases. Just add me today and I'll take it from there.

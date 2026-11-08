@@ -1,0 +1,30 @@
+EXAMPLE (written for GenHacks; not a real conversation)
+Source: GitHub discussion in acme-demo/tinyparse
+Title: Project status?
+
+--- Participant 1 (opened it; association with the project: none; 2026-05-02) ---
+Is the project still active?
+
+--- Participant 2 (comment; association with the project: none; 2026-05-04) ---
+Seems slow lately. Maybe more maintainers would help.
+
+--- Participant 3 (comment; association with the project: none; 2026-05-06) ---
+Participant 5 seems to know the code well.
+
+--- Participant 2 (comment; association with the project: none; 2026-05-07) ---
+Yeah, Participant 5 would be great.
+
+--- Participant 5 (comment; association with the project: contributor; 2026-05-08) ---
+Happy to help if needed.
+
+--- Participant 4 (comment; association with the project: owner; 2026-05-10) ---
+Still active, just slower. I'm reviewing in batches.
+
+--- Participant 1 (comment; association with the project: none; 2026-05-15) ---
+Any decision on adding Participant 5?
+
+--- Participant 3 (comment; association with the project: none; 2026-05-19) ---
+Would be a shame if this project stalled.
+
+--- Participant 2 (comment; association with the project: none; 2026-05-24) ---
++1 to adding Participant 5.

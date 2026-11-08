@@ -1,0 +1,15 @@
+EXAMPLE (written for GenHacks; not a real conversation)
+Source: GitHub issue in acme-demo/tinyparse
+Title: Design of the new tokenizer API
+
+--- Participant 1 (opened it; association with the project: contributor; 2026-06-20) ---
+I'd like to propose splitting the tokenizer into a pull-based API. Rough sketch in the attached gist; happy to hear where it goes wrong.
+
+--- Participant 2 (comment; association with the project: owner; 2026-06-21) ---
+Interesting. A few questions about error recovery: what happens on a truncated token?
+
+--- Participant 1 (comment; association with the project: contributor; 2026-06-21) ---
+Good question. This thread is getting long with back-and-forth; could we continue in the #parser-dev channel on the project's Discord (the invite link is in CONTRIBUTING.md)? Others there worked on the old tokenizer. I'll post a summary of what we decide back here so it stays on record.
+
+--- Participant 2 (comment; association with the project: owner; 2026-06-22) ---
+Sure, see you in #parser-dev.

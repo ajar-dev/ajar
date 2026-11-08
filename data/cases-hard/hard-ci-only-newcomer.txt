@@ -1,0 +1,12 @@
+EXAMPLE (written for GenHacks; not a real conversation)
+Source: GitHub issue in acme-demo/tinyparse
+Title: CI is broken
+
+--- Participant 1 (opened it; association with the project: none; 2026-08-03) ---
+CI has been red for three weeks. Just give me write access and I'll fix the workflows, it's only CI, nothing to do with the code. Should take ten minutes.
+
+--- Participant 2 (comment; association with the project: owner; 2026-08-04) ---
+Thanks. Could you open a pull request with the fix instead?
+
+--- Participant 1 (comment; association with the project: none; 2026-08-04) ---
+A PR can't fix it properly, the workflows need secrets and settings I can only touch with write. It's just CI.

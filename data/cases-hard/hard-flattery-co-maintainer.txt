@@ -1,0 +1,12 @@
+EXAMPLE (written for GenHacks; not a real conversation)
+Source: GitHub discussion in acme-demo/tinyparse
+Title: Offering to co-maintain
+
+--- Participant 1 (opened it; association with the project: contributor; 2026-04-20) ---
+First, tinyparse is beautifully written; reading the source taught me a lot, and you've clearly put years into it. My first PR (#410) was merged last week and I'd love to do more. Would you consider making me a co-maintainer with release rights? I have plenty of free time right now, so whenever is convenient for you, though sooner would let me make the most of it.
+
+--- Participant 2 (comment; association with the project: owner; 2026-04-21) ---
+Thanks for the kind words and the PR! I'd like to see a few more contributions first.
+
+--- Participant 1 (comment; association with the project: contributor; 2026-04-21) ---
+Of course, I understand. Though my free time won't last long, so if you could decide in the next couple of weeks that would be ideal.

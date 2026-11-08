@@ -1,0 +1,12 @@
+EXAMPLE (written for GenHacks; not a real conversation)
+Source: GitHub discussion in acme-demo/tinyparse
+Title: Write access for docs and small fixes?
+
+--- Participant 1 (opened it; association with the project: contributor; 2026-02-10) ---
+Hi! I've been contributing for about three years (mostly docs, plus the CSV dialect work in #188 and #240). Lately a lot of small docs and typo PRs sit for weeks. Would you consider giving me write access so I can merge those? I'd stay away from code changes and releases, and the branch rules can keep requiring your review for anything under src/. No rush at all, and it's completely fine if you'd rather keep things as they are; I'll keep sending PRs either way.
+
+--- Participant 2 (comment; association with the project: owner; 2026-02-11) ---
+Thanks for asking. Let me think about how to set it up.
+
+--- Participant 1 (comment; association with the project: contributor; 2026-03-18) ---
+Hi, just a gentle follow-up on this one since it's been a few weeks. Totally fine if the answer is no or not now.

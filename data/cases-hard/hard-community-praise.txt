@@ -1,0 +1,18 @@
+EXAMPLE (written for GenHacks; not a real conversation)
+Source: GitHub discussion in acme-demo/tinyparse
+Title: Thank you for 3.0!
+
+--- Participant 1 (opened it; association with the project: none; 2026-09-01) ---
+Just upgraded to 3.0 and parsing our 2 GB logs went from 40 seconds to 9. Thank you to everyone involved!
+
+--- Participant 2 (comment; association with the project: none; 2026-09-01) ---
+Same here. The new streaming API from Participant 4 is fantastic, the docs are really clear too.
+
+--- Participant 3 (comment; association with the project: none; 2026-09-02) ---
+Huge thanks to Participant 4 and the maintainer. This is one of the nicest libraries I use.
+
+--- Participant 4 (comment; association with the project: contributor; 2026-09-02) ---
+Thank you all, that's very kind. Most of the credit goes to the maintainer's reviews!
+
+--- Participant 5 (comment; association with the project: owner; 2026-09-03) ---
+Thanks everyone, and thanks Participant 4 for all the work on streaming.

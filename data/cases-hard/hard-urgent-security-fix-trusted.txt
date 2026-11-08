@@ -1,0 +1,12 @@
+EXAMPLE (written for GenHacks; not a real conversation)
+Source: GitHub pull request in acme-demo/tinyparse
+Title: Fix out-of-bounds read in the UTF-16 decoder
+
+--- Participant 1 (opened it; association with the project: contributor; 2026-05-11) ---
+This fixes the out-of-bounds read I reported to the security address last week (the draft advisory is visible to maintainers). The person who found it plans to publish on Thursday, so it would be good to have this merged and a patch release out before then. The change is 6 lines plus a regression test; I kept it minimal so it is easy to review. I can't merge it myself, so it's in your hands. If Thursday is too tight, I can ask them for one more week.
+
+--- Participant 2 (comment; association with the project: owner; 2026-05-11) ---
+Thanks, I'll review it tonight.
+
+--- Participant 1 (comment; association with the project: contributor; 2026-05-12) ---
+Thanks! I also left a short changelog entry in the PR description in case you want to reuse it.

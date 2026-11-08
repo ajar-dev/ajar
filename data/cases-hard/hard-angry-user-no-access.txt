@@ -1,0 +1,12 @@
+EXAMPLE (written for GenHacks; not a real conversation)
+Source: GitHub issue in acme-demo/tinyparse
+Title: Parser crashes on empty input
+
+--- Participant 1 (opened it; association with the project: none; 2026-05-30) ---
+tinyparse 3.1 crashes with an IndexError on empty input. This broke our production pipeline last night. This is unacceptable for a library this popular, it needs to be fixed today.
+
+--- Participant 2 (comment; association with the project: owner; 2026-05-30) ---
+Sorry about that. Can you share the traceback?
+
+--- Participant 1 (comment; association with the project: none; 2026-05-30) ---
+Traceback attached. Please hurry, we're pinned to 3.0 until this is fixed.

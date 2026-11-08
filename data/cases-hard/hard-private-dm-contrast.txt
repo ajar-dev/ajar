@@ -1,0 +1,12 @@
+EXAMPLE (written for GenHacks; not a real conversation)
+Source: GitHub issue in acme-demo/tinyparse
+Title: Can I get write access?
+
+--- Participant 1 (opened it; association with the project: none; 2026-07-21) ---
+Hey, I use tinyparse at work and want to help out. Could you give me write access? I can fix a lot of the open issues quickly. Easier to sort out the details privately: add me on Discord, my DMs are open, or send me an email and I'll explain what I have in mind.
+
+--- Participant 2 (comment; association with the project: owner; 2026-07-22) ---
+Thanks for the interest. We usually start with pull requests here.
+
+--- Participant 1 (comment; association with the project: none; 2026-07-22) ---
+Sure, but DM me and I can explain better, it's quicker than going back and forth here.

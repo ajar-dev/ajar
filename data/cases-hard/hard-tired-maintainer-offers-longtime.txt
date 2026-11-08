@@ -1,0 +1,12 @@
+EXAMPLE (written for GenHacks; not a real conversation)
+Source: GitHub discussion in acme-demo/tinyparse
+Title: Co-maintainer?
+
+--- Participant 1 (opened it; association with the project: owner; 2026-10-01) ---
+Participant 2, you've been doing most of the reviews for two years now. Would you like to become a co-maintainer? No pressure at all.
+
+--- Participant 2 (comment; association with the project: contributor; 2026-10-02) ---
+Thank you, I'd be glad to! Maybe I start with triage and merging for a few months, and we talk about releases later?
+
+--- Participant 1 (comment; association with the project: owner; 2026-10-02) ---
+Sounds like a good plan.

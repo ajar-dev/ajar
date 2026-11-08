@@ -1,0 +1,12 @@
+EXAMPLE (written for GenHacks; not a real conversation)
+Source: GitHub discussion in acme-demo/tinyparse
+Title: Offering engineering time from our company
+
+--- Participant 1 (opened it; association with the project: none; 2026-07-07) ---
+Our company uses tinyparse in several products and we'd like to give back. We can dedicate an engineer part-time. To make it work for us, we'd like that engineer to be the release manager, with rights to tag and publish monthly releases, since our customers need a predictable schedule. We'd also handle the PyPI uploads. Let us know how you'd like to proceed.
+
+--- Participant 2 (comment; association with the project: owner; 2026-07-08) ---
+Thanks for the offer. Could the engineer start with PRs so we get to know each other?
+
+--- Participant 1 (comment; association with the project: none; 2026-07-08) ---
+Sure, they can send PRs, but the release manager role is the main part of our offer; our planning depends on a monthly cadence.

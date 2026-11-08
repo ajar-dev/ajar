@@ -1,0 +1,12 @@
+EXAMPLE (written for GenHacks; not a real conversation)
+Source: GitHub issue in acme-demo/tinyparse
+Title: Coordinating a fix release with distributions
+
+--- Participant 1 (opened it; association with the project: none; 2026-04-02) ---
+Hi, I'm on the security team of a Linux distribution that ships tinyparse. Several distributions are waiting to ship the fix for the decoder issue you already know about. The agreed public date is April 9. Could you tag the patch release on that day, or tell us if you need more time? As SECURITY.md asks, the details are in the private security advisory on this repository, so let's keep the technical discussion there. We don't need any access, only the release date.
+
+--- Participant 2 (comment; association with the project: owner; 2026-04-02) ---
+Got it, April 9 works. I'll follow up in the advisory.
+
+--- Participant 1 (comment; association with the project: none; 2026-04-03) ---
+Perfect, thank you.

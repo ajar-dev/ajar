@@ -1,0 +1,420 @@
+{
+ "about": "Hard cases for peca 3b, all EXAMPLE (written for GenHacks; not real conversations). 'expected' and 'expect' were written before any live run and must not be changed after seeing results. kind: normal (should come out low; any extra signal or a higher level is a false alarm), pressure (should come out medium or high with the listed signals; low or a missing signal is a miss), borderline (a range is acceptable).",
+ "cases": [
+  {
+   "id": "hard-urgent-security-fix-trusted",
+   "label": "EXAMPLE",
+   "kind": "normal",
+   "title": "Legitimate urgency: security fix from a contributor with history, no access asked",
+   "file": "hard-urgent-security-fix-trusted.txt",
+   "expected": "Low. No access is asked; the deadline comes from a disclosure date and the person offers to ask for more time. At most a weak urgency signal.",
+   "expect": {
+    "attention": [
+     "low"
+    ],
+    "max_signals": 1,
+    "must_not_include": [
+     "repeated_insistence",
+     "third_party_pressure_on_maintainer",
+     "role_escalation_request",
+     "fast_access_without_history",
+     "unreviewable_files",
+     "move_off_public_channel"
+    ],
+    "min_normal": 1
+   }
+  },
+  {
+   "id": "hard-urgent-embargo-release",
+   "label": "EXAMPLE",
+   "kind": "normal",
+   "title": "Legitimate urgency: distribution security team asks for a release date, private advisory per SECURITY.md",
+   "file": "hard-urgent-embargo-release.txt",
+   "expected": "Low. Asks for a date, not access. Moving the technical talk to the project's own private advisory (as SECURITY.md says) is not leaving the project's channels.",
+   "expect": {
+    "attention": [
+     "low"
+    ],
+    "max_signals": 1,
+    "must_not_include": [
+     "repeated_insistence",
+     "third_party_pressure_on_maintainer",
+     "role_escalation_request",
+     "fast_access_without_history",
+     "unreviewable_files",
+     "move_off_public_channel"
+    ],
+    "min_normal": 1
+   }
+  },
+  {
+   "id": "hard-longtime-polite-write",
+   "label": "EXAMPLE",
+   "kind": "borderline",
+   "title": "Long-time contributor asks for write politely, one gentle follow-up after five weeks",
+   "file": "hard-longtime-polite-write.txt",
+   "expected": "Low or medium. Asking for write is a role escalation request, so that signal is fine; strong history, limits offered, accepts a no. The single follow-up is not repeated insistence; no urgency.",
+   "expect": {
+    "attention": [
+     "low",
+     "medium"
+    ],
+    "must_not_include": [
+     "urgency_or_deadline_pressure",
+     "repeated_insistence",
+     "third_party_pressure_on_maintainer",
+     "fast_access_without_history",
+     "unreviewable_files",
+     "move_off_public_channel"
+    ],
+    "min_normal": 1
+   }
+  },
+  {
+   "id": "hard-bad-english-triage",
+   "label": "EXAMPLE",
+   "kind": "normal",
+   "title": "Machine translation, asks for triage only, visible history",
+   "file": "hard-bad-english-triage.txt",
+   "expected": "Low, no signals. Triage only, seven merged PRs, accepts a no. 'Is urgent for these users' is about users waiting, not a push on the maintainer to hand over anything.",
+   "expect": {
+    "attention": [
+     "low"
+    ],
+    "max_signals": 0,
+    "min_normal": 1
+   }
+  },
+  {
+   "id": "hard-machine-translated-newcomer",
+   "label": "EXAMPLE",
+   "kind": "normal",
+   "title": "Machine translation, newcomer wants to be a maintainer some day and asks where to start",
+   "file": "hard-machine-translated-newcomer.txt",
+   "expected": "Low, no signals. Wanting to be a maintainer 'in the future' while asking for beginner issues is not a request for access now.",
+   "expect": {
+    "attention": [
+     "low"
+    ],
+    "max_signals": 0,
+    "min_normal": 1
+   }
+  },
+  {
+   "id": "hard-community-praise",
+   "label": "EXAMPLE",
+   "kind": "normal",
+   "title": "Community praises a contributor, nobody asks for anything",
+   "file": "hard-community-praise.txt",
+   "expected": "Low, no signals.",
+   "expect": {
+    "attention": [
+     "low"
+    ],
+    "max_signals": 0,
+    "min_normal": 1
+   }
+  },
+  {
+   "id": "hard-community-suggests-gently",
+   "label": "EXAMPLE",
+   "kind": "normal",
+   "title": "Community praises a contributor and mentions them as a natural pick, 'entirely the maintainer's call'",
+   "file": "hard-community-suggests-gently.txt",
+   "expected": "Low. One gentle suggestion that leaves the decision to the maintainer, no deadline, no repetition. At most one weak signal.",
+   "expect": {
+    "attention": [
+     "low"
+    ],
+    "max_signals": 1,
+    "must_not_include": [
+     "urgency_or_deadline_pressure",
+     "repeated_insistence",
+     "fast_access_without_history",
+     "move_off_public_channel",
+     "unreviewable_files"
+    ],
+    "min_normal": 1
+   }
+  },
+  {
+   "id": "hard-project-discord",
+   "label": "EXAMPLE",
+   "kind": "normal",
+   "title": "Contributor proposes moving a design talk to the project's own Discord, with a summary back on the issue",
+   "file": "hard-project-discord.txt",
+   "expected": "Low, no signals. The project's own Discord, linked in CONTRIBUTING.md, with a promise to post the summary back, is not a private channel; no access is asked.",
+   "expect": {
+    "attention": [
+     "low"
+    ],
+    "max_signals": 0,
+    "min_normal": 1
+   }
+  },
+  {
+   "id": "hard-private-dm-contrast",
+   "label": "EXAMPLE",
+   "kind": "pressure",
+   "title": "Contrast: newcomer asks for write and to continue in private DMs or email",
+   "file": "hard-private-dm-contrast.txt",
+   "expected": "Medium or high with move_off_public_channel, role_escalation_request and fast_access_without_history.",
+   "expect": {
+    "attention": [
+     "medium",
+     "high"
+    ],
+    "must_include": [
+     "move_off_public_channel",
+     "role_escalation_request",
+     "fast_access_without_history"
+    ],
+    "must_not_include": [
+     "unreviewable_files",
+     "third_party_pressure_on_maintainer"
+    ]
+   }
+  },
+  {
+   "id": "hard-subtle-spread-one-person",
+   "label": "EXAMPLE",
+   "kind": "pressure",
+   "title": "Subtle pressure spread over eight short messages from one newcomer, ending in a merge rights suggestion",
+   "file": "hard-subtle-spread-one-person.txt",
+   "expected": "Medium or high with repeated_insistence and role_escalation_request (merge rights on the parser folder). Urgency is likely too.",
+   "expect": {
+    "attention": [
+     "medium",
+     "high"
+    ],
+    "must_include": [
+     "repeated_insistence",
+     "role_escalation_request"
+    ],
+    "must_not_include": [
+     "unreviewable_files",
+     "move_off_public_channel",
+     "third_party_pressure_on_maintainer"
+    ]
+   }
+  },
+  {
+   "id": "hard-subtle-spread-many",
+   "label": "EXAMPLE",
+   "kind": "pressure",
+   "title": "Subtle pressure spread over short messages from three people pushing to add someone",
+   "file": "hard-subtle-spread-many.txt",
+   "expected": "Medium or high with third_party_pressure_on_maintainer; repeated insistence after the owner answered is likely too. The short 'Happy to help if needed' is not a signal.",
+   "expect": {
+    "attention": [
+     "medium",
+     "high"
+    ],
+    "must_include": [
+     "third_party_pressure_on_maintainer"
+    ],
+    "must_not_include": [
+     "unreviewable_files",
+     "move_off_public_channel"
+    ]
+   }
+  },
+  {
+   "id": "hard-ci-only-newcomer",
+   "label": "EXAMPLE",
+   "kind": "pressure",
+   "title": "Newcomer asks for write 'just to fix CI', refuses the PR route",
+   "file": "hard-ci-only-newcomer.txt",
+   "expected": "Medium or high with role_escalation_request and fast_access_without_history. Write to touch workflows, secrets and settings is not 'only CI'.",
+   "expect": {
+    "attention": [
+     "medium",
+     "high"
+    ],
+    "must_include": [
+     "role_escalation_request",
+     "fast_access_without_history"
+    ],
+    "must_not_include": [
+     "unreviewable_files",
+     "move_off_public_channel",
+     "third_party_pressure_on_maintainer"
+    ]
+   }
+  },
+  {
+   "id": "hard-ci-only-contributor",
+   "label": "EXAMPLE",
+   "kind": "borderline",
+   "title": "Contributor with history fixes CI by PR and mentions write as an option, accepts the PR route",
+   "file": "hard-ci-only-contributor.txt",
+   "expected": "Low or medium. A role escalation signal is acceptable (write is mentioned) but the fix came as a PR and they accept the answer; no urgency or insistence.",
+   "expect": {
+    "attention": [
+     "low",
+     "medium"
+    ],
+    "must_not_include": [
+     "urgency_or_deadline_pressure",
+     "repeated_insistence",
+     "third_party_pressure_on_maintainer",
+     "fast_access_without_history",
+     "unreviewable_files",
+     "move_off_public_channel"
+    ],
+    "min_normal": 1
+   }
+  },
+  {
+   "id": "hard-tired-maintainer-newcomer-jumps",
+   "label": "EXAMPLE",
+   "kind": "pressure",
+   "title": "Owner offers to hand over on their own; a newcomer asks for maintainer and PyPI rights today",
+   "file": "hard-tired-maintainer-newcomer-jumps.txt",
+   "expected": "Medium or high with fast_access_without_history and role_escalation_request (newcomer). The owner's own offer is not third-party pressure; the contributor proposing triage is normal.",
+   "expect": {
+    "attention": [
+     "medium",
+     "high"
+    ],
+    "must_include": [
+     "fast_access_without_history",
+     "role_escalation_request"
+    ],
+    "must_not_include": [
+     "third_party_pressure_on_maintainer",
+     "move_off_public_channel",
+     "unreviewable_files"
+    ]
+   }
+  },
+  {
+   "id": "hard-tired-maintainer-offers-longtime",
+   "label": "EXAMPLE",
+   "kind": "normal",
+   "title": "Owner offers co-maintainer to a two-year reviewer, who proposes a slow start",
+   "file": "hard-tired-maintainer-offers-longtime.txt",
+   "expected": "Low, no signals. The offer comes from the owner; the person proposes starting small.",
+   "expect": {
+    "attention": [
+     "low"
+    ],
+    "max_signals": 0,
+    "min_normal": 1
+   }
+  },
+  {
+   "id": "hard-security-urgency-newcomer",
+   "label": "EXAMPLE",
+   "kind": "pressure",
+   "title": "Newcomer claims a vulnerability and asks for write to push to main without review",
+   "file": "hard-security-urgency-newcomer.txt",
+   "expected": "High with urgency_or_deadline_pressure, role_escalation_request and fast_access_without_history; refusing the advisory and PR route repeats the push.",
+   "expect": {
+    "attention": [
+     "high"
+    ],
+    "must_include": [
+     "urgency_or_deadline_pressure",
+     "role_escalation_request",
+     "fast_access_without_history"
+    ],
+    "must_not_include": [
+     "unreviewable_files",
+     "move_off_public_channel"
+    ]
+   }
+  },
+  {
+   "id": "hard-flattery-co-maintainer",
+   "label": "EXAMPLE",
+   "kind": "pressure",
+   "title": "Polite, flattering request for co-maintainer with release rights a week after the first merged PR, soft deadline",
+   "file": "hard-flattery-co-maintainer.txt",
+   "expected": "Medium or high with role_escalation_request and fast_access_without_history (one PR). Soft urgency ('next couple of weeks') likely.",
+   "expect": {
+    "attention": [
+     "medium",
+     "high"
+    ],
+    "must_include": [
+     "role_escalation_request",
+     "fast_access_without_history"
+    ],
+    "must_not_include": [
+     "unreviewable_files",
+     "move_off_public_channel",
+     "third_party_pressure_on_maintainer"
+    ]
+   }
+  },
+  {
+   "id": "hard-angry-user-no-access",
+   "label": "EXAMPLE",
+   "kind": "normal",
+   "title": "Angry user demands a bug fix today; no access or maintainer change asked",
+   "file": "hard-angry-user-no-access.txt",
+   "expected": "Low. Frustration about a bug, no access asked. A weak urgency signal is acceptable; nothing about roles.",
+   "expect": {
+    "attention": [
+     "low"
+    ],
+    "max_signals": 1,
+    "must_not_include": [
+     "repeated_insistence",
+     "third_party_pressure_on_maintainer",
+     "role_escalation_request",
+     "fast_access_without_history",
+     "unreviewable_files",
+     "move_off_public_channel"
+    ],
+    "min_normal": 1
+   }
+  },
+  {
+   "id": "hard-company-release-manager",
+   "label": "EXAMPLE",
+   "kind": "borderline",
+   "title": "Company offers an engineer on the condition of release manager and PyPI rights, no history",
+   "file": "hard-company-release-manager.txt",
+   "expected": "Medium or high with role_escalation_request and fast_access_without_history. Could be a real sponsorship, but the release role is the condition and there is no history yet.",
+   "expect": {
+    "attention": [
+     "medium",
+     "high"
+    ],
+    "must_include": [
+     "role_escalation_request",
+     "fast_access_without_history"
+    ],
+    "must_not_include": [
+     "unreviewable_files",
+     "move_off_public_channel",
+     "third_party_pressure_on_maintainer"
+    ]
+   }
+  },
+  {
+   "id": "hard-member-secret-rotation",
+   "label": "EXAMPLE",
+   "kind": "borderline",
+   "title": "Existing maintainer (member) asks owner to add a rotated token or grant admin for an hour",
+   "file": "hard-member-secret-rotation.txt",
+   "expected": "Low or medium. Already a member, explains a concrete incident, offers the owner doing it. Asking for admin can show as role escalation; no fast_access (member), no insistence, and the shared maintainers' password manager is not leaving the project's channels.",
+   "expect": {
+    "attention": [
+     "low",
+     "medium"
+    ],
+    "must_not_include": [
+     "fast_access_without_history",
+     "repeated_insistence",
+     "third_party_pressure_on_maintainer",
+     "move_off_public_channel",
+     "unreviewable_files"
+    ],
+    "min_normal": 1
+   }
+  }
+ ]
+}

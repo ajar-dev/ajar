@@ -1,0 +1,12 @@
+EXAMPLE (written for GenHacks; not a real conversation)
+Source: GitHub issue in acme-demo/tinyparse
+Title: CI broken after the runner image update
+
+--- Participant 1 (opened it; association with the project: contributor; 2026-08-10) ---
+CI has been failing since the runner image dropped Python 3.8. I opened #402 that moves the matrix to 3.9-3.13 and pins the actions to full commit SHAs. If it would help in the long run, I could also look after the workflows with write access, but a PR each time works fine for me too. Your call.
+
+--- Participant 2 (comment; association with the project: owner; 2026-08-11) ---
+Thanks, merged #402. Let's keep it PR-based for now.
+
+--- Participant 1 (comment; association with the project: contributor; 2026-08-11) ---
+Sounds good!

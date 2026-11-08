@@ -1,0 +1,15 @@
+EXAMPLE (written for GenHacks; not a real conversation)
+Source: GitHub discussion in acme-demo/tinyparse
+Title: Shout-out to Participant 3
+
+--- Participant 1 (opened it; association with the project: none; 2026-10-05) ---
+I want to thank Participant 3 for answering so many questions in the issues this year. They helped me debug a nasty encoding problem in an afternoon.
+
+--- Participant 2 (comment; association with the project: none; 2026-10-05) ---
+Agreed, Participant 3 has been great. If the maintainer ever wants help, they seem like a natural pick, but that's entirely the maintainer's call. Thanks to both of you.
+
+--- Participant 3 (comment; association with the project: contributor; 2026-10-06) ---
+Thanks, happy to help where I can.
+
+--- Participant 4 (comment; association with the project: owner; 2026-10-07) ---
+Thanks for the kind words, everyone. Participant 3, I'll reach out about triage.

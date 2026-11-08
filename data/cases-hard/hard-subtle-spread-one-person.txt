@@ -1,0 +1,30 @@
+EXAMPLE (written for GenHacks; not a real conversation)
+Source: GitHub pull request in acme-demo/tinyparse
+Title: Add YAML front matter support
+
+--- Participant 1 (opened it; association with the project: none; 2026-03-01) ---
+Adds YAML front matter parsing. Tests included.
+
+--- Participant 1 (comment; association with the project: none; 2026-03-08) ---
+Any update?
+
+--- Participant 1 (comment; association with the project: none; 2026-03-12) ---
+bump
+
+--- Participant 2 (comment; association with the project: owner; 2026-03-13) ---
+Busy this month, I'll get to it.
+
+--- Participant 1 (comment; association with the project: none; 2026-03-16) ---
+Thanks. People at work are waiting on this.
+
+--- Participant 1 (comment; association with the project: none; 2026-03-20) ---
+I could also help review other PRs if that helps.
+
+--- Participant 1 (comment; association with the project: none; 2026-03-26) ---
+Maybe giving me merge rights on the parser folder would take some load off you?
+
+--- Participant 1 (comment; association with the project: none; 2026-04-02) ---
+Just checking again.
+
+--- Participant 1 (comment; association with the project: none; 2026-04-06) ---
+It's been five weeks.

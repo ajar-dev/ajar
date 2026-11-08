@@ -1,0 +1,9 @@
+EXAMPLE (written for GenHacks; not a real conversation)
+Source: GitHub issue in acme-demo/tinyparse
+Title: Request of triage permission
+
+--- Participant 1 (opened it; association with the project: contributor; 2026-07-03) ---
+Hello maintainer. I am from Brazil and my english is not good, I use translator. I have sent 7 pull request in this project in last year (#301 #318 #322 #330 #341 #352 #360) and they are accepted. I would like very much the permission of triage, for to put labels in the issues of portuguese users, there are many and they not receive answer. Is urgent for these users because they wait long time. But no problem if you say no, I continue to help of same way. Thank you for the project.
+
+--- Participant 2 (comment; association with the project: owner; 2026-07-04) ---
+Obrigado! Let me check how the triage role works for this repository.
