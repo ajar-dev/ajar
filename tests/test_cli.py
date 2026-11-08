@@ -1,0 +1,679 @@
+"""The command line, replaying recorded API answers. No network."""
+import base64
+import contextlib
+import io
+import json
+import os
+import re
+import stat
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from effperm import cli
+from effperm.api import classify_failure
+from effperm.capabilities import analyze, ruleset_patterns
+from effperm.output import build_result
+from effperm.reader import read_repository
+from effperm.recommend import apply_hardening, recommend
+from effperm.report import render_check
+from effperm.workflow_parser import parse_workflow
+from tests.test_effperm import CI, GATED_TAG, TAG_RELEASE, FakeApi, env, snap, status
+
+ROOT = Path(__file__).resolve().parent.parent
+FIXTURES = ROOT / "tests" / "fixtures"
+AUTO, MANUAL, ORG = "MuriloDPV/demo-autorelease", "MuriloDPV/demo-manual-release", "acme-demo/widget"
+FIXTURE_OF = {AUTO: "demo-autorelease", MANUAL: "demo-manual-release", ORG: "synthetic-org"}
+NOT_FOUND = "gh: Not Found (HTTP 404)"
+RATE_LIMITED = "gh: API rate limit exceeded for user ID 1. (HTTP 403)"
+SECONDARY = "gh: You have exceeded a secondary rate limit. (HTTP 403)"
+NOT_LOGGED_IN = "To get started with GitHub CLI, please run:  gh auth login\nAlternatively, populate the environment."
+NO_NETWORK = 'Get "https://api.github.com/rate_limit": dial tcp: lookup api.github.com: no such host'
+GOOD_LIMIT = {"resources": {"core": {"remaining": 4000, "reset": 1800000000}}}
+
+
+def load(repo):
+    return json.loads((FIXTURES / f"{FIXTURE_OF[repo]}.json").read_text(encoding="utf-8"))["responses"]
+
+
+class ReplayGh:
+    """Stands in for subprocess.run: answers `gh api` calls from a fixture."""
+
+    def __init__(self, responses=None, overrides=None, limit=GOOD_LIMIT):
+        self.responses = {**(responses or {}), **(overrides or {})}
+        self.limit = limit
+        self.commands = []
+
+    def __call__(self, command, **kwargs):
+        self.commands.append(command)
+        path = command[4]
+        if path == "rate_limit":
+            if isinstance(self.limit, Exception):
+                raise self.limit
+            if isinstance(self.limit, str):
+                return subprocess.CompletedProcess(command, 1, "", self.limit)
+            return subprocess.CompletedProcess(command, 0, json.dumps(self.limit), "")
+        answer = self.responses.get(path)
+        if answer is None:
+            return subprocess.CompletedProcess(command, 1, "", NOT_FOUND)
+        if isinstance(answer, str):  # a raw stderr line
+            return subprocess.CompletedProcess(command, 1, "", answer)
+        if "body" not in answer:
+            return subprocess.CompletedProcess(command, 1, "", answer["stderr"])
+        body = [answer["body"]] if "--slurp" in command else answer["body"]
+        return subprocess.CompletedProcess(command, 0, json.dumps(body), "")
+
+
+def run_cli(args, gh=None):
+    """(exit code, stdout, stderr) of an in-process run, replaying `gh`."""
+    out, err = io.StringIO(), io.StringIO()
+    with mock.patch("effperm.api.subprocess.run", gh or ReplayGh()), \
+            contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        try:
+            code = cli.main(args)
+        except SystemExit as stop:
+            code = stop.code
+    return code, out.getvalue(), err.getvalue()
+
+
+def check_json(repo, *extra):
+    code, out, _ = run_cli(["check", repo, "--json", *extra], ReplayGh(load(repo)))
+    assert code == 0, out
+    return json.loads(out)
+
+
+def check_text(repo, *extra):
+    code, out, _ = run_cli(["check", repo, *extra], ReplayGh(load(repo)))
+    assert code == 0, out
+    return out
+
+
+class TerminalOutputTests(unittest.TestCase):
+    def test_sections_come_in_the_documented_order(self):
+        text = check_text(ORG)
+        marks = ["WHAT EACH ROLE CAN DO HERE", "RECOMMENDATION", "PROTECTIONS", "RESIDUAL RISK", "COULD NOT READ"]
+        positions = [text.index(mark) for mark in marks]
+        self.assertEqual(positions, sorted(positions))
+        self.assertTrue(text.startswith(f"{ORG}: "))
+        self.assertLess(text.index("\n\n"), positions[0] + 1)
+
+    def test_summary_is_one_paragraph_and_residual_risk_one_statement(self):
+        text = check_text(AUTO)
+        self.assertEqual(text.split("\n\n")[0].count("."), 1)
+        residual = next(b for b in text.split("\n\n") if b.startswith("RESIDUAL RISK"))
+        self.assertEqual(residual.count("."), 1)
+
+    def test_same_intent_differs_with_configuration(self):
+        auto, manual = check_json(AUTO), check_json(MANUAL)
+        self.assertEqual(auto["recommendation"]["decision"], "harden_first")
+        self.assertEqual(manual["recommendation"]["decision"], "grant_now")
+        self.assertIsNone(auto["recommendation"]["role_now"])
+        self.assertEqual(manual["recommendation"]["role_now"], "write")
+
+    def test_evidence_shows_file_and_line_and_endpoint(self):
+        text = check_text(AUTO)
+        self.assertIn(".github/workflows/release.yml:4,6,12,15", text)
+        self.assertIn("GET .../branches/main: main: protected=false", text)
+
+    def test_protections_show_when_no_change_is_required(self):
+        result = check_json(MANUAL)
+        self.assertEqual(result["recommendation"]["required_changes"], [])
+        self.assertEqual([c["id"] for c in result["protections"]["changes"]],
+                         ["default_branch_ruleset", "tag_ruleset", "immutable_releases"])
+        text = check_text(MANUAL)
+        self.assertIn("Required configuration changes: none", text)
+        self.assertIn("add a tag ruleset", text)
+        self.assertIn("turn on immutable releases", text)
+
+    def test_protections_show_when_the_recommended_role_is_too_small(self):
+        result = check_json(ORG, "--intent", "review-only")
+        self.assertEqual(result["recommendation"]["role_now"], "triage")
+        self.assertFalse(result["protections"]["applies_to_recommended_role"])
+        self.assertTrue(result["protections"]["changes"])
+        self.assertIn("If it is ever raised to write", check_text(ORG, "--intent", "review-only"))
+
+    def test_protection_already_active_is_reported_as_in_place(self):
+        snapshot = snap({"ci.yml": CI}, [], immutable=True)
+        result = build_result(snapshot, "prepare-release")
+        self.assertEqual([p["id"] for p in result["protections"]["in_place"]], ["immutable_releases"])
+        self.assertIn("Already in place: immutable releases is on", render_check(result))
+
+    def test_unread_items_are_listed_and_unknown_is_not_safe(self):
+        result = check_json(ORG)
+        whats = [u["what"] for u in result["unread"]]
+        self.assertIn("repository secret names", whats)
+        self.assertIn("immutable releases", whats)
+        text = check_text(ORG)
+        self.assertIn("unknown never counts as safe", text)
+        self.assertIn("repository secret names (HTTP 403", text)
+        self.assertIn("UNKNOWN: ", text)
+
+    def test_nothing_unread_is_stated(self):
+        self.assertIn("nothing from the endpoints this tool uses", check_text(AUTO))
+
+    def test_text_is_english_ascii_and_about_configuration(self):
+        banned = re.compile(r"suspicious|malicious|attacker|trust|bad actor|intruder|shady", re.I)
+        for repo in (AUTO, MANUAL, ORG):
+            for intent in ("prepare-release", "review-only"):
+                text = check_text(repo, "--intent", intent)
+                self.assertTrue(text.isascii(), repo)
+                self.assertIsNone(banned.search(text), repo)
+                self.assertNotRegex(text, r"\b(nao|não|sim|papel|mantenedor|repositório)\b")
+
+    def test_personal_repo_has_no_triage_or_maintain_section(self):
+        text = check_text(AUTO)
+        self.assertIn("triage: does not exist on a personal account repository", text)
+        self.assertIn("maintain: does not exist on a personal account repository", text)
+
+    def test_organization_shows_triage_and_maintain_difference(self):
+        text = check_text(ORG)
+        self.assertIn("triage\n  YES: organize issues", text)
+        self.assertIn("write (everything triage can, plus)", text)
+        self.assertIn("maintain (same as write, except)", text)
+
+    def test_archived_repository_is_stated(self):
+        responses = load(MANUAL)
+        path = f"repos/{MANUAL}"
+        overrides = {path: {"body": {**responses[path]["body"], "archived": True}}}
+        _, out, _ = run_cli(["check", MANUAL], ReplayGh(responses, overrides))
+        self.assertIn("Archived: GitHub blocks all writes", out)
+
+    def test_names_read_from_a_repository_cannot_control_the_terminal(self):
+        hostile = 'on: push\njobs:\n  "evil\\e[2J\\e]0;title\\a\\u202e":\n    env:\n      T: ${{ secrets.K }}\n'
+        result = build_result(snap({"x.yml": hostile}, ["K"]), "prepare-release")
+        self.assertRegex(json.dumps(result["snapshot"]["workflows"][0]["jobs"][0]["id"]), r"\\u001b")
+        text = render_check(result)
+        self.assertNotRegex(text, r"[\x00-\x09\x0b-\x1f\x7f\u202e]")
+
+
+class IntentTests(unittest.TestCase):
+    def test_prepare_release_is_the_default(self):
+        self.assertEqual(check_json(ORG)["intent"]["id"], "prepare-release")
+
+    def test_review_only_in_organization_is_triage(self):
+        rec = check_json(ORG, "--intent", "review-only")["recommendation"]
+        self.assertEqual((rec["decision"], rec["smallest_role"], rec["role_now"]), ("grant_now", "triage", "triage"))
+
+    def test_review_only_in_personal_repo_needs_no_role(self):
+        result = check_json(AUTO, "--intent", "review-only")
+        self.assertEqual(result["recommendation"]["decision"], "no_role_needed")
+        self.assertIsNone(result["recommendation"]["role_now"])
+        self.assertIsNone(result["residual_risk"]["role"])
+        self.assertTrue(result["protections"]["required_if_raised"])  # the secret still has to move before write
+
+    def test_unknown_intent_is_a_usage_error(self):
+        code, _, err = run_cli(["check", ORG, "--intent", "free text"])
+        self.assertEqual(code, 2)
+        self.assertIn("invalid choice", err)
+
+
+class JsonContractTests(unittest.TestCase):
+    DOC = (ROOT / "docs" / "json-output.md").read_text(encoding="utf-8")
+    TOP = ["schema_version", "ok", "tool", "repository", "collected_at", "intent", "summary", "roles", "alerts",
+           "recommendation", "protections", "residual_risk", "unread", "not_visible", "snapshot"]
+
+    def test_top_level_is_stable(self):
+        self.assertEqual(list(check_json(ORG)), self.TOP)
+        self.assertEqual(check_json(ORG)["schema_version"], 1)
+
+    def test_only_the_timestamp_changes_between_runs(self):
+        first, second = check_json(ORG), check_json(ORG)
+        for result in (first, second):
+            result["collected_at"] = result["snapshot"]["collected_at"] = None
+        self.assertEqual(first, second)
+
+    def test_every_id_in_the_output_is_documented(self):
+        for key in self.TOP:
+            self.assertIn(f"`{key}`", self.DOC)
+        for repo in (AUTO, MANUAL, ORG):
+            for intent in ("prepare-release", "review-only"):
+                result = check_json(repo, "--intent", intent)
+                self.assertIn(f"`{result['recommendation']['decision']}`", self.DOC)
+                for role in result["roles"].values():
+                    for cap in role["capabilities"]:
+                        self.assertIn(f"`{cap['id']}`", self.DOC)
+                        self.assertIn(f"`{cap['status']}`", self.DOC)
+                for change in result["protections"]["changes"] + result["recommendation"]["required_changes"]:
+                    self.assertIn(f"`{change['id']}`", self.DOC)
+
+    def test_every_error_kind_and_exit_code_is_documented(self):
+        for kind in ("invalid_repository", "bad_snapshot", "gh_missing", "gh_not_logged_in", "gh_outdated", "not_found",
+                     "forbidden", "no_default_branch", "rate_limited", "network", "gh_error", "internal_error"):
+            self.assertIn(f"`{kind}`", self.DOC)
+
+    def test_every_capability_carries_evidence(self):
+        for role in check_json(ORG)["roles"].values():
+            for cap in role["capabilities"]:
+                self.assertTrue(cap["evidence"], cap["id"])
+
+    def test_output_feeds_back_as_snapshot(self):
+        result = check_json(ORG)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "saved.json"
+            path.write_text(json.dumps(result), encoding="utf-8")
+            gh = ReplayGh()
+            code, out, _ = run_cli(["check", "--snapshot", str(path), "--json"], gh)
+        self.assertEqual(code, 0)
+        self.assertEqual(gh.commands, [])  # no network
+        self.assertEqual(json.loads(out)["recommendation"], result["recommendation"])
+
+    def test_no_reviewer_login_reaches_the_output(self):
+        responses = load(ORG)
+        overrides = {f"repos/{ORG}/environments?per_page=100": {"body": {"environments": [{
+            "name": "prod", "protection_rules": [{"type": "required_reviewers", "prevent_self_review": True, "reviewers": [
+                {"type": "User", "reviewer": {"login": "some-person-login"}}]}]}]}}}
+        _, out, _ = run_cli(["check", ORG, "--json"], ReplayGh(responses, overrides))
+        self.assertIn('"prod"', out)
+        self.assertNotIn("some-person-login", out)
+
+
+class FailureTests(unittest.TestCase):
+    def assert_clean_failure(self, args, gh, code, message):
+        exit_code, out, err = run_cli(args, gh)
+        self.assertEqual(exit_code, code)
+        self.assertIn(message, err)
+        self.assertNotIn("Traceback", out + err)
+        self.assertNotIn("RECOMMENDATION", out)  # no verdict out of a failed read
+        self.assertLessEqual(err.count("\n"), 1)
+        return out
+
+    def test_gh_not_installed(self):
+        self.assert_clean_failure(["check", ORG], ReplayGh(limit=FileNotFoundError(2, "No such file")), 3, "cli.github.com")
+
+    def test_gh_not_logged_in(self):
+        self.assert_clean_failure(["check", ORG], ReplayGh(limit=NOT_LOGGED_IN), 3, "gh auth login")
+
+    def test_gh_too_old(self):
+        self.assert_clean_failure(["check", ORG], ReplayGh(limit="unknown flag: --slurp"), 3, "too old")
+
+    def test_repository_missing_or_private(self):
+        self.assert_clean_failure(["check", "acme-demo/nope"], ReplayGh({}), 4, "not found, or it is private")
+
+    def test_repository_forbidden(self):
+        gh = ReplayGh({f"repos/{ORG}": "gh: Must have admin rights (HTTP 403)"})
+        self.assert_clean_failure(["check", ORG], gh, 4, "refused access")
+
+    def test_rate_limit_before_starting(self):
+        limit = {"resources": {"core": {"remaining": 0, "reset": 1800000000}}}
+        self.assert_clean_failure(["check", ORG], ReplayGh(load(ORG), limit=limit), 5, "rate limit reached. Try again after")
+
+    def test_rate_limit_on_the_first_read(self):
+        gh = ReplayGh(load(ORG), {f"repos/{ORG}": RATE_LIMITED})
+        self.assert_clean_failure(["check", ORG], gh, 5, "rate limit reached")
+
+    def test_rate_limit_midway_gives_no_partial_verdict(self):
+        for line in (RATE_LIMITED, SECONDARY, "gh: Too many requests (HTTP 429)"):
+            gh = ReplayGh(load(ORG), {f"repos/{ORG}/releases?per_page=100": line})
+            self.assert_clean_failure(["check", ORG], gh, 5, "Nothing was concluded")
+
+    def test_network_down(self):
+        self.assert_clean_failure(["check", ORG], ReplayGh(limit=NO_NETWORK), 6, "Could not reach the GitHub API")
+
+    def test_network_lost_midway_gives_no_partial_verdict(self):
+        gh = ReplayGh(load(ORG), {f"repos/{ORG}/rulesets?includes_parents=true&per_page=100": NO_NETWORK})
+        self.assert_clean_failure(["check", ORG], gh, 6, "Could not reach the GitHub API")
+
+    def test_server_error_on_one_endpoint_stays_unknown(self):
+        gh = ReplayGh(load(ORG), {f"repos/{ORG}/rulesets?includes_parents=true&per_page=100": "gh: Bad gateway (HTTP 502)"})
+        code, out, _ = run_cli(["check", ORG, "--json"], gh)
+        self.assertEqual(code, 0)
+        result = json.loads(out)
+        self.assertIn("rulesets", [u["what"] for u in result["unread"]])
+        self.assertIsNone(result["snapshot"]["rulesets"])
+
+    def test_timeout_on_one_endpoint_stays_unknown(self):
+        responses = load(ORG)
+
+        def slow(command, **kwargs):
+            if "releases" in command[4]:
+                raise subprocess.TimeoutExpired(command, 1)
+            return ReplayGh(responses)(command, **kwargs)
+
+        code, out, _ = run_cli(["check", ORG, "--json"], slow)
+        self.assertEqual(code, 0)
+        result = json.loads(out)
+        self.assertIn("published releases", [u["what"] for u in result["unread"]])
+        statuses = {c["id"]: c["status"] for c in result["roles"]["write"]["capabilities"]}
+        self.assertEqual(statuses["replace_release_assets"], "unknown")
+
+    def test_unexpected_exception_has_no_traceback(self):
+        def broken(*args, **kwargs):
+            raise RuntimeError("boom")
+
+        out = self.assert_clean_failure(["check", ORG], broken, 7, "Internal error (RuntimeError)")
+        self.assertEqual(out, "")
+
+    def test_invalid_repository_name(self):
+        self.assert_clean_failure(["check", "not-a-repo"], ReplayGh(), 2, "invalid repository")
+        self.assert_clean_failure(["check", "../x"], ReplayGh(), 2, "invalid repository")
+        self.assert_clean_failure(["check", "a/.."], ReplayGh(), 2, "invalid repository")
+
+    def test_missing_arguments_are_a_usage_error(self):
+        code, _, err = run_cli(["check"])
+        self.assertEqual(code, 2)
+        self.assertIn("usage:", err)
+        self.assertNotIn("Traceback", err)
+
+    def test_bad_snapshot_file(self):
+        self.assert_clean_failure(["check", "--snapshot", "/nonexistent/file.json"], ReplayGh(), 2, "Could not load snapshot")
+
+    def test_json_failure_is_valid_json_with_no_verdict(self):
+        for gh, kind, code in ((ReplayGh({}), "not_found", 4), (ReplayGh(limit=NO_NETWORK), "network", 6),
+                               (ReplayGh(limit=NOT_LOGGED_IN), "gh_not_logged_in", 3)):
+            exit_code, out, _ = run_cli(["check", ORG, "--json"], gh)
+            result = json.loads(out)
+            self.assertEqual(exit_code, code)
+            self.assertFalse(result["ok"])
+            self.assertEqual((result["error"]["kind"], result["error"]["exit_code"]), (kind, code))
+            self.assertNotIn("recommendation", result)
+
+
+class CredentialSafetyTests(unittest.TestCase):
+    def test_every_call_is_a_read_through_gh_api(self):
+        gh = ReplayGh(load(ORG))
+        run_cli(["check", ORG], gh)
+        self.assertGreater(len(gh.commands), 5)
+        for command in gh.commands:
+            self.assertEqual(command[:4], ["gh", "api", "-X", "GET"])
+
+    def test_source_never_runs_a_gh_auth_command(self):
+        for path in (ROOT / "effperm").glob("*.py"):
+            self.assertNotRegex(path.read_text(encoding="utf-8"), r"""["']auth["']""", path.name)
+
+    def test_source_never_reads_a_token_variable(self):
+        for path in (ROOT / "effperm").glob("*.py"):
+            self.assertNotRegex(path.read_text(encoding="utf-8"), r"environ\[|environ\.get|getenv", path.name)
+
+    def test_token_like_text_in_an_error_never_reaches_the_output(self):
+        fake = "gho_" + "x" * 30
+        gh = ReplayGh(load(ORG), {f"repos/{ORG}/tags?per_page=1": f"gh: bad thing {fake} (HTTP 500)"})
+        _, out, err = run_cli(["check", ORG, "--json"], gh)
+        self.assertNotIn(fake, out + err)
+        self.assertIn("[redacted]", out)
+
+    def test_output_never_carries_the_environment_token(self):
+        fake = "gho_" + "y" * 30
+        with mock.patch.dict(os.environ, {"GH_" + "TOKEN": fake}):
+            _, out, err = run_cli(["check", ORG, "--json"], ReplayGh(load(ORG)))
+        self.assertNotIn(fake, out + err)
+
+    def test_classify_keeps_status_of_plain_http_errors(self):
+        self.assertEqual(classify_failure(1, "gh: Not Found (HTTP 404)"), (404, None, "gh: Not Found (HTTP 404)"))
+        self.assertEqual(classify_failure(1, RATE_LIMITED)[1], "rate_limited")
+        self.assertEqual(classify_failure(4, NOT_LOGGED_IN)[1], "gh_not_logged_in")
+        self.assertEqual(classify_failure(1, "gh: Bad credentials (HTTP 401)")[1], "gh_not_logged_in")
+        self.assertEqual(classify_failure(1, NO_NETWORK)[1], "network")
+
+
+class FixtureSafetyTests(unittest.TestCase):
+    TOKEN = re.compile(r"gh[a-z]_[A-Za-z0-9]{6,}|github_pat_|authorization|bearer|x-oauth", re.I)
+    EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
+    OWN = {"MuriloDPV/demo-autorelease", "MuriloDPV/demo-manual-release"}
+
+    def files(self):
+        return sorted(FIXTURES.glob("*.json"))
+
+    def test_there_are_fixtures_for_own_and_synthetic_repositories(self):
+        names = {path.stem for path in self.files()}
+        self.assertEqual(names, {"demo-autorelease", "demo-manual-release", "synthetic-org"})
+
+    def test_no_token_or_email_even_inside_workflow_contents(self):
+        for path in self.files():
+            text = path.read_text(encoding="utf-8")
+            decoded = [base64.b64decode(v["body"]["content"]).decode("utf-8")
+                       for v in json.loads(text)["responses"].values()
+                       if isinstance(v.get("body"), dict) and v["body"].get("content")]
+            for chunk in [text, *decoded]:
+                self.assertIsNone(self.TOKEN.search(chunk), path.name)
+                self.assertIsNone(self.EMAIL.search(chunk), path.name)
+
+    def test_only_own_or_synthetic_repositories(self):
+        for path in self.files():
+            data = json.loads(path.read_text(encoding="utf-8"))
+            if data["source"].startswith("synthetic"):
+                self.assertTrue(data["repo"].startswith("acme-demo/"))
+            else:
+                self.assertIn(data["repo"], self.OWN)
+            for key in data["responses"]:
+                self.assertTrue(key.startswith(f"repos/{data['repo']}"), key)
+
+    def test_recorder_refuses_other_repositories_and_drops_people(self):
+        sys.path.insert(0, str(ROOT / "tests"))
+        try:
+            import record_fixtures
+        finally:
+            sys.path.remove(str(ROOT / "tests"))
+        self.assertEqual(set(record_fixtures.ALLOWED), self.OWN)
+        trimmed = record_fixtures.trim({"name": "main", "protected": False, "commit": {"author": {"email": "a@b.c"}},
+                                        "owner": {"type": "User", "login": "x"}, "html_url": "https://x"})
+        self.assertEqual(trimmed, {"name": "main", "protected": False, "owner": {"type": "User"}})
+
+
+class CommandNameTests(unittest.TestCase):
+    def test_pyproject_is_the_only_place_that_names_the_command(self):
+        section = (ROOT / "pyproject.toml").read_text(encoding="utf-8").split("[project.scripts]\n")[1].split("\n\n")[0]
+        commands = re.findall(r"^([\w-]+) = ", section, re.M)
+        self.assertEqual(len(commands), 1)
+        command = commands[0]
+        for path in (ROOT / "effperm").glob("*.py"):
+            self.assertNotIn(f"{command} check", path.read_text(encoding="utf-8"), path.name)
+
+    def test_help_follows_how_the_command_was_invoked(self):
+        with mock.patch.object(sys, "argv", ["/usr/local/bin/some-other-name"]):
+            code, out, _ = run_cli(["--help"])
+        self.assertEqual(code, 0)
+        self.assertIn("usage: some-other-name", out)
+
+    def test_help_lists_the_intents(self):
+        code, out, _ = run_cli(["check", "--help"])
+        self.assertEqual(code, 0)
+        self.assertIn("prepare-release", out)
+        self.assertIn("review-only", out)
+
+
+@unittest.skipUnless(os.name == "posix", "uses a shell-style fake gh")
+class EndToEndTests(unittest.TestCase):
+    """The real process and subprocess path, with a fake `gh` first on PATH."""
+
+    def run_tool(self, *args, fixture=None, stderr_line=None):
+        with tempfile.TemporaryDirectory() as tmp:
+            fake = Path(tmp) / "gh"
+            fake.write_text(f"""#!{sys.executable}
+import json, os, sys
+path = sys.argv[4]
+if path == "rate_limit":
+    print(json.dumps({GOOD_LIMIT!r}))
+    sys.exit(0)
+if os.environ.get("FAKE_STDERR"):
+    sys.stderr.write(os.environ["FAKE_STDERR"] + "\\n")
+    sys.exit(1)
+answers = json.load(open(os.environ["FAKE_FIXTURE"]))["responses"]
+answer = answers.get(path)
+if answer is None or "body" not in answer:
+    sys.stderr.write((answer or {{}}).get("stderr", "gh: Not Found (HTTP 404)") + "\\n")
+    sys.exit(1)
+print(json.dumps([answer["body"]] if "--slurp" in sys.argv else answer["body"]))
+""", encoding="utf-8")
+            fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
+            environ = {"PATH": tmp, "PYTHONPATH": str(ROOT)}
+            if fixture:
+                environ["FAKE_FIXTURE"] = str(FIXTURES / f"{fixture}.json")
+            if stderr_line:
+                environ["FAKE_STDERR"] = stderr_line
+            return subprocess.run([sys.executable, "-m", "effperm", *args], env=environ, cwd=tmp,
+                                  capture_output=True, text=True, timeout=60)
+
+    def test_terminal_and_json_runs(self):
+        proc = self.run_tool("check", ORG, fixture="synthetic-org")
+        self.assertEqual((proc.returncode, proc.stderr), (0, ""))
+        self.assertIn("RECOMMENDATION", proc.stdout)
+        proc = self.run_tool("check", AUTO, "--json", fixture="demo-autorelease")
+        self.assertEqual(json.loads(proc.stdout)["recommendation"]["decision"], "harden_first")
+
+    def test_failure_exit_code_and_no_traceback(self):
+        proc = self.run_tool("check", ORG, stderr_line=RATE_LIMITED)
+        self.assertEqual(proc.returncode, 5)
+        self.assertNotIn("Traceback", proc.stdout + proc.stderr)
+
+    def test_gh_missing_from_path(self):
+        environ = {"PATH": "/nonexistent", "PYTHONPATH": str(ROOT)}
+        proc = subprocess.run([sys.executable, "-m", "effperm", "check", ORG], env=environ, capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 3)
+        self.assertIn("cli.github.com", proc.stderr)
+        self.assertNotIn("Traceback", proc.stderr)
+
+
+class FieldTestRegressionTests(unittest.TestCase):
+    """Configuration shapes the field test exposed. Synthetic; nothing here comes from another repository."""
+
+    META = {"full_name": "o/r", "owner": {"type": "User"}, "default_branch": "main", "visibility": "public",
+            "allow_forking": True, "archived": False}
+
+    def test_repository_without_workflows_is_not_an_unread_item(self):
+        api = FakeApi({"repos/o/r": self.META, "repos/o/r/actions/workflows": {"workflows": []}})
+        snapshot = read_repository("o/r", get=api)
+        self.assertEqual(snapshot["workflows"], [])
+        self.assertNotIn(".github/workflows directory", [u["what"] for u in snapshot["unread"]])
+
+    def test_github_dynamic_workflows_do_not_count_as_a_directory(self):
+        listed = {"workflows": [{"path": "dynamic/copilot-pull-request-reviewer", "state": "active"}]}
+        api = FakeApi({"repos/o/r": self.META, "repos/o/r/actions/workflows": listed})
+        self.assertEqual(read_repository("o/r", get=api)["workflows"], [])
+
+    def test_directory_404_with_listed_workflows_stays_unknown(self):
+        listed = {"workflows": [{"path": ".github/workflows/x.yml", "state": "active"}]}
+        api = FakeApi({"repos/o/r": self.META, "repos/o/r/actions/workflows": listed})
+        snapshot = read_repository("o/r", get=api)
+        self.assertIsNone(snapshot["workflows"])
+        self.assertEqual(status(snapshot, "write", "run_release_automation"), "unknown")
+
+    def test_unlisted_workflow_list_with_directory_404_stays_unknown(self):
+        snapshot = read_repository("o/r", get=FakeApi({"repos/o/r": self.META}))
+        self.assertIsNone(snapshot["workflows"])
+
+    def test_unparsable_workflow_never_counts_as_no(self):
+        snapshot = snap({"broken.yml": "on: [\n  x: 1\n"}, [])
+        for cap in ("run_release_automation", "run_credentialed_workflow", "trigger_tag_workflows"):
+            self.assertEqual(status(snapshot, "write", cap), "unknown", cap)
+        self.assertEqual(status(snapshot, "triage", "run_credentialed_workflow"), "unknown")
+
+    def test_unparsable_workflow_keeps_worst_status_with_others(self):
+        snapshot = snap({"broken.yml": "on: [\n", "ok.yml": CI}, [])
+        self.assertEqual(status(snapshot, "write", "trigger_tag_workflows"), "yes")
+        self.assertEqual(status(snapshot, "write", "run_release_automation"), "unknown")
+
+    def test_pull_request_with_a_secret_counts_for_a_push_role(self):
+        text = "on: pull_request\njobs:\n  a:\n    env:\n      T: ${{ secrets.K }}\n"
+        self.assertEqual(status(snap({"x.yml": text}, ["K"]), "write", "run_credentialed_workflow"), "yes")
+
+    def test_admin_only_and_timed_events_are_not_fired_by_a_role(self):
+        for event in ("branch_protection_rule", "schedule", "workflow_call", "public", "member"):
+            text = f"on: {event}\njobs:\n  a:\n    env:\n      T: ${{{{ secrets.K }}}}\n"
+            self.assertEqual(status(snap({"x.yml": text}, ["K"]), "write", "run_credentialed_workflow"), "no", event)
+
+    def test_issue_event_with_a_secret_reaches_triage_and_is_alerted(self):
+        text = "on: issue_comment\njobs:\n  a:\n    env:\n      T: ${{ secrets.K }}\n"
+        snapshot = snap({"x.yml": text}, ["K"], "Organization")
+        self.assertEqual(status(snapshot, "triage", "run_credentialed_workflow"), "yes")
+        self.assertEqual(status(snapshot, "triage", "read_repo_secrets"), "no")
+        self.assertEqual(recommend(snapshot, "review-only")["decision"], "harden_first")
+        self.assertIn("fires on issue_comment", analyze(snapshot)["alerts"][0]["message"])
+
+    def test_issue_event_without_a_credential_stays_no_for_triage(self):
+        text = "on: issues\njobs:\n  a:\n    runs-on: x\n"
+        snapshot = snap({"x.yml": text}, [], "Organization")
+        self.assertEqual(status(snapshot, "triage", "run_credentialed_workflow"), "no")
+        self.assertEqual(analyze(snapshot)["alerts"], [])
+
+    def test_issue_event_behind_a_reviewer_is_gated_for_triage(self):
+        text = "on: issues\njobs:\n  ship:\n    environment: prod\n    env:\n      T: ${{ secrets.SHIP_KEY }}\n"
+        snapshot = snap({"x.yml": text}, [], "Organization", environments=[env()])
+        self.assertEqual(status(snapshot, "triage", "run_credentialed_workflow"), "gated")
+
+    def test_job_already_behind_a_reviewer_has_nothing_to_move(self):
+        rec = recommend(snap({"rel.yml": GATED_TAG}, [], "Organization", environments=[env()]))
+        self.assertNotIn("move_secrets_to_environment", [c["id"] for c in rec["config_changes"]])
+
+    def test_secret_only_in_the_list_still_requires_a_move(self):
+        rec = recommend(snap({"ci.yml": CI}, ["ONLY_LISTED"]))
+        self.assertEqual(rec["decision"], "harden_first")
+        move = next(c for c in rec["config_changes"] if c["id"] == "move_secrets_to_environment")
+        self.assertEqual(move["params"]["secrets"], ["ONLY_LISTED"])
+        self.assertTrue(rec["simulation_after_changes"]["required_changes_clear_high_risk"])
+
+    def test_organization_secret_in_the_list_requires_a_move(self):
+        snapshot = snap({"ci.yml": CI}, [], "Organization")
+        snapshot["org_secrets"] = ["FROM_ORG"]
+        rec = recommend(snapshot)
+        self.assertEqual(rec["decision"], "harden_first")
+        self.assertTrue(rec["simulation_after_changes"]["required_changes_clear_high_risk"])
+
+    def test_open_environment_secret_requires_a_move(self):
+        snapshot = snap({"ci.yml": CI}, [], "Organization", environments=[env(reviewers=(), secrets=("IN_ENV",))])
+        rec = recommend(snapshot)
+        self.assertEqual(rec["decision"], "harden_first")
+        self.assertTrue(rec["simulation_after_changes"]["required_changes_clear_high_risk"])
+
+    def test_required_change_list_is_shortened_in_text_but_not_in_params(self):
+        names = [f"SECRET_{n}" for n in range(9)]
+        rec = recommend(snap({"ci.yml": CI}, names))
+        move = rec["config_changes"][0]
+        self.assertIn("and 6 more", move["text"])
+        self.assertEqual(move["params"]["secrets"], names)
+
+    def test_workflow_filter_with_plus_becomes_a_ruleset_pattern_with_effect(self):
+        text = 'on:\n  push:\n    tags:\n      - "[0-9]+.[0-9]+.[0-9]+"\njobs:\n  a:\n    runs-on: x\n    env:\n      T: ${{ secrets.K }}\n'
+        self.assertEqual(ruleset_patterns(["[0-9]+.[0-9]+", "v*"]), ["[0-9]*.[0-9]*", "v*"])
+        rec = recommend(snap({"x.yml": text}, ["K"]))
+        tag = next(c for c in rec["config_changes"] if c["id"] == "tag_ruleset")
+        self.assertEqual(tag["params"]["patterns"], ["[0-9]*.[0-9]*.[0-9]*", "v*"])
+        self.assertIn("run_release_automation", [e["id"] for e in tag["effects"]])
+
+    def test_tag_filter_covering_everything_reads_sensibly(self):
+        text = "on:\n  push:\n    tags: ['*']\njobs:\n  a:\n    env:\n      T: ${{ secrets.K }}\n"
+        rec = recommend(snap({"x.yml": text}, ["K"]))
+        self.assertIn("using a tag that already exists", rec["residual_risk"])
+        self.assertNotIn("outside *", rec["residual_risk"])
+
+    def test_effects_only_list_improvements(self):
+        ruleset = {"id": 1, "name": "tags", "target": "tag", "enforcement": "active", "source_type": "Repository",
+                   "endpoint": "GET /repos/acme/widget/rulesets/1", "include": ["~ALL"], "exclude": [],
+                   "rules": ["creation"], "bypass_actors": None}
+        rec = recommend(snap({"ci.yml": CI}, [], rulesets=[ruleset], tags=True))
+        for change in rec["config_changes"]:
+            for effect in change["effects"]:
+                self.assertNotEqual((effect["before"], effect["after"]), ("unknown", "yes"))
+
+    def test_replace_assets_cites_the_known_fact_first(self):
+        cap = next(c for c in analyze(snap(immutable=None, releases=(5, 5)))["capabilities"]["write"]
+                   if c["id"] == "replace_release_assets")
+        first_api = next(e for e in cap["evidence"] if e["kind"] == "api")
+        self.assertIn("5 not locked", first_api["detail"])
+
+    def test_hardened_review_only_personal_repo_still_needs_no_role(self):
+        snapshot = snap({"rel.yml": TAG_RELEASE}, ["SHIP_KEY"])
+        hardened = apply_hardening(snapshot, recommend(snapshot)["config_changes"])
+        self.assertEqual(recommend(hardened, "review-only")["decision"], "no_role_needed")
+
+    def test_bad_yaml_shapes_do_not_crash(self):
+        for text in ("", "- a\n- b\n", "on: {push: }\njobs: 3\n", "? [a, b]\n: c\n", "a: *missing\n",
+                     "---\nfoo: 1\n---\nbar: 2\n", "[" * 2000):
+            self.assertIn("parse_error", parse_workflow("x.yml", text))
+
+
+class DocumentsTests(unittest.TestCase):
+    def test_banned_expression_is_absent_from_docs_and_output(self):
+        banned = "de " + "verdade"
+        for path in [ROOT / "CLAUDE.md", *(ROOT / "docs").glob("*.md")]:
+            # The only allowed mention is the rule itself, in CLAUDE.md.
+            lines = [line for line in path.read_text(encoding="utf-8").lower().splitlines()
+                     if not (path.name == "CLAUDE.md" and "nunca usar a expressão" in line)]
+            self.assertNotIn(banned, "\n".join(lines), path.name)
+        self.assertNotIn(banned, check_text(ORG).lower())
+
+
+if __name__ == "__main__":
+    unittest.main()

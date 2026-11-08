@@ -137,18 +137,18 @@ def parse_workflow(path: str, text: str, state: str | None = None) -> dict:
     }
     try:
         root = yaml.compose(text, Loader=yaml.SafeLoader)
-    except yaml.YAMLError as exc:
-        workflow["parse_error"] = str(exc).splitlines()[0][:160]
+    except (yaml.YAMLError, RecursionError, ValueError) as exc:
+        workflow["parse_error"] = (str(exc).splitlines() or ["invalid YAML"])[0][:160]
         return workflow
     if not isinstance(root, yaml.MappingNode):
-        workflow["parse_error"] = "o arquivo não é um mapeamento YAML"
+        workflow["parse_error"] = "the file is not a YAML mapping"
         return workflow
     _, name_node = _get(root, "name")
     if isinstance(name_node, yaml.ScalarNode):
         workflow["name"] = name_node.value
     on_key, on_node = _get(root, "on")
     if on_node is None:
-        workflow["parse_error"] = "sem chave 'on'"
+        workflow["parse_error"] = "no 'on' key"
     else:
         workflow["triggers"] = _triggers(on_key, on_node)
     _, perm_node = _get(root, "permissions")

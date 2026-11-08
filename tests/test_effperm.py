@@ -285,8 +285,8 @@ class RecommendationTests(unittest.TestCase):
     def test_personal_repository_has_no_triage(self):
         rec = recommend(snap({"rel.yml": TAG_RELEASE}, ["SHIP_KEY"], "User"))
         self.assertNotEqual(rec["recommended_now"], "triage")
-        self.assertIn("conta pessoal", rec["availability_note"]["text"])
-        self.assertIn("organizar issues e pull requests da versão", rec["tasks_left_with_maintainer"])
+        self.assertIn("personal account", rec["availability_note"]["text"])
+        self.assertIn("organize the release's issues and pull requests", rec["tasks_left_with_maintainer"])
 
     def test_simulated_hardening_is_verified_by_recomputing(self):
         snapshot = snap({"rel.yml": TAG_RELEASE}, ["SHIP_KEY"])
@@ -473,12 +473,12 @@ class ProtectionRecommendationTests(unittest.TestCase):
     def test_no_configuration_zeroes_the_release_risk(self):
         rec = recommend(snap({"ci.yml": CI}, []))
         self.assertEqual(rec["simulation_after_changes"]["status_after"]["create_github_release"], "yes")
-        self.assertIn("GitHub Release nova com anexos", rec["residual_risk"])
+        self.assertIn("new GitHub Release with assets", rec["residual_risk"])
         self.assertIn("v*", rec["residual_risk"])
         self.assertEqual(rec["residual_risk"].count("\n"), 0)
 
     def test_residual_risk_names_old_mutable_releases(self):
-        self.assertIn("releases publicadas sem trava", recommend(snap({"ci.yml": CI}, [], releases=(2, 2)))["residual_risk"])
+        self.assertIn("published releases that are not locked", recommend(snap({"ci.yml": CI}, [], releases=(2, 2)))["residual_risk"])
 
     def test_simulation_never_changes_the_input(self):
         snapshot = snap({"rel.yml": TAG_RELEASE}, ["SHIP_KEY"])
@@ -489,12 +489,12 @@ class ProtectionRecommendationTests(unittest.TestCase):
     def test_personal_repo_note_states_collaborator_and_alternative(self):
         for snapshot in (snap({"ci.yml": CI}, []), snap({"rel.yml": TAG_RELEASE}, ["SHIP_KEY"])):
             text = recommend(snapshot)["availability_note"]["text"]
-            self.assertIn("só existe colaborador (= write)", text)
-            self.assertIn("o mantenedor faz os merges e recebe as contribuições por pull request", text)
+            self.assertIn("only collaborator (= write) exists", text)
+            self.assertIn("the maintainer does the merges and receives contributions by pull request", text)
 
     def test_report_shows_protections_and_residual(self):
         text = render_recommendation(recommend(snap({"ci.yml": CI}, [])))
-        for expected in ("efeito:", "limite:", "Risco que sobra", "immutable releases"):
+        for expected in ("effect:", "limit:", "Residual risk", "immutable releases"):
             self.assertIn(expected, text)
 
 
@@ -581,12 +581,12 @@ class ReaderTests(unittest.TestCase):
     def test_everything_forbidden_becomes_unknown_and_listed(self):
         snapshot = read_repository("o/r", get=FakeApi({"repos/o/r": self.META}))
         whats = " | ".join(u["what"] for u in snapshot["unread"])
-        for expected in ("pasta .github/workflows", "environments", "rulesets", "nomes dos secrets do repositório",
-                         "nomes dos secrets da organização"):
+        for expected in (".github/workflows directory", "environments", "rulesets", "repository secret names",
+                         "organization secret names"):
             self.assertIn(expected, whats)
         for cap in ("run_release_automation", "read_repo_secrets"):
             self.assertEqual(status(snapshot, "write", cap), "unknown")
-        self.assertIn("não foi possível ler:", render_analysis(analyze(snapshot)))
+        self.assertIn("COULD NOT READ", render_analysis(analyze(snapshot)))
 
     def test_immutable_404_and_403_stay_unknown(self):
         for code in (403, 404):

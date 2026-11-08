@@ -1,0 +1,112 @@
+{
+ "repo": "acme-demo/widget",
+ "responses": {
+  "repos/acme-demo/widget": {
+   "body": {
+    "allow_forking": true,
+    "archived": false,
+    "default_branch": "main",
+    "full_name": "acme-demo/widget",
+    "owner": {
+     "type": "Organization"
+    },
+    "visibility": "public"
+   }
+  },
+  "repos/acme-demo/widget/actions/organization-secrets?per_page=100": {
+   "http_status": 403,
+   "stderr": "gh: Resource not accessible by personal access token (HTTP 403)"
+  },
+  "repos/acme-demo/widget/actions/permissions": {
+   "http_status": 403,
+   "stderr": "gh: Resource not accessible by personal access token (HTTP 403)"
+  },
+  "repos/acme-demo/widget/actions/secrets?per_page=100": {
+   "http_status": 403,
+   "stderr": "gh: Resource not accessible by personal access token (HTTP 403)"
+  },
+  "repos/acme-demo/widget/actions/workflows?per_page=100": {
+   "body": {
+    "total_count": 2,
+    "workflows": [
+     {
+      "path": ".github/workflows/ci.yml",
+      "state": "active"
+     },
+     {
+      "path": ".github/workflows/release.yml",
+      "state": "active"
+     }
+    ]
+   }
+  },
+  "repos/acme-demo/widget/branches/main": {
+   "body": {
+    "name": "main",
+    "protected": true
+   }
+  },
+  "repos/acme-demo/widget/branches/main/protection": {
+   "http_status": 403,
+   "stderr": "gh: Resource not accessible by personal access token (HTTP 403)"
+  },
+  "repos/acme-demo/widget/contents/.github/workflows/ci.yml?ref=main": {
+   "body": {
+    "content": "bmFtZTogQ0kKb246IFtwdXNoLCBwdWxsX3JlcXVlc3RdCmpvYnM6CiAgdGVzdDoKICAgIHJ1bnMtb246IHVidW50dS1sYXRlc3QKICAgIHN0ZXBzOgogICAgICAtIHJ1bjogLi90ZXN0LnNoCg==",
+    "encoding": "base64"
+   }
+  },
+  "repos/acme-demo/widget/contents/.github/workflows/release.yml?ref=main": {
+   "body": {
+    "content": "bmFtZTogUmVsZWFzZQpvbjoKICBwdXNoOgogICAgdGFnczoKICAgICAgLSAidioiCmpvYnM6CiAgc2hpcDoKICAgIHJ1bnMtb246IHVidW50dS1sYXRlc3QKICAgIGVudjoKICAgICAgVE9LRU46ICR7eyBzZWNyZXRzLlBBQ0tBR0VfS0VZIH19CiAgICBzdGVwczoKICAgICAgLSBydW46IC4vc2hpcC5zaAo=",
+    "encoding": "base64"
+   }
+  },
+  "repos/acme-demo/widget/contents/.github/workflows?ref=main": {
+   "body": [
+    {
+     "path": ".github/workflows/ci.yml",
+     "type": "file"
+    },
+    {
+     "path": ".github/workflows/release.yml",
+     "type": "file"
+    }
+   ]
+  },
+  "repos/acme-demo/widget/environments?per_page=100": {
+   "body": {
+    "environments": [],
+    "total_count": 0
+   }
+  },
+  "repos/acme-demo/widget/immutable-releases": {
+   "http_status": 403,
+   "stderr": "gh: Resource not accessible by personal access token (HTTP 403)"
+  },
+  "repos/acme-demo/widget/releases?per_page=100": {
+   "body": [
+    {
+     "immutable": false
+    },
+    {
+     "immutable": false
+    }
+   ]
+  },
+  "repos/acme-demo/widget/rules/branches/main?per_page=100": {
+   "body": []
+  },
+  "repos/acme-demo/widget/rulesets?includes_parents=true&per_page=100": {
+   "body": []
+  },
+  "repos/acme-demo/widget/tags?per_page=1": {
+   "body": [
+    {
+     "name": "v1.0.0"
+    }
+   ]
+  }
+ },
+ "source": "synthetic: hand-written, describes no real repository"
+}

@@ -10,7 +10,8 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-CAP, REC, READ, PARSE = (f"effperm/{n}.py" for n in ("capabilities", "recommend", "reader", "workflow_parser"))
+CAP, REC, READ, PARSE, API, CLI, REPORT = (f"effperm/{n}.py" for n in ("capabilities", "recommend", "reader", "workflow_parser",
+                                                                        "api", "cli", "report"))
 
 MUTATIONS = [
     ("gate desconhecido vira sim", CAP, 'elif gate == "unknown":\n                        status = "unknown"',
@@ -26,13 +27,13 @@ MUTATIONS = [
     ("aprovação antiga conta como proteção", CAP,
      'elif params.get("dismiss_stale_reviews_on_push") or params.get("require_last_push_approval"):', "elif True:"),
     ("merge sem aprovação ignora o push direto", CAP,
-     'if push_status == "yes":\n        return "yes", evidence, ["o push direto',
-     'if False:\n        return "yes", evidence, ["o push direto'),
+     'if push_status == "yes":\n        return "yes", evidence, ["a direct push',
+     'if False:\n        return "yes", evidence, ["a direct push'),
     ("gatilho sem filtro só testa tag de versão", CAP,
      "return [DEFAULT_TAG_PROBE, PROBE_TAG]  # no filter", "return [DEFAULT_TAG_PROBE]  # no filter"),
-    ("ruleset de v* impede qualquer release", CAP, 'if state == "open":\n        return "yes", evidence, ["os anexos',
-     'if False:\n        return "yes", evidence, ["os anexos'),
-    ("sem tags conta como bloqueado", CAP, 'return "unknown", evidence, ["a doc não confirma', 'return "no", evidence, ["a doc não confirma'),
+    ("ruleset de v* impede qualquer release", CAP, 'if state == "open":\n        return "yes", evidence, ["assets are',
+     'if False:\n        return "yes", evidence, ["assets are'),
+    ("sem tags conta como bloqueado", CAP, 'return "unknown", evidence, ["the docs do not confirm', 'return "no", evidence, ["the docs do not confirm'),
     ("immutable ilegível conta como ligado", CAP,
      'if setting is None:\n        return "unknown", evidence, []\n    return ("no" if',
      'if setting is None:\n        return "no", evidence, []\n    return ("no" if'),
@@ -43,10 +44,23 @@ MUTATIONS = [
      'HIGH_RISK = ("run_release_automation", "run_credentialed_workflow", "read_repo_secrets", "create_github_release")'),
     ("push direto bloqueia o write", REC, 'HIGH_RISK = ("run_release_automation", "run_credentialed_workflow", "read_repo_secrets")',
      'HIGH_RISK = ("run_release_automation", "run_credentialed_workflow", "read_repo_secrets", "push_default_branch")'),
-    ("ruleset simulado cobre todas as tags", REC, '"include": [f"refs/tags/{p}" for p in version_tag_patterns(result)]', '"include": ["~ALL"]'),
-    ("risco que sobra some", REC, 'return f"{role} ainda pode " + "; ".join(parts) + "." if parts else None', "return None"),
+    ("ruleset simulado cobre todas as tags", REC, '"include": [f"refs/tags/{p}" for p in ruleset_patterns(version_tag_patterns(result))]', '"include": ["~ALL"]'),
+    ("risco que sobra some", REC, 'return f"{role} can still " + "; ".join(parts) + "." if parts else None', "return None"),
     ("nota de conta pessoal some", REC, 'if availability["triage"]["grantable"] is not True:', "if False:"),
     ("404 em immutable vira desligado", READ, "if immutable.ok:\n", "if immutable.ok or immutable.status == 404:\n"),
+    ("limite de requisições vira leitura parcial", READ, "if result.kind in FATAL_KINDS:\n            raise ReadStopped(result)\n", "if False:\n            pass\n"),
+    ("403 com rate limit vira 403 comum", API, 'if status == 429 or (status == 403 and _RATE_TEXT.search(text)):', "if status == 429:"),
+    ("texto de token passa sem filtro", API, 'return _TOKEN_LIKE.sub("[redacted]", text)[:200]', "return text[:200]"),
+    ("erro de repositório sai com código 0", CLI, 'return "not_found", f"Repository {repo} was not found, or it is private and this gh account cannot see it. {NO_VERDICT}", EXIT_REPO',
+     'return "not_found", f"Repository {repo} was not found, or it is private and this gh account cannot see it. {NO_VERDICT}", EXIT_OK'),
+    ("traceback escapa", CLI, "except Exception as exc:  # the last line", "except ZeroDivisionError as exc:  # the last line"),
+    ("workflow ilegível conta como seguro", CAP, 'return _cap(cap_id, role, "unknown" if unparsed else "no", summary, unparsed or', 'return _cap(cap_id, role, "no", summary, unparsed or'),
+    ("job com aprovação ainda precisa mudar", REC, 'if _has_credential(w, j) and job_gate(snapshot, w, j)[0] != "gated"]', "if _has_credential(w, j)]"),
+    ("evento só de admin conta como disparável", CAP, 'NOT_ROLE_FIRED = ("schedule", "workflow_call", "branch_protection_rule", "public", "member")', 'NOT_ROLE_FIRED = ("schedule", "workflow_call")'),
+    ("triage ignora workflow disparado por issue", CAP, 'run_status, run_evidence, run_notes = _open_event_state(snapshot)', 'run_status, run_evidence, run_notes = "no", [], []'),
+    ("saída imprime caracteres de controle", REPORT, 'return _UNSAFE.sub("?", text)', "return text"),
+    ("proteção some quando nada é obrigatório", REPORT, "for change in changes:\n        lines += _change_lines(change)\n    if protections", "for change in []:\n        lines += _change_lines(change)\n    if protections"),
+    ("padrão de workflow usado cru em ruleset", CAP, 'return [re.sub(r"(?<=\\])\\+|\\+", "*", p) for p in patterns]', "return list(patterns)"),
 ]
 
 
@@ -62,8 +76,9 @@ def main() -> int:
         for index, (label, relative, old, new) in enumerate(MUTATIONS, start=1):
             work = Path(tmp) / str(index)
             work.mkdir()
-            for name in ("effperm", "tests", "results"):
+            for name in ("effperm", "tests", "results", "docs"):
                 shutil.copytree(ROOT / name, work / name, ignore=shutil.ignore_patterns("__pycache__"))
+            shutil.copy(ROOT / "pyproject.toml", work / "pyproject.toml")
             target = work / relative
             source = target.read_text()
             if source.count(old) != 1:

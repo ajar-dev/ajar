@@ -1,0 +1,117 @@
+# Output of `check --json`
+
+`check OWNER/REPO --json` prints one JSON object on stdout, also when it fails. It is the input for later steps, so the format is a contract.
+
+- `schema_version` changes on any incompatible change: a key removed or renamed, or the meaning of a value changed. New keys can appear without a bump.
+- Ids (capabilities, decisions, statuses, change ids, intents) are stable and meant for code.
+- Free text (`summary`, `text`, `note`, `detail`, `limit`) can change at any time. Do not parse it.
+- Everything describes configuration. The output never names reviewers or other people, and it never contains secret values or tokens.
+
+## Top level on success
+- `schema_version`: integer, currently 1.
+- `ok`: true.
+- `tool`: `{package, version}`.
+- `repository`: `{full_name, owner_type, default_branch, visibility, archived}`.
+- `collected_at`: UTC timestamp of the read. It is the only value that changes between two runs on the same configuration.
+- `intent`: `{id, description, tasks: [{capability, text}]}`.
+- `summary`: one line.
+- `roles`: an object with keys `triage`, `write`, `maintain`, in that order.
+- `alerts`: `[{message, evidence}]`.
+- `recommendation`: see below.
+- `protections`: see below.
+- `residual_risk`: `{role, text}`. `role` is the role it applies to, or null when no role is recommended.
+- `unread`: `[{what, endpoint, status, reason}]`, every read that failed. `status` is the HTTP status, or null.
+- `not_visible`: list of things this kind of read cannot see.
+- `snapshot`: the raw configuration read. Pass it back with `check --snapshot FILE` to repeat the analysis with no network. Same fields as `effperm/reader.py` builds.
+
+## `roles.<role>`
+- `available`: true, false, or `"unknown"`. False means the role does not exist on this repository (personal account).
+- `note`: free text, may be empty.
+- `availability_evidence`: list of evidence.
+- `capabilities`: list of `{id, status, summary, evidence, notes, details}`.
+
+Capability `id`, always present for each role:
+- `propose_via_fork`
+- `triage_issues_prs`
+- `review_prs`
+- `push_branches`
+- `push_default_branch`
+- `merge_prs`
+- `land_without_approval`
+- `create_tags`
+- `create_github_release`
+- `replace_release_assets`
+- `trigger_tag_workflows`
+- `run_release_automation`
+- `run_credentialed_workflow`
+- `read_repo_secrets`
+- `overwrite_repo_secrets`
+- `change_rulesets`
+- `configure_environments`
+
+Capability `status`:
+- `yes`: the role can do it.
+- `no`: the role cannot do it.
+- `gated`: only after a required reviewer approves.
+- `unknown`: could not be determined. It never counts as safe.
+
+## Evidence
+Each item has a `kind`:
+- `file`: `{kind, path, line, detail}`, a line in a workflow file.
+- `api`: `{kind, endpoint, detail}`, a rule or endpoint that was read.
+- `docs`: `{kind, url, detail}`, what GitHub's documentation states.
+
+## `recommendation`
+- `decision`: one of the values below.
+- `smallest_role`: smallest role that covers the intent, or null.
+- `role_now`: role to grant now, or null for no role.
+- `recommended_now`: the same, as text.
+- `role_after_condition`: role to move to, or null.
+- `condition`: what must happen first, as text, or null.
+- `required_changes`: list of changes, see below.
+- `blocked_by`: list of `{id, status, summary, details, evidence}`, the capabilities that hold the role back.
+- `tasks_left_with_maintainer`: list of text.
+- `unlocks_now`: list of `{id, status, summary, evidence}`, what `role_now` reaches.
+- `role_note`: `{text, evidence}` or null.
+- `simulation`: `{role, fully_verified, required_changes_clear_high_risk, still_open, status_before, status_after}` or null. Computed only; nothing is applied.
+
+`decision` values:
+- `grant_now`: the role reaches no credential.
+- `confirm_first`: unread data prevents confirming that.
+- `harden_first`: the role reaches a credential with no approval step.
+- `no_role_needed`: the intent needs a role that does not exist here, and none is needed.
+- `no_role_confirmed`: no role could be confirmed to cover the intent.
+
+## Changes
+Used in `required_changes`, `protections.changes` and `protections.required_if_raised`:
+- `id`: `move_secrets_to_environment`, `default_branch_ruleset`, `tag_ruleset` or `immutable_releases`.
+- `required`: true when it is a precondition for the role.
+- `text`, `limit`: free text.
+- `params`: machine-readable details of the change, for example `{secrets, jobs}` or `{patterns, bypass_actors}`.
+- `effects`: `[{id, summary, before, after}]`, the capabilities this change alone improves, recomputed by simulation.
+- `evidence`: list of evidence.
+
+## `protections`
+- `for_role`: the role these reduce the risk of.
+- `applies_to_recommended_role`: false when the recommended role is too small to be affected, in which case they apply if it is ever raised.
+- `changes`: optional changes, not yet in place.
+- `required_if_raised`: changes required before raising the role.
+- `in_place`: `[{id, text}]`, protections the configuration read already provides.
+
+## On failure
+- `schema_version`, `ok` (false), `tool`.
+- `repository`: `{full_name}`, or null when none was given.
+- `error`: `{kind, message, exit_code}`.
+- `unread`: list, may be empty.
+
+A failure never carries a recommendation.
+
+Error `kind` and exit code:
+- `invalid_repository`, `bad_snapshot`: 2.
+- `gh_missing`, `gh_not_logged_in`, `gh_outdated`: 3.
+- `not_found`, `forbidden`, `no_default_branch`: 4.
+- `rate_limited`: 5.
+- `network`: 6.
+- `gh_error`, `internal_error`: 7.
+
+Exit code 0 means the analysis finished, whatever it found. Wrong command line arguments also exit with 2, with usage text and no JSON.

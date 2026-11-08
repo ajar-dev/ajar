@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "effperm"
+description = "What each GitHub role can effectively do in a repository, and the smallest role for a task. Read-only."
+requires-python = ">=3.10"
+dependencies = ["PyYAML>=6"]
+dynamic = ["version"]
+
+# The name of the command lives only here. To rename it, change the key below.
+[project.scripts]
+effperm = "effperm.cli:main"
+
+[tool.setuptools]
+packages = ["effperm"]
+
+[tool.setuptools.dynamic]
+version = { attr = "effperm.__version__" }
