@@ -2,6 +2,8 @@
 
 `check OWNER/REPO --json` prints one JSON object on stdout, also when it fails. It is the input for later steps, so the format is a contract.
 
+The same object comes back, with no printing, from `effperm.core.check_repository(repo, intent, get=...)` and `effperm.core.check_snapshot(snapshot, intent)`, for code that uses the tool as a library.
+
 - `schema_version` changes on any incompatible change: a key removed or renamed, or the meaning of a value changed. New keys can appear without a bump.
 - Ids (capabilities, decisions, statuses, change ids, intents) are stable and meant for code.
 - Free text (`summary`, `text`, `note`, `detail`, `limit`) can change at any time. Do not parse it.

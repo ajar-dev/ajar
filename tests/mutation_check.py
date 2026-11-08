@@ -10,8 +10,8 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-CAP, REC, READ, PARSE, API, CLI, REPORT = (f"effperm/{n}.py" for n in ("capabilities", "recommend", "reader", "workflow_parser",
-                                                                        "api", "cli", "report"))
+CAP, REC, READ, PARSE, API, CLI, REPORT, CORE = (f"effperm/{n}.py" for n in ("capabilities", "recommend", "reader",
+                                                                              "workflow_parser", "api", "cli", "report", "core"))
 
 MUTATIONS = [
     ("gate desconhecido vira sim", CAP, 'elif gate == "unknown":\n                        status = "unknown"',
@@ -51,7 +51,7 @@ MUTATIONS = [
     ("limite de requisições vira leitura parcial", READ, "if result.kind in FATAL_KINDS:\n            raise ReadStopped(result)\n", "if False:\n            pass\n"),
     ("403 com rate limit vira 403 comum", API, 'if status == 429 or (status == 403 and _RATE_TEXT.search(text)):', "if status == 429:"),
     ("texto de token passa sem filtro", API, 'return _TOKEN_LIKE.sub("[redacted]", text)[:200]', "return text[:200]"),
-    ("erro de repositório sai com código 0", CLI, 'return "not_found", f"Repository {repo} was not found, or it is private and this gh account cannot see it. {NO_VERDICT}", EXIT_REPO',
+    ("erro de repositório sai com código 0", CORE, 'return "not_found", f"Repository {repo} was not found, or it is private and this gh account cannot see it. {NO_VERDICT}", EXIT_REPO',
      'return "not_found", f"Repository {repo} was not found, or it is private and this gh account cannot see it. {NO_VERDICT}", EXIT_OK'),
     ("traceback escapa", CLI, "except Exception as exc:  # the last line", "except ZeroDivisionError as exc:  # the last line"),
     ("workflow ilegível conta como seguro", CAP, 'return _cap(cap_id, role, "unknown" if unparsed else "no", summary, unparsed or', 'return _cap(cap_id, role, "no", summary, unparsed or'),
@@ -60,6 +60,15 @@ MUTATIONS = [
     ("triage ignora workflow disparado por issue", CAP, 'run_status, run_evidence, run_notes = _open_event_state(snapshot)', 'run_status, run_evidence, run_notes = "no", [], []'),
     ("saída imprime caracteres de controle", REPORT, 'return _UNSAFE.sub("?", text)', "return text"),
     ("proteção some quando nada é obrigatório", REPORT, "for change in changes:\n        lines += _change_lines(change)\n    if protections", "for change in []:\n        lines += _change_lines(change)\n    if protections"),
+    ("--details ignorado", CLI, "render_check(result) if args.details else render_short(result)", "render_short(result)"),
+    ("saída curta esconde o desconhecido", REPORT, '("unknown", "unknown: "), ', ""),
+    ("saída curta perde a contagem de não lidos", REPORT, 'count = len(result["unread"])', "count = 0"),
+    ("saída curta sem proteções", REPORT, '+ _short_protections(result["protections"])', "+ []"),
+    ("saída curta mostra o que é igual entre maintain e write", REPORT,
+     'capabilities = [c for c in capabilities if statuses["write"][c["id"]] != c["status"]]\n            if not capabilities:\n                lines.append("  maintain: same',
+     'if not capabilities:\n                lines.append("  maintain: same'),
+    ("núcleo escreve no terminal", CORE, "        on_read_start(repo)", "        print(repo)"),
+    ("núcleo dá veredito sem ler o repositório", CORE, 'if not analyze(snapshot)["readable"]:', "if False:"),
     ("padrão de workflow usado cru em ruleset", CAP, 'return [re.sub(r"(?<=\\])\\+|\\+", "*", p) for p in patterns]', "return list(patterns)"),
 ]
 

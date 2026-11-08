@@ -227,7 +227,7 @@ def _unread_lines(result: dict) -> list[str]:
 
 
 def render_check(result: dict) -> str:
-    """The full report, in the documented order."""
+    """The full report (--details), in the documented order."""
     head = _wrap(result["summary"], "", "  ")
     if result["repository"].get("archived"):
         head += _wrap("Archived: GitHub blocks all writes until an admin unarchives it; "
@@ -237,6 +237,129 @@ def render_check(result: dict) -> str:
                 _protection_lines(result["protections"]),
                 _residual_lines(result["residual_risk"]),
                 _unread_lines(result)]
+    return sanitize("\n\n".join("\n".join(section) for section in sections))
+
+
+# The short report: one line per role, no evidence. Everything left out is in --details and --json.
+SHORT_ROLE = {**SHORT, "triage_issues_prs": "organize issues and pull requests",
+              "run_release_automation": "release automation with a credential",
+              "land_without_approval": "landing code with no approval", "trigger_tag_workflows": "workflows fired by tags"}
+SHORT_STATUS = (("yes", ""), ("gated", "after approval: "), ("unknown", "unknown: "), ("no", "no: "))
+MAX_SHORT_ALERTS = 2
+DETAILS_HINT = "Evidence for each line (file:line, endpoints, docs) and the full report: add --details."
+
+
+def _short_name(cap: dict, branch: str | None) -> str:
+    if cap["id"] == "push_default_branch" and branch:
+        return f"direct push to {branch}"
+    return SHORT_ROLE.get(cap["id"], cap["summary"])
+
+
+def _status_groups(capabilities: list[dict], branch: str | None) -> str:
+    """'a, b; after approval: c; unknown: d', from the statuses present, in a fixed order."""
+    parts = []
+    for status, label in SHORT_STATUS:
+        names = [_short_name(c, branch) for c in capabilities if c["status"] == status]
+        if names:
+            parts.append(label + ", ".join(names))
+    return "; ".join(parts)
+
+
+def _short_roles(result: dict) -> list[str]:
+    lines = ["WHAT EACH ROLE CAN DO HERE"]
+    roles = result["roles"]
+    branch = result["repository"].get("default_branch")
+    statuses = {r: {c["id"]: c["status"] for c in roles[r]["capabilities"]} for r in ROLES}
+    public = result["repository"].get("visibility") == "public"
+    if public:
+        lines.append("  no role (any account): pull requests from a fork; reviews and comments")
+    for role in ROLES:
+        data = roles[role]
+        if data["available"] is False:
+            lines.append(f"  {role}: does not exist on a personal account repository")
+            continue
+        capabilities = [c for c in data["capabilities"]
+                        if not (public and c["id"] in BASELINE) and c["id"] not in ADMIN_ONLY]
+        # Same rule as the full report: with a credential it is the release automation item.
+        if statuses[role]["run_release_automation"] != "no" or statuses[role]["trigger_tag_workflows"] == "no":
+            capabilities = [c for c in capabilities if c["id"] != "trigger_tag_workflows"]
+        title = role
+        if role == "write" and roles["triage"]["available"] is not False:
+            title, capabilities = "write, beyond triage", [c for c in capabilities if statuses["triage"][c["id"]] != "yes"]
+        elif role == "write":
+            title = "write (what a collaborator gets)"
+        if role == "maintain":
+            capabilities = [c for c in capabilities if statuses["write"][c["id"]] != c["status"]]
+            if not capabilities:
+                lines.append("  maintain: same as write here")
+                continue
+            title = "maintain, where it differs from write"
+            text = "; ".join(f"{STATUS[status]} for " + ", ".join(_short_name(c, branch) for c in capabilities
+                                                                 if c["status"] == status)
+                             for status, _ in SHORT_STATUS if any(c["status"] == status for c in capabilities))
+        else:
+            text = _status_groups([c for c in capabilities if c["status"] != "no"], branch) or "nothing more"
+        lines += _wrap(text, f"  {title}: ", "    ")
+    alerts = result["alerts"]
+    for alert in alerts[:MAX_SHORT_ALERTS]:
+        lines += _wrap(alert["message"], "  Also: ", "    ")
+    if len(alerts) > MAX_SHORT_ALERTS:
+        lines.append(f"  Also: {len(alerts) - MAX_SHORT_ALERTS} more item(s) in --details")
+    return lines
+
+
+def _short_change(change: dict) -> str:
+    params = change.get("params") or {}
+    if change["id"] == "default_branch_ruleset":
+        return "add a default branch ruleset (pull request with 1 approval)"
+    if change["id"] == "tag_ruleset" and params.get("patterns"):
+        return f"add a tag ruleset for {', '.join(params['patterns'])}"
+    if change["id"] == "move_secrets_to_environment":
+        return "required: put the credentials behind an environment with a required reviewer"
+    return change["text"]
+
+
+def _short_recommendation(rec: dict) -> list[str]:
+    lines = _wrap(rec["recommended_now"], "RECOMMENDED NOW: ", "  ")
+    smallest = rec["smallest_role"]
+    if smallest and smallest != rec["role_now"]:
+        after = f"; move to it after {rec['condition']}" if rec["role_after_condition"] == smallest and rec["condition"] else ""
+        lines += _wrap(f"{smallest}{after}", "  Smallest role that covers the request: ", "    ")
+    for change in rec["required_changes"]:
+        lines += _wrap(change["text"], "  - required: ", "    ")
+    return lines
+
+
+def _short_protections(protections: dict) -> list[str]:
+    changes = [_short_change(c) for c in protections["changes"]]
+    if protections["applies_to_recommended_role"]:
+        head = f"PROTECTIONS for {protections['for_role']} (simulated; nothing was changed): "
+    else:
+        changes = [_short_change(c) for c in protections["required_if_raised"]] + changes
+        head = f"PROTECTIONS if ever raised to {protections['for_role']} (simulated; nothing was changed): "
+    text = "; ".join(changes) if changes else "none available for this configuration"
+    if protections["in_place"]:
+        text += "; already in place: " + "; ".join(item["text"] for item in protections["in_place"])
+    return _wrap(text, head, "  ")
+
+
+def _short_unread(result: dict) -> list[str]:
+    count = len(result["unread"])
+    if not count:
+        return ["COULD NOT READ: nothing from the endpoints this tool uses"]
+    return [f"COULD NOT READ: {count} item(s); unknown never counts as safe (listed with --details)"]
+
+
+def render_short(result: dict) -> str:
+    """The default report: summary, one line per role, recommendation, protections, residual risk, unread count."""
+    head = _wrap(result["summary"], "", "  ")
+    if result["repository"].get("archived"):
+        head += _wrap("Archived: GitHub blocks all writes until an admin unarchives it; "
+                      "this describes the configuration if it is.", "  ", "  ")
+    sections = [head, _short_roles(result),
+                _short_recommendation(result["recommendation"]) + _short_protections(result["protections"])
+                + _residual_lines(result["residual_risk"]) + _short_unread(result),
+                [DETAILS_HINT]]
     return sanitize("\n\n".join("\n".join(section) for section in sections))
 
 

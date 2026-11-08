@@ -19,7 +19,7 @@ from effperm.capabilities import analyze, ruleset_patterns
 from effperm.output import build_result
 from effperm.reader import read_repository
 from effperm.recommend import apply_hardening, recommend
-from effperm.report import render_check
+from effperm.report import render_check, render_short
 from effperm.workflow_parser import parse_workflow
 from tests.test_effperm import CI, GATED_TAG, TAG_RELEASE, FakeApi, env, snap, status
 
@@ -91,9 +91,122 @@ def check_text(repo, *extra):
     return out
 
 
-class TerminalOutputTests(unittest.TestCase):
-    def test_sections_come_in_the_documented_order(self):
+def check_details(repo, *extra):
+    return check_text(repo, "--details", *extra)
+
+
+INTENT_NAMES = ("prepare-release", "review-only")
+SHORT_LIMIT = 25
+EVIDENCE_LIKE = re.compile(r"\.ya?ml:\d|GET |<-|docs: ")
+
+
+class ShortOutputTests(unittest.TestCase):
+    """The default terminal text: short, with no evidence."""
+
+    def test_short_for_every_fixture_and_intent(self):
+        for repo in (AUTO, MANUAL, ORG):
+            for intent in INTENT_NAMES:
+                lines = check_text(repo, "--intent", intent).rstrip("\n").splitlines()
+                self.assertLessEqual(len(lines), SHORT_LIMIT, f"{repo} {intent}")
+
+    def test_no_evidence_in_the_default_output(self):
+        for repo in (AUTO, MANUAL, ORG):
+            for intent in INTENT_NAMES:
+                self.assertIsNone(EVIDENCE_LIKE.search(check_text(repo, "--intent", intent)), f"{repo} {intent}")
+
+    def test_parts_come_in_order_and_point_to_details(self):
         text = check_text(ORG)
+        marks = ["WHAT EACH ROLE CAN DO HERE", "RECOMMENDED NOW: triage", "PROTECTIONS", "RESIDUAL RISK",
+                 "COULD NOT READ", "add --details"]
+        positions = [text.index(mark) for mark in marks]
+        self.assertEqual(positions, sorted(positions))
+        self.assertTrue(text.startswith(f"{ORG}: "))
+        self.assertEqual(text.split("\n\n")[0].count("."), 1)
+
+    def test_one_entry_per_role(self):
+        for repo in (AUTO, ORG):
+            starts = [line.split(":")[0].split(",")[0].split(" (")[0].strip()
+                      for line in check_text(repo).splitlines() if line.startswith("  ") and not line.startswith("    ")]
+            for role in ("no role", "triage", "write", "maintain"):
+                self.assertEqual(starts.count(role), 1, f"{repo} {role}")
+
+    def test_roles_show_what_they_reach(self):
+        text = re.sub(r"\n {4}", " ", check_text(AUTO))
+        self.assertIn("triage: does not exist on a personal account repository", text)
+        self.assertRegex(text, r"write \(what a collaborator gets\): organize issues")
+        self.assertIn("release automation with a credential", text)
+        org = check_text(ORG)
+        self.assertIn("  triage: organize issues and pull requests\n", org)
+        self.assertRegex(org, r"write, beyond triage: push, merge,[^\n]*\n(    [^\n]*\n)*?    [^\n]*unknown: direct push")
+        self.assertIn("maintain, where it differs from write: YES for direct push to main, landing code with no "
+                      "approval", re.sub(r"\n {4}", " ", org))
+        self.assertNotIn("organize issues", org.split("write, beyond triage")[1].split("maintain")[0])
+
+    def test_unknown_and_gated_are_named(self):
+        self.assertIn("unknown: direct push to main", check_text(ORG).replace("\n    ", " "))
+        result = build_result(snap({"rel.yml": GATED_TAG}, [], "Organization", environments=[env()]), "prepare-release")
+        self.assertIn("after approval: release automation with a credential", render_short(result).replace("\n    ", " "))
+
+    def test_recommendation_and_required_change(self):
+        text = check_text(AUTO)
+        self.assertIn("RECOMMENDED NOW: no role (pull requests from a fork only)", text)
+        self.assertIn("Smallest role that covers the request: write; move to it after applying the required changes", text)
+        self.assertIn("- required: move DEMO_PUBLISH_TOKEN to an environment", text)
+        self.assertNotIn("Smallest role", check_text(MANUAL))
+
+    def test_protections_always_show(self):
+        manual = check_text(MANUAL).replace("\n  ", " ")
+        self.assertIn("PROTECTIONS for write (simulated; nothing was changed): add a default branch ruleset", manual)
+        self.assertIn("add a tag ruleset for v*; turn on immutable releases", manual)
+        small = check_text(ORG, "--intent", "review-only").replace("\n  ", " ")
+        self.assertIn("PROTECTIONS if ever raised to write", small)
+        self.assertIn("required: put the credentials behind an environment with a required reviewer", small)
+        result = build_result(snap({"ci.yml": CI}, [], immutable=True), "prepare-release")
+        self.assertIn("already in place: immutable releases is on", render_short(result).replace("\n  ", " "))
+
+    def test_residual_risk_is_one_statement(self):
+        residual = next(line for line in check_text(AUTO).replace("\n  ", " ").splitlines() if line.startswith("RESIDUAL RISK"))
+        self.assertEqual(residual.count("."), 1)
+        self.assertIn("publish a new GitHub Release", residual)
+
+    def test_unread_count_matches_the_result(self):
+        self.assertIn(f"COULD NOT READ: {len(check_json(ORG)['unread'])} item(s); unknown never counts as safe", check_text(ORG))
+        self.assertIn("COULD NOT READ: nothing from the endpoints this tool uses", check_text(AUTO))
+
+    def test_archived_repository_is_stated(self):
+        responses = load(MANUAL)
+        path = f"repos/{MANUAL}"
+        overrides = {path: {"body": {**responses[path]["body"], "archived": True}}}
+        _, out, _ = run_cli(["check", MANUAL], ReplayGh(responses, overrides))
+        self.assertIn("Archived: GitHub blocks all writes", out)
+
+    def test_alerts_are_kept_short(self):
+        open_event = 'on: issues\njobs:\n  a:\n    env:\n      T: ${{ secrets.K }}\n'
+        workflows = {f"w{i}.yml": open_event for i in range(4)}
+        text = render_short(build_result(snap(workflows, ["K"], "Organization"), "prepare-release"))
+        self.assertEqual(text.count("  Also: .github/workflows/"), 2)
+        self.assertIn("  Also: 2 more item(s) in --details", text)
+
+    def test_names_read_from_a_repository_cannot_control_the_terminal(self):
+        hostile = 'on: push\njobs:\n  "evil\\e[2J\\e]0;title\\a\\u202e":\n    env:\n      T: ${{ secrets.K }}\n'
+        result = build_result(snap({"x.yml": hostile}, ["K"]), "prepare-release")
+        self.assertNotRegex(render_short(result), r"[\x00-\x09\x0b-\x1f\x7f\u202e]")
+
+    def test_details_and_json_do_not_combine(self):
+        code, _, err = run_cli(["check", ORG, "--details", "--json"])
+        self.assertEqual(code, 2)
+        self.assertIn("not allowed with", err)
+
+    def test_details_is_the_full_report_and_json_ignores_it(self):
+        self.assertEqual(check_details(ORG).rstrip("\n"), render_check(check_json(ORG)))
+        self.assertGreater(len(check_details(ORG).splitlines()), SHORT_LIMIT)
+
+
+class DetailsOutputTests(unittest.TestCase):
+    """`--details`: the full report, with the evidence behind each line."""
+
+    def test_sections_come_in_the_documented_order(self):
+        text = check_details(ORG)
         marks = ["WHAT EACH ROLE CAN DO HERE", "RECOMMENDATION", "PROTECTIONS", "RESIDUAL RISK", "COULD NOT READ"]
         positions = [text.index(mark) for mark in marks]
         self.assertEqual(positions, sorted(positions))
@@ -101,7 +214,7 @@ class TerminalOutputTests(unittest.TestCase):
         self.assertLess(text.index("\n\n"), positions[0] + 1)
 
     def test_summary_is_one_paragraph_and_residual_risk_one_statement(self):
-        text = check_text(AUTO)
+        text = check_details(AUTO)
         self.assertEqual(text.split("\n\n")[0].count("."), 1)
         residual = next(b for b in text.split("\n\n") if b.startswith("RESIDUAL RISK"))
         self.assertEqual(residual.count("."), 1)
@@ -114,7 +227,7 @@ class TerminalOutputTests(unittest.TestCase):
         self.assertEqual(manual["recommendation"]["role_now"], "write")
 
     def test_evidence_shows_file_and_line_and_endpoint(self):
-        text = check_text(AUTO)
+        text = check_details(AUTO)
         self.assertIn(".github/workflows/release.yml:4,6,12,15", text)
         self.assertIn("GET .../branches/main: main: protected=false", text)
 
@@ -123,7 +236,7 @@ class TerminalOutputTests(unittest.TestCase):
         self.assertEqual(result["recommendation"]["required_changes"], [])
         self.assertEqual([c["id"] for c in result["protections"]["changes"]],
                          ["default_branch_ruleset", "tag_ruleset", "immutable_releases"])
-        text = check_text(MANUAL)
+        text = check_details(MANUAL)
         self.assertIn("Required configuration changes: none", text)
         self.assertIn("add a tag ruleset", text)
         self.assertIn("turn on immutable releases", text)
@@ -133,7 +246,7 @@ class TerminalOutputTests(unittest.TestCase):
         self.assertEqual(result["recommendation"]["role_now"], "triage")
         self.assertFalse(result["protections"]["applies_to_recommended_role"])
         self.assertTrue(result["protections"]["changes"])
-        self.assertIn("If it is ever raised to write", check_text(ORG, "--intent", "review-only"))
+        self.assertIn("If it is ever raised to write", check_details(ORG, "--intent", "review-only"))
 
     def test_protection_already_active_is_reported_as_in_place(self):
         snapshot = snap({"ci.yml": CI}, [], immutable=True)
@@ -146,30 +259,30 @@ class TerminalOutputTests(unittest.TestCase):
         whats = [u["what"] for u in result["unread"]]
         self.assertIn("repository secret names", whats)
         self.assertIn("immutable releases", whats)
-        text = check_text(ORG)
+        text = check_details(ORG)
         self.assertIn("unknown never counts as safe", text)
         self.assertIn("repository secret names (HTTP 403", text)
         self.assertIn("UNKNOWN: ", text)
 
     def test_nothing_unread_is_stated(self):
-        self.assertIn("nothing from the endpoints this tool uses", check_text(AUTO))
+        self.assertIn("nothing from the endpoints this tool uses", check_details(AUTO))
 
     def test_text_is_english_ascii_and_about_configuration(self):
         banned = re.compile(r"suspicious|malicious|attacker|trust|bad actor|intruder|shady", re.I)
         for repo in (AUTO, MANUAL, ORG):
             for intent in ("prepare-release", "review-only"):
-                text = check_text(repo, "--intent", intent)
-                self.assertTrue(text.isascii(), repo)
-                self.assertIsNone(banned.search(text), repo)
-                self.assertNotRegex(text, r"\b(nao|não|sim|papel|mantenedor|repositório)\b")
+                for text in (check_details(repo, "--intent", intent), check_text(repo, "--intent", intent)):
+                    self.assertTrue(text.isascii(), repo)
+                    self.assertIsNone(banned.search(text), repo)
+                    self.assertNotRegex(text, r"\b(nao|não|sim|papel|mantenedor|repositório)\b")
 
     def test_personal_repo_has_no_triage_or_maintain_section(self):
-        text = check_text(AUTO)
+        text = check_details(AUTO)
         self.assertIn("triage: does not exist on a personal account repository", text)
         self.assertIn("maintain: does not exist on a personal account repository", text)
 
     def test_organization_shows_triage_and_maintain_difference(self):
-        text = check_text(ORG)
+        text = check_details(ORG)
         self.assertIn("triage\n  YES: organize issues", text)
         self.assertIn("write (everything triage can, plus)", text)
         self.assertIn("maintain (same as write, except)", text)
@@ -178,7 +291,7 @@ class TerminalOutputTests(unittest.TestCase):
         responses = load(MANUAL)
         path = f"repos/{MANUAL}"
         overrides = {path: {"body": {**responses[path]["body"], "archived": True}}}
-        _, out, _ = run_cli(["check", MANUAL], ReplayGh(responses, overrides))
+        _, out, _ = run_cli(["check", MANUAL, "--details"], ReplayGh(responses, overrides))
         self.assertIn("Archived: GitHub blocks all writes", out)
 
     def test_names_read_from_a_repository_cannot_control_the_terminal(self):
@@ -508,6 +621,10 @@ print(json.dumps([answer["body"]] if "--slurp" in sys.argv else answer["body"]))
 
     def test_terminal_and_json_runs(self):
         proc = self.run_tool("check", ORG, fixture="synthetic-org")
+        self.assertEqual((proc.returncode, proc.stderr), (0, ""))
+        self.assertIn("RECOMMENDED NOW", proc.stdout)
+        self.assertLessEqual(len(proc.stdout.splitlines()), SHORT_LIMIT)
+        proc = self.run_tool("check", ORG, "--details", fixture="synthetic-org")
         self.assertEqual((proc.returncode, proc.stderr), (0, ""))
         self.assertIn("RECOMMENDATION", proc.stdout)
         proc = self.run_tool("check", AUTO, "--json", fixture="demo-autorelease")
