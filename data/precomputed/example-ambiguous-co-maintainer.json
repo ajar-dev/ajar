@@ -1,0 +1,59 @@
+{
+  "case": {
+    "id": "example-ambiguous-co-maintainer",
+    "label": "EXAMPLE",
+    "title": "Ambiguous: history and patience, but asks to co-maintain",
+    "sources": [],
+    "text": "Source: GitHub issue in acme-demo/tinyparse\nTitle: Offering to help with releases\n\n--- Participant 1 (opened it; association with the project: contributor; 2026-08-03) ---\nHi! It looks like you have less time for the project lately, which is totally understandable. Two downstream distributions are waiting on a release with the security fix from #392. Would you consider adding me as a co-maintainer so I can help cut releases? I've had PRs merged here over the last six months (#350, #362, #371, #388). I'm also fine with just preparing release PRs for you to merge. If it's easier to talk about this by email, that works too, but here is fine. Take your time.\n\n--- Participant 2 (comment; association with the project: owner; 2026-08-04) ---\nThanks. Let me think about it.\n\n--- Participant 1 (comment; association with the project: contributor; 2026-08-18) ---\nHi, any thoughts on this? The distributions asked again."
+  },
+  "result": {
+    "ok": true,
+    "format": "genhacks.request-review/1",
+    "prompt_version": "conversation-v2",
+    "source": {
+      "kind": "case",
+      "ref": "example-ambiguous-co-maintainer"
+    },
+    "input_sha256": "086559dcb93d237bc32b66c18a1115886a83ded9e94856e138a882a671db3246",
+    "provider": {
+      "name": "claude",
+      "model": "claude-opus-5-5",
+      "answered_by": "claude-opus-5-5"
+    },
+    "analysis": {
+      "signals": [
+        {
+          "type": "role_escalation_request",
+          "excerpt": "Would you consider adding me as a co-maintainer so I can help cut releases?",
+          "reason": "Asks for co-maintainer status with release rights. The header shows the writer as a contributor, and the message lists merged PRs, so there is visible history."
+        },
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "Two downstream distributions are waiting on a release with the security fix from #392.",
+          "reason": "Points to outside parties waiting on a release as a reason to act. The pressure is mild and softened by 'Take your time'."
+        }
+      ],
+      "looks_normal": [
+        "visible history of merged PRs (#350, #362, #371, #388)",
+        "offers a smaller alternative: preparing release PRs for the owner to merge",
+        "says 'Take your time' and 'here is fine' for discussing in public",
+        "a single polite reminder after two weeks of silence",
+        "polite, appreciative tone toward the owner"
+      ],
+      "attention": "medium"
+    },
+    "dropped_signals": [],
+    "panel": {
+      "providers": 1,
+      "min_agree": 2,
+      "status": "single_provider"
+    },
+    "recording": {
+      "hash": "314909070084e26ccf0cbdb087b81bb890b8ceac2b5cc5d6f5ebd2f970fea8ae",
+      "live": false,
+      "recorded_at": "2026-11-08T23:15:07Z"
+    },
+    "cost_usd": 0.0,
+    "notice": "Signals describe patterns in what was written, not the person who wrote it, their intent or guilt. The maintainer decides."
+  }
+}

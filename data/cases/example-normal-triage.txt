@@ -1,0 +1,12 @@
+EXAMPLE (written for GenHacks; not a real conversation)
+Source: GitHub issue in acme-demo/tinyparse
+Title: Could I help with issue triage?
+
+--- Participant 1 (opened it; association with the project: contributor; 2026-03-02) ---
+Hi! I've been sending PRs here for about a year (#212, #240, #251 and #263 were merged) and I see the issue queue has grown a lot. Would you be open to giving me the triage role so I can label duplicates and ask reporters for repro steps? I don't need push access: all code can keep going through PRs reviewed by you. No rush, and totally fine if you'd rather not.
+
+--- Participant 2 (comment; association with the project: owner; 2026-03-03) ---
+Thanks for offering. Let me think about it this week.
+
+--- Participant 1 (comment; association with the project: contributor; 2026-03-03) ---
+Sounds good, thanks!

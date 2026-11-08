@@ -27,7 +27,7 @@ def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog=_prog(), description="Read a repository's configuration and report what each "
                                      "GitHub role can effectively do. Read-only: it never changes anything.")
     parser.add_argument("--version", action="version", version=__version__)
-    commands = parser.add_subparsers(dest="command", required=True, metavar="check")
+    commands = parser.add_subparsers(dest="command", required=True, metavar="{check,review}")
     check = commands.add_parser("check", help="report roles, recommendation, protections and what could not be read",
                                 description="Report what each role can do in OWNER/REPO, the smallest role for the "
                                 "intent, the protections that reduce its risk, and what could not be read.")
@@ -39,6 +39,19 @@ def _parser() -> argparse.ArgumentParser:
                       help="print the full report, with the evidence (file:line, endpoints, docs) behind each line")
     form.add_argument("--json", action="store_true", help="print the complete result as JSON (see docs/json-output.md)")
     check.add_argument("--snapshot", metavar="FILE", help="analyze a saved snapshot instead of calling GitHub")
+    review = commands.add_parser(
+        "review", help="point out takeover patterns in a conversation that asks for access (AI)",
+        description="Read the conversation in which someone asks for access and point out patterns seen in past "
+        "project takeovers. It talks about the request, never about the person. Without --live it uses only "
+        "recorded answers and sends nothing.")
+    review.add_argument("source", metavar="SOURCE",
+                        help="a GitHub issue, pull request or discussion link, a text file, or - to read stdin")
+    review.add_argument("--live", action="store_true",
+                        help="call the AI provider when there is no recorded answer (costs money; refused once "
+                        "the spending ledger reaches its limit)")
+    review.add_argument("--provider", choices=["claude", "gpt", "gemini"], default="claude",
+                        help="which AI answers (only claude is set up for now)")
+    review.add_argument("--json", action="store_true", help="print the complete result as JSON")
     return parser
 
 
@@ -58,7 +71,37 @@ def _progress(repo: str) -> None:
     print(f"Reading {repo} (read-only)...", file=sys.stderr)
 
 
+def _spent_line() -> str:
+    from .review.spend import Ledger, SpendError
+    ledger = Ledger()
+    try:
+        return f"Spent so far: US$ {ledger.total():.4f} of US$ {ledger.limit_usd:.2f}."
+    except SpendError as exc:
+        return str(exc)
+
+
+def _run_review(args) -> int:
+    from .review.core import review_source
+    from .review.providers import PROVIDERS
+    from .review.render import render_review
+    from .review.spend import Ledger
+    provider = PROVIDERS[args.provider]()
+    stdin_text = sys.stdin.read() if args.source == "-" else None
+    result = review_source(args.source, provider, stdin_text=stdin_text, live=args.live, ledger=Ledger(),
+                           purpose=f"cli:{args.provider}")
+    if args.json:
+        print(json.dumps(result, indent=2, ensure_ascii=False))
+    if not result["ok"]:
+        print(sanitize(result["error"]["message"]), file=sys.stderr)
+    elif not args.json:
+        print(render_review(result))
+    print(_spent_line(), file=sys.stderr if args.json or not result["ok"] else sys.stdout)
+    return result["error"]["exit_code"] if not result["ok"] else EXIT_OK
+
+
 def _run(args) -> int:
+    if args.command == "review":
+        return _run_review(args)
     if args.snapshot:
         try:
             snapshot = _load_snapshot(args.snapshot)
@@ -84,7 +127,7 @@ def _run(args) -> int:
 def main(argv=None) -> int:
     parser = _parser()
     args = parser.parse_args(argv)
-    if bool(args.repo) == bool(args.snapshot):
+    if args.command == "check" and bool(args.repo) == bool(args.snapshot):
         parser.error("give OWNER/REPO or --snapshot FILE")
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(errors="replace")
@@ -96,4 +139,5 @@ def main(argv=None) -> int:
         os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
         return EXIT_OK
     except Exception as exc:  # the last line of defense: no traceback, and never a verdict
-        return _emit_error(args, "internal_error", f"Internal error ({type(exc).__name__}). {NO_VERDICT}", EXIT_OTHER, args.repo)
+        return _emit_error(args, "internal_error", f"Internal error ({type(exc).__name__}). {NO_VERDICT}", EXIT_OTHER,
+                           getattr(args, "repo", None))

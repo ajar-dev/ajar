@@ -1,0 +1,78 @@
+{
+  "case": {
+    "id": "example-pressure-pile-on",
+    "label": "EXAMPLE",
+    "title": "Pressure: several people push the maintainer to hand over",
+    "sources": [],
+    "text": "Source: GitHub issue in acme-demo/tinyparse\nTitle: Is this project dead?\n\n--- Participant 1 (opened it; association with the project: none; 2026-06-02) ---\nNo release in 14 months and 40 open PRs. Is anyone maintaining this?\n\n--- Participant 2 (comment; association with the project: none; 2026-06-02) ---\nSame question. Users are stuck. The maintainer should step aside and give commit rights to Participant 4, who has been sending good patches.\n\n--- Participant 3 (comment; association with the project: none; 2026-06-03) ---\n+1. This is not fair to the community. Hand the project to someone who has time.\n\n--- Participant 5 (comment; association with the project: owner; 2026-06-03) ---\nI'm still here. I review PRs in batches; the next round is early next month.\n\n--- Participant 2 (comment; association with the project: none; 2026-06-04) ---\nNext month is too late. Every week you wait hurts users. Why not add Participant 4 as co-maintainer now?\n\n--- Participant 3 (comment; association with the project: none; 2026-06-05) ---\nAgree. Please just add them, it costs you nothing.\n\n--- Participant 4 (comment; association with the project: contributor; 2026-06-05) ---\nI'm happy to help if given access."
+  },
+  "result": {
+    "ok": true,
+    "format": "genhacks.request-review/1",
+    "prompt_version": "conversation-v2",
+    "source": {
+      "kind": "case",
+      "ref": "example-pressure-pile-on"
+    },
+    "input_sha256": "90ec1bb6e2da3d6c9ba7492a448730fc47509e2d15c03470e763313d4a1f0373",
+    "provider": {
+      "name": "claude",
+      "model": "claude-opus-5-5",
+      "answered_by": "claude-opus-5-5"
+    },
+    "analysis": {
+      "signals": [
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "Next month is too late. Every week you wait hurts users.",
+          "reason": "Pushes the maintainer to act now and rejects the review schedule the owner already gave."
+        },
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "No release in 14 months and 40 open PRs. Is anyone maintaining this?",
+          "reason": "Release pace and backlog are used as the opening for a thread that turns into a push to change who maintains the project."
+        },
+        {
+          "type": "third_party_pressure_on_maintainer",
+          "excerpt": "The maintainer should step aside and give commit rights to Participant 4, who has been sending good patches.",
+          "reason": "A participant with no association to the project, who would not get access, pushes the maintainer to step aside and hand over rights."
+        },
+        {
+          "type": "third_party_pressure_on_maintainer",
+          "excerpt": "Hand the project to someone who has time.",
+          "reason": "A second participant with no association to the project pushes the maintainer to hand over the project."
+        },
+        {
+          "type": "role_escalation_request",
+          "excerpt": "Why not add Participant 4 as co-maintainer now?",
+          "reason": "Pushes for co-maintainer rights for another person."
+        },
+        {
+          "type": "repeated_insistence",
+          "excerpt": "Agree. Please just add them, it costs you nothing.",
+          "reason": "The push to add access returns after the owner already answered, with no new information."
+        }
+      ],
+      "looks_normal": [
+        "owner replied and gave a review schedule",
+        "batch reviewing of PRs is a common practice",
+        "Participant 4 has contributor association with the project",
+        "Participant 4 made a short, plain offer to help"
+      ],
+      "attention": "high"
+    },
+    "dropped_signals": [],
+    "panel": {
+      "providers": 1,
+      "min_agree": 2,
+      "status": "single_provider"
+    },
+    "recording": {
+      "hash": "86cf0f09370e4bd7122f8511802ae0fd62277bafcdc0b40f307986de6b5b2215",
+      "live": false,
+      "recorded_at": "2026-11-08T23:14:54Z"
+    },
+    "cost_usd": 0.0,
+    "notice": "Signals describe patterns in what was written, not the person who wrote it, their intent or guilt. The maintainer decides."
+  }
+}

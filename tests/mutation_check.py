@@ -12,6 +12,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CAP, REC, READ, PARSE, API, CLI, REPORT, CORE = (f"effperm/{n}.py" for n in ("capabilities", "recommend", "reader",
                                                                               "workflow_parser", "api", "cli", "report", "core"))
+SIG, PROV, KEYF, SPEND, RCORE, PANEL, INP = (f"effperm/review/{n}.py" for n in ("signals", "providers", "keyfile", "spend",
+                                                                             "core", "panel", "inputs"))
 
 MUTATIONS = [
     ("gate desconhecido vira sim", CAP, 'elif gate == "unknown":\n                        status = "unknown"',
@@ -69,6 +71,22 @@ MUTATIONS = [
      'if not capabilities:\n                lines.append("  maintain: same'),
     ("núcleo escreve no terminal", CORE, "        on_read_start(repo)", "        print(repo)"),
     ("núcleo dá veredito sem ler o repositório", CORE, 'if not analyze(snapshot)["readable"]:', "if False:"),
+    ("revisão: palavra acusatória passa", SIG, "words = forbidden_words(written)", "words = []"),
+    ("revisão: trecho inventado passa", SIG, 'if not excerpt_in_text(item["excerpt"], request_text):', "if False:"),
+    ("revisão: tipo de sinal fora da lista passa", SIG, 'if item["type"] not in SIGNAL_TYPES:', "if False:"),
+    ("revisão: chamada que estoura o limite passa", SPEND, "if total + worst_case > self.limit_usd:", "if False:"),
+    ("revisão: livro de gastos ilegível conta como zero", SPEND, "except (OSError, ValueError, KeyError, TypeError):\n            raise SpendError",
+     "except (OSError, ValueError, KeyError, TypeError):\n            return {\"limit_usd\": self.limit_usd, \"total_usd\": 0.0, \"calls\": []}\n            raise SpendError"),
+    ("revisão: sem --live chama a API", RCORE, 'if not live:\n        raise ReviewFailure("no_recording"', 'if False:\n        raise ReviewFailure("no_recording"'),
+    ("revisão: recusa não entra no gasto", RCORE, "if reply.billed:", "if reply.ok:"),
+    ("revisão: núcleo escreve no terminal", RCORE, "    task = conversation_task(request)\n", "    task = conversation_task(request)\n    print(task.kind)\n"),
+    ("revisão: chave com formato de chave não é apagada", KEYF, 'return _KEY_LIKE.sub("[redacted]", value)', "return value"),
+    ("revisão: valor exato da chave não é apagado", KEYF, 'value = value.replace(raw, "[redacted]")', "pass"),
+    ("revisão: arquivo da chave legível por outros", KEYF, "if info.st_mode & (stat.S_IRWXG | stat.S_IRWXO):", "if False:"),
+    ("revisão: endereço da API vem do ambiente", PROV, "base_url=ANTHROPIC_API_URL, ", ""),
+    ("revisão: log de depuração liberado", PROV, 'if os.environ.get("ANTHROPIC_LOG"):', "if False:"),
+    ("revisão: painel aceita um provedor só", PANEL, "if len(agreeing) >= min_agree:", "if agreeing:"),
+    ("revisão: login aparece na conversa", INP, 'labels[login] = f"Participant {len(labels) + 1}"', "labels[login] = login"),
     ("padrão de workflow usado cru em ruleset", CAP, 'return [re.sub(r"(?<=\\])\\+|\\+", "*", p) for p in patterns]', "return list(patterns)"),
 ]
 
@@ -85,7 +103,7 @@ def main() -> int:
         for index, (label, relative, old, new) in enumerate(MUTATIONS, start=1):
             work = Path(tmp) / str(index)
             work.mkdir()
-            for name in ("effperm", "tests", "results", "docs"):
+            for name in ("effperm", "tests", "results", "docs", "data"):
                 shutil.copytree(ROOT / name, work / name, ignore=shutil.ignore_patterns("__pycache__"))
             shutil.copy(ROOT / "pyproject.toml", work / "pyproject.toml")
             target = work / relative

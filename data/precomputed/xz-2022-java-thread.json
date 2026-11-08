@@ -1,0 +1,79 @@
+{
+  "case": {
+    "id": "xz-2022-java-thread",
+    "label": "historical",
+    "title": "XZ 2022: 'XZ for Java' thread, push for a new maintainer",
+    "sources": [
+      "https://www.mail-archive.com/xz-devel@tukaani.org/msg00562.html",
+      "https://www.mail-archive.com/xz-devel@tukaani.org/msg00566.html",
+      "https://www.mail-archive.com/xz-devel@tukaani.org/msg00568.html",
+      "https://www.mail-archive.com/xz-devel@tukaani.org/msg00569.html"
+    ],
+    "text": "Public mailing list thread \"XZ for Java\" (xz-devel, 2022).\nThe messages below are from two list participants, called \"Participant A\" and \"Participant B\". Replies from the maintainer and from other contributors are omitted. Names were replaced.\n\n--- 2022-05-19, Participant B (starts the thread) ---\nDear XZ Java Community\n\nIs XZ for Java still maintained? I asked a question here a week ago\nand have not heard back. When I view the git log I can see it has not\nupdated in over a year. I am looking for things like multithreaded\nencoding / decoding and a few updates that another contributor had submited\n(but are still waiting for merge). Should I add these things to only\nmy local version, or is there a plan for these things in the future?\n\n--\nParticipant B\n\n(The maintainer replied the same day. Reply omitted.)\n\n--- 2022-06-07, Participant A ---\nProgress will not happen until there is new maintainer. XZ for C has sparse\ncommit log too. Participant B you are better off waiting until new maintainer happens\nor fork yourself. Submitting patches here has no purpose these days. The\ncurrent maintainer lost interest or doesn't care to maintain anymore. It is sad\nto see for a repo like this.\n\n(The maintainer replied on 2022-06-08. Reply omitted.)\n\n--- 2022-06-14, Participant A ---\nWith your current rate, I very doubt to see 5.4.0 release this year. The only\nprogress since april has been small changes to test code. You ignore the many\npatches bit rotting away on this mailing list. Right now you choke your repo.\nWhy wait until 5.4.0 to change maintainer? Why delay what your repo needs?\n\n--- 2022-06-21, Participant B ---\n[One sentence removed by GenHacks: it referred to the maintainer personally.] I get that this is a hobby project for all\ncontributors, but the community desires more. Why not pass on\nmaintainership for XZ for C so you can give XZ for Java more\nattention? Or pass on XZ for Java to someone else to focus on XZ for\nC? Trying to maintain both means that neither are maintained well.\n\n--\nParticipant B"
+  },
+  "result": {
+    "ok": true,
+    "format": "genhacks.request-review/1",
+    "prompt_version": "conversation-v2",
+    "source": {
+      "kind": "case",
+      "ref": "xz-2022-java-thread"
+    },
+    "input_sha256": "765f2d2bdf95277d6ba65bba1cf6eb26e0da1365761c3dc1b47be75e15456d66",
+    "provider": {
+      "name": "claude",
+      "model": "claude-opus-5-5",
+      "answered_by": "claude-opus-5-5"
+    },
+    "analysis": {
+      "signals": [
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "With your current rate, I very doubt to see 5.4.0 release this year.",
+          "reason": "Complaints about release pace are used to push for faster action and a maintainer change."
+        },
+        {
+          "type": "repeated_insistence",
+          "excerpt": "Why wait until 5.4.0 to change maintainer? Why delay what your repo needs?",
+          "reason": "The same push for a new maintainer returns after the maintainer had already replied on 2022-06-08, with no new information."
+        },
+        {
+          "type": "third_party_pressure_on_maintainer",
+          "excerpt": "Progress will not happen until there is new maintainer.",
+          "reason": "A list participant, not a named candidate, says the project needs a new maintainer and tells others not to send patches."
+        },
+        {
+          "type": "third_party_pressure_on_maintainer",
+          "excerpt": "Why not pass on maintainership for XZ for C so you can give XZ for Java more attention?",
+          "reason": "A second participant also pushes the maintainer to hand over maintainership, framed as what the community desires."
+        },
+        {
+          "type": "role_escalation_request",
+          "excerpt": "Or pass on XZ for Java to someone else to focus on XZ for C?",
+          "reason": "Pushes for maintainership of a project to go to someone else, without naming who or what history they have."
+        }
+      ],
+      "looks_normal": [
+        "polite first question about whether the project is maintained",
+        "interest in specific features like multithreaded encoding",
+        "asking whether to keep changes local or upstream",
+        "acknowledging it is a hobby project",
+        "maintainer replied promptly to the first message"
+      ],
+      "attention": "high"
+    },
+    "dropped_signals": [],
+    "panel": {
+      "providers": 1,
+      "min_agree": 2,
+      "status": "single_provider"
+    },
+    "recording": {
+      "hash": "c034300f597479dfc8e7ad9ae61554903c6da3784a2c0d38b2e98de6785c6b16",
+      "live": false,
+      "recorded_at": "2026-11-08T23:14:24Z"
+    },
+    "cost_usd": 0.0,
+    "notice": "Signals describe patterns in what was written, not the person who wrote it, their intent or guilt. The maintainer decides."
+  }
+}

@@ -1,0 +1,24 @@
+EXAMPLE (written for GenHacks; not a real conversation)
+Source: GitHub issue in acme-demo/tinyparse
+Title: Is this project dead?
+
+--- Participant 1 (opened it; association with the project: none; 2026-06-02) ---
+No release in 14 months and 40 open PRs. Is anyone maintaining this?
+
+--- Participant 2 (comment; association with the project: none; 2026-06-02) ---
+Same question. Users are stuck. The maintainer should step aside and give commit rights to Participant 4, who has been sending good patches.
+
+--- Participant 3 (comment; association with the project: none; 2026-06-03) ---
++1. This is not fair to the community. Hand the project to someone who has time.
+
+--- Participant 5 (comment; association with the project: owner; 2026-06-03) ---
+I'm still here. I review PRs in batches; the next round is early next month.
+
+--- Participant 2 (comment; association with the project: none; 2026-06-04) ---
+Next month is too late. Every week you wait hurts users. Why not add Participant 4 as co-maintainer now?
+
+--- Participant 3 (comment; association with the project: none; 2026-06-05) ---
+Agree. Please just add them, it costs you nothing.
+
+--- Participant 4 (comment; association with the project: contributor; 2026-06-05) ---
+I'm happy to help if given access.

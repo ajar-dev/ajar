@@ -1,0 +1,38 @@
+Public mailing list thread "[PATCH] String to filter and filter to string" (xz-devel, 2022).
+A contributor (called "the patch author" below) sent a patch on 2022-04-19. The messages below are all from one other list participant, called "Participant A". Replies from the maintainer and from the patch author are omitted. Names were replaced.
+
+--- 2022-04-27, Participant A ---
+Hi
+
+The existing way to add filter chain is confusing so this change will be good.
+I do not think the -s short op is good. --filters as the long op is good no
+need for -s.
+
+The "+" is not the best character. What about using ";" or "|"?
+
+It should show all option names and values. It matches the current output with
+-vv option.
+
+I did not test your codes, but if they work then I think the format only needs
+minor adjustments I suggest. Your efforts are good but based on the slow
+release schedule it will unfortunatly be years until the community actually
+gets this quality of life feature.
+
+Participant A
+
+--- 2022-04-28, Participant A ---
+I see. "+" is ok.
+
+Patches spend years on this mailing list. 5.2.0 release was 7 years ago. There
+is no reason to think anything is coming soon.
+
+--- 2022-05-27, Participant A ---
+Over 1 month and no closer to being merged. Not a suprise.
+
+--- 2022-06-22, Participant A ---
+Hi
+
+Is there any progress on this? [patch author] I see you have recent commits. Why can't you
+commit this yourself?
+
+Participant A

@@ -1,0 +1,25 @@
+{
+  "hash": "7f824a49e154ae84fb475d7ae30d6c4d6ef0d7e648a129efbdc288ab07fb06f0",
+  "provider": "claude",
+  "model": "claude-opus-5-5",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-08T23:14:43Z",
+  "cost_usd": 0.00988,
+  "reply": {
+    "ok": true,
+    "text": "{\"signals\":[],\"looks_normal\":[\"Bug fix tied to a reported issue (#280)\",\"Regression test included\",\"One polite reminder after three weeks, explicitly saying no rush\",\"Offer to rebase or change the approach\",\"No request for any access or role\",\"Owner replied and planned a review\"],\"attention\":\"low\"}",
+    "usage": {
+      "input_tokens": 1950,
+      "output_tokens": 104,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0
+    },
+    "stop_reason": "end_turn",
+    "model": "claude-opus-5-5",
+    "request_id": "req_011CgrJyNU9hVAHvBFQwNZat",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true
+  }
+}

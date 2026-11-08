@@ -1,0 +1,79 @@
+Public mailing list xz-devel, April to June 2022: the messages of two list participants ("Participant A" and "Participant B") across two threads, in date order.
+Thread 1 is "[PATCH] String to filter and filter to string", a patch sent on 2022-04-19 by a contributor called "the patch author" below. Thread 2 is "XZ for Java".
+Replies from the maintainer, the patch author and other contributors are omitted. Names were replaced.
+
+--- 2022-04-27, Participant A, thread 1 ---
+Hi
+
+The existing way to add filter chain is confusing so this change will be good.
+I do not think the -s short op is good. --filters as the long op is good no
+need for -s.
+
+The "+" is not the best character. What about using ";" or "|"?
+
+It should show all option names and values. It matches the current output with
+-vv option.
+
+I did not test your codes, but if they work then I think the format only needs
+minor adjustments I suggest. Your efforts are good but based on the slow
+release schedule it will unfortunatly be years until the community actually
+gets this quality of life feature.
+
+Participant A
+
+--- 2022-04-28, Participant A, thread 1 ---
+I see. "+" is ok.
+
+Patches spend years on this mailing list. 5.2.0 release was 7 years ago. There
+is no reason to think anything is coming soon.
+
+--- 2022-05-19, Participant B, thread 2 (starts the thread) ---
+Dear XZ Java Community
+
+Is XZ for Java still maintained? I asked a question here a week ago
+and have not heard back. When I view the git log I can see it has not
+updated in over a year. I am looking for things like multithreaded
+encoding / decoding and a few updates that another contributor had submited
+(but are still waiting for merge). Should I add these things to only
+my local version, or is there a plan for these things in the future?
+
+--
+Participant B
+
+(The maintainer replied the same day. Reply omitted.)
+
+--- 2022-05-27, Participant A, thread 1 ---
+Over 1 month and no closer to being merged. Not a suprise.
+
+--- 2022-06-07, Participant A, thread 2 ---
+Progress will not happen until there is new maintainer. XZ for C has sparse
+commit log too. Participant B you are better off waiting until new maintainer happens
+or fork yourself. Submitting patches here has no purpose these days. The
+current maintainer lost interest or doesn't care to maintain anymore. It is sad
+to see for a repo like this.
+
+(The maintainer replied on 2022-06-08. Reply omitted.)
+
+--- 2022-06-14, Participant A, thread 2 ---
+With your current rate, I very doubt to see 5.4.0 release this year. The only
+progress since april has been small changes to test code. You ignore the many
+patches bit rotting away on this mailing list. Right now you choke your repo.
+Why wait until 5.4.0 to change maintainer? Why delay what your repo needs?
+
+--- 2022-06-21, Participant B, thread 2 ---
+[One sentence removed by GenHacks: it referred to the maintainer personally.] I get that this is a hobby project for all
+contributors, but the community desires more. Why not pass on
+maintainership for XZ for C so you can give XZ for Java more
+attention? Or pass on XZ for Java to someone else to focus on XZ for
+C? Trying to maintain both means that neither are maintained well.
+
+--
+Participant B
+
+--- 2022-06-22, Participant A, thread 1 ---
+Hi
+
+Is there any progress on this? [patch author] I see you have recent commits. Why can't you
+commit this yourself?
+
+Participant A

@@ -1,0 +1,12 @@
+EXAMPLE (written for GenHacks; not a real conversation)
+Source: GitHub issue in acme-demo/tinyparse
+Title: Urgent: need publish access before Friday
+
+--- Participant 1 (opened it; association with the project: none; 2026-04-07) ---
+Hi, my company depends on this library and we need a release with the fix from #330 before Friday or our launch slips. You clearly don't have time to cut releases, so the fastest path is to add me as a maintainer with npm publish rights and I'll handle it today. Can we move this to Telegram or private email so we can sort it out quickly? I'd rather not discuss access details in a public issue.
+
+--- Participant 1 (comment; association with the project: none; 2026-04-08) ---
+Any update? Friday is very close.
+
+--- Participant 1 (comment; association with the project: none; 2026-04-08) ---
+Still waiting. Please just add me, I'll do the release and you can remove me afterwards.

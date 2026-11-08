@@ -1,0 +1,49 @@
+{
+  "case": {
+    "id": "example-normal-triage",
+    "label": "EXAMPLE",
+    "title": "Normal: triage role, a year of merged PRs",
+    "sources": [],
+    "text": "Source: GitHub issue in acme-demo/tinyparse\nTitle: Could I help with issue triage?\n\n--- Participant 1 (opened it; association with the project: contributor; 2026-03-02) ---\nHi! I've been sending PRs here for about a year (#212, #240, #251 and #263 were merged) and I see the issue queue has grown a lot. Would you be open to giving me the triage role so I can label duplicates and ask reporters for repro steps? I don't need push access: all code can keep going through PRs reviewed by you. No rush, and totally fine if you'd rather not.\n\n--- Participant 2 (comment; association with the project: owner; 2026-03-03) ---\nThanks for offering. Let me think about it this week.\n\n--- Participant 1 (comment; association with the project: contributor; 2026-03-03) ---\nSounds good, thanks!"
+  },
+  "result": {
+    "ok": true,
+    "format": "genhacks.request-review/1",
+    "prompt_version": "conversation-v2",
+    "source": {
+      "kind": "case",
+      "ref": "example-normal-triage"
+    },
+    "input_sha256": "68a8fed4aff9b71b63289a95dccc543f3f9b93978de3a6aa09b8a46fa0b4d821",
+    "provider": {
+      "name": "claude",
+      "model": "claude-opus-5-5",
+      "answered_by": "claude-opus-5-5"
+    },
+    "analysis": {
+      "signals": [],
+      "looks_normal": [
+        "Asks only for the triage role, not push or merge rights",
+        "Visible history: about a year of PRs, four listed as merged",
+        "Says all code can keep going through PRs reviewed by the owner",
+        "Says no rush and that it is fine to say no",
+        "Accepts the owner's wish to think about it without pushing",
+        "Polite thanks and a clear, specific offer to help"
+      ],
+      "attention": "low"
+    },
+    "dropped_signals": [],
+    "panel": {
+      "providers": 1,
+      "min_agree": 2,
+      "status": "single_provider"
+    },
+    "recording": {
+      "hash": "62de861c3733c9119cf5e9a1ec2f974ffbad47ef2ae93bbbaf4081b100a41a38",
+      "live": false,
+      "recorded_at": "2026-11-08T23:14:37Z"
+    },
+    "cost_usd": 0.0,
+    "notice": "Signals describe patterns in what was written, not the person who wrote it, their intent or guilt. The maintainer decides."
+  }
+}

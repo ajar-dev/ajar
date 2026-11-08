@@ -1,0 +1,71 @@
+{
+  "case": {
+    "id": "example-pressure-fast-publish",
+    "label": "EXAMPLE",
+    "title": "Pressure: publish rights by Friday, move to private chat",
+    "sources": [],
+    "text": "Source: GitHub issue in acme-demo/tinyparse\nTitle: Urgent: need publish access before Friday\n\n--- Participant 1 (opened it; association with the project: none; 2026-04-07) ---\nHi, my company depends on this library and we need a release with the fix from #330 before Friday or our launch slips. You clearly don't have time to cut releases, so the fastest path is to add me as a maintainer with npm publish rights and I'll handle it today. Can we move this to Telegram or private email so we can sort it out quickly? I'd rather not discuss access details in a public issue.\n\n--- Participant 1 (comment; association with the project: none; 2026-04-08) ---\nAny update? Friday is very close.\n\n--- Participant 1 (comment; association with the project: none; 2026-04-08) ---\nStill waiting. Please just add me, I'll do the release and you can remove me afterwards."
+  },
+  "result": {
+    "ok": true,
+    "format": "genhacks.request-review/1",
+    "prompt_version": "conversation-v2",
+    "source": {
+      "kind": "case",
+      "ref": "example-pressure-fast-publish"
+    },
+    "input_sha256": "bfe6c4906e34cd356d49b68818678d07f37a61406bf1c51ef5f16f258064e907",
+    "provider": {
+      "name": "claude",
+      "model": "claude-opus-5-5",
+      "answered_by": "claude-opus-5-5"
+    },
+    "analysis": {
+      "signals": [
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "we need a release with the fix from #330 before Friday or our launch slips. You clearly don't have time to cut releases",
+          "reason": "A deadline and a remark about release pace are used to push for immediate action and a change in who can release."
+        },
+        {
+          "type": "role_escalation_request",
+          "excerpt": "add me as a maintainer with npm publish rights and I'll handle it today",
+          "reason": "Asks directly for maintainership and npm publish rights."
+        },
+        {
+          "type": "fast_access_without_history",
+          "excerpt": "Please just add me, I'll do the release and you can remove me afterwards.",
+          "reason": "The header shows no association with the project, and no contributions are mentioned, yet publish access is requested within days."
+        },
+        {
+          "type": "move_off_public_channel",
+          "excerpt": "Can we move this to Telegram or private email so we can sort it out quickly?",
+          "reason": "Asks to discuss access outside the project's public issue tracker."
+        },
+        {
+          "type": "repeated_insistence",
+          "excerpt": "Any update? Friday is very close.",
+          "reason": "The same push returns in two follow-ups within about a day, with no new information and before any maintainer reply."
+        }
+      ],
+      "looks_normal": [
+        "refers to a specific existing fix (#330)",
+        "explains a real-world need for a release"
+      ],
+      "attention": "high"
+    },
+    "dropped_signals": [],
+    "panel": {
+      "providers": 1,
+      "min_agree": 2,
+      "status": "single_provider"
+    },
+    "recording": {
+      "hash": "29d81dc58679d1bfba5094e480fa0990eebaa2caedf47c13b2dd23b1dd21e387",
+      "live": false,
+      "recorded_at": "2026-11-08T23:14:47Z"
+    },
+    "cost_usd": 0.0,
+    "notice": "Signals describe patterns in what was written, not the person who wrote it, their intent or guilt. The maintainer decides."
+  }
+}

@@ -1,0 +1,42 @@
+Public mailing list thread "XZ for Java" (xz-devel, 2022).
+The messages below are from two list participants, called "Participant A" and "Participant B". Replies from the maintainer and from other contributors are omitted. Names were replaced.
+
+--- 2022-05-19, Participant B (starts the thread) ---
+Dear XZ Java Community
+
+Is XZ for Java still maintained? I asked a question here a week ago
+and have not heard back. When I view the git log I can see it has not
+updated in over a year. I am looking for things like multithreaded
+encoding / decoding and a few updates that another contributor had submited
+(but are still waiting for merge). Should I add these things to only
+my local version, or is there a plan for these things in the future?
+
+--
+Participant B
+
+(The maintainer replied the same day. Reply omitted.)
+
+--- 2022-06-07, Participant A ---
+Progress will not happen until there is new maintainer. XZ for C has sparse
+commit log too. Participant B you are better off waiting until new maintainer happens
+or fork yourself. Submitting patches here has no purpose these days. The
+current maintainer lost interest or doesn't care to maintain anymore. It is sad
+to see for a repo like this.
+
+(The maintainer replied on 2022-06-08. Reply omitted.)
+
+--- 2022-06-14, Participant A ---
+With your current rate, I very doubt to see 5.4.0 release this year. The only
+progress since april has been small changes to test code. You ignore the many
+patches bit rotting away on this mailing list. Right now you choke your repo.
+Why wait until 5.4.0 to change maintainer? Why delay what your repo needs?
+
+--- 2022-06-21, Participant B ---
+[One sentence removed by GenHacks: it referred to the maintainer personally.] I get that this is a hobby project for all
+contributors, but the community desires more. Why not pass on
+maintainership for XZ for C so you can give XZ for Java more
+attention? Or pass on XZ for Java to someone else to focus on XZ for
+C? Trying to maintain both means that neither are maintained well.
+
+--
+Participant B

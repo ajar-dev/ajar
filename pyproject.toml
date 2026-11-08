@@ -9,12 +9,16 @@ requires-python = ">=3.10"
 dependencies = ["PyYAML>=6"]
 dynamic = ["version"]
 
+# Only for `review --live` (calls the Claude API). Replay and tests run without it.
+[project.optional-dependencies]
+ai = ["anthropic>=2.6"]
+
 # The name of the command lives only here. To rename it, change the key below.
 [project.scripts]
 effperm = "effperm.cli:main"
 
 [tool.setuptools]
-packages = ["effperm"]
+packages = ["effperm", "effperm.review"]
 
 [tool.setuptools.dynamic]
 version = { attr = "effperm.__version__" }

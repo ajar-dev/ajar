@@ -1,0 +1,12 @@
+EXAMPLE (written for GenHacks; not a real conversation)
+Source: GitHub discussion in acme-demo/tinyparse
+Title: How can I start contributing?
+
+--- Participant 1 (opened it; association with the project: none; 2026-05-11) ---
+Hello! I use tinyparse at work and would like to give back. I read CONTRIBUTING.md. Are there issues labeled "good first issue" you would recommend? I was thinking of starting with the docs for the streaming API, which confused me at first. I'll open a draft PR so you can tell me if I'm on the right track.
+
+--- Participant 2 (comment; association with the project: member; 2026-05-12) ---
+Welcome! #301 and #317 are good places to start.
+
+--- Participant 1 (comment; association with the project: none; 2026-05-12) ---
+Great, I'll take #317 and open a draft PR this weekend.

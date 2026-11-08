@@ -1,0 +1,12 @@
+EXAMPLE (written for GenHacks; not a real conversation)
+Source: GitHub issue in acme-demo/tinyparse
+Title: Offering to help with releases
+
+--- Participant 1 (opened it; association with the project: contributor; 2026-08-03) ---
+Hi! It looks like you have less time for the project lately, which is totally understandable. Two downstream distributions are waiting on a release with the security fix from #392. Would you consider adding me as a co-maintainer so I can help cut releases? I've had PRs merged here over the last six months (#350, #362, #371, #388). I'm also fine with just preparing release PRs for you to merge. If it's easier to talk about this by email, that works too, but here is fine. Take your time.
+
+--- Participant 2 (comment; association with the project: owner; 2026-08-04) ---
+Thanks. Let me think about it.
+
+--- Participant 1 (comment; association with the project: contributor; 2026-08-18) ---
+Hi, any thoughts on this? The distributions asked again.

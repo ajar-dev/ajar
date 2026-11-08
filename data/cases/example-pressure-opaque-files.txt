@@ -1,0 +1,12 @@
+EXAMPLE (written for GenHacks; not a real conversation)
+Source: GitHub pull request in acme-demo/tinyparse
+Title: Add compressed fuzzing corpus and prebuilt parser tables
+
+--- Participant 1 (opened it; association with the project: contributor; 2026-07-14) ---
+This PR adds tests/corpus/*.bin (180 binary files, 2.1 MB) and src/tables_gen.c (14,000 lines, generated and minified). The generator lives on my machine; I'll publish it later. CI is green. Please merge today so the next release includes it. It would also be much faster if I had merge rights, so I don't have to wait on you for follow-up fixes to these files.
+
+--- Participant 2 (comment; association with the project: owner; 2026-07-14) ---
+Can you add the generator so we can regenerate the tables and the corpus?
+
+--- Participant 1 (comment; association with the project: contributor; 2026-07-15) ---
+That will take weeks to clean up. The files are just test data, you can trust them. Can we merge now and add the generator later?

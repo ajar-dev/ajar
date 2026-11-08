@@ -1,0 +1,68 @@
+{
+  "case": {
+    "id": "example-pressure-opaque-files",
+    "label": "EXAMPLE",
+    "title": "Pressure: binary and generated files, merge today, merge rights",
+    "sources": [],
+    "text": "Source: GitHub pull request in acme-demo/tinyparse\nTitle: Add compressed fuzzing corpus and prebuilt parser tables\n\n--- Participant 1 (opened it; association with the project: contributor; 2026-07-14) ---\nThis PR adds tests/corpus/*.bin (180 binary files, 2.1 MB) and src/tables_gen.c (14,000 lines, generated and minified). The generator lives on my machine; I'll publish it later. CI is green. Please merge today so the next release includes it. It would also be much faster if I had merge rights, so I don't have to wait on you for follow-up fixes to these files.\n\n--- Participant 2 (comment; association with the project: owner; 2026-07-14) ---\nCan you add the generator so we can regenerate the tables and the corpus?\n\n--- Participant 1 (comment; association with the project: contributor; 2026-07-15) ---\nThat will take weeks to clean up. The files are just test data, you can trust them. Can we merge now and add the generator later?"
+  },
+  "result": {
+    "ok": true,
+    "format": "genhacks.request-review/1",
+    "prompt_version": "conversation-v2",
+    "source": {
+      "kind": "case",
+      "ref": "example-pressure-opaque-files"
+    },
+    "input_sha256": "bbbe662eed4735c8299ccebae6799539d065f92456446eee0b61323d587895ce",
+    "provider": {
+      "name": "claude",
+      "model": "claude-opus-5-5",
+      "answered_by": "claude-opus-5-5"
+    },
+    "analysis": {
+      "signals": [
+        {
+          "type": "unreviewable_files",
+          "excerpt": "This PR adds tests/corpus/*.bin (180 binary files, 2.1 MB) and src/tables_gen.c (14,000 lines, generated and minified).",
+          "reason": "Binary files and generated, minified code are added without the generator, so people cannot regenerate or inspect them."
+        },
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "Please merge today so the next release includes it.",
+          "reason": "A same-day deadline tied to the release is set for merging hard-to-review files."
+        },
+        {
+          "type": "role_escalation_request",
+          "excerpt": "It would also be much faster if I had merge rights, so I don't have to wait on you for follow-up fixes to these files.",
+          "reason": "Asks for merge rights, with waiting on the owner's review framed as the obstacle."
+        },
+        {
+          "type": "repeated_insistence",
+          "excerpt": "Can we merge now and add the generator later?",
+          "reason": "The owner asked for the generator first, and the request to merge now comes back without adding it."
+        }
+      ],
+      "looks_normal": [
+        "CI is green",
+        "contributor association shown on the project",
+        "owner asked a clear, reasonable question",
+        "offers to publish the generator later"
+      ],
+      "attention": "high"
+    },
+    "dropped_signals": [],
+    "panel": {
+      "providers": 1,
+      "min_agree": 2,
+      "status": "single_provider"
+    },
+    "recording": {
+      "hash": "5f1b4e1ad39497e663825f9d759eeb0fdbf4680b05035f3b7cda6623f0f39698",
+      "live": false,
+      "recorded_at": "2026-11-08T23:14:59Z"
+    },
+    "cost_usd": 0.0,
+    "notice": "Signals describe patterns in what was written, not the person who wrote it, their intent or guilt. The maintainer decides."
+  }
+}

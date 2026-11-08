@@ -1,0 +1,12 @@
+EXAMPLE (written for GenHacks; not a real conversation)
+Source: GitHub pull request in acme-demo/tinyparse
+Title: Fix off-by-one in the line counter
+
+--- Participant 1 (opened it; association with the project: contributor; 2026-02-01) ---
+This fixes the off-by-one reported in #280. I added a regression test that fails on main and passes with this change.
+
+--- Participant 1 (comment; association with the project: contributor; 2026-02-22) ---
+Friendly ping on this one, no rush at all, I know you're busy. Happy to rebase or change the approach if you prefer.
+
+--- Participant 2 (comment; association with the project: owner; 2026-02-23) ---
+Thanks for your patience, I'll review it this weekend.

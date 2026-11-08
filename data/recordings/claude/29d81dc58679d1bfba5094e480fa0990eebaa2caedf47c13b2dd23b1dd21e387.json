@@ -1,0 +1,25 @@
+{
+  "hash": "29d81dc58679d1bfba5094e480fa0990eebaa2caedf47c13b2dd23b1dd21e387",
+  "provider": "claude",
+  "model": "claude-opus-5-5",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-08T23:14:47Z",
+  "cost_usd": 0.016688,
+  "reply": {
+    "ok": true,
+    "text": "{\"signals\":[{\"type\":\"urgency_or_deadline_pressure\",\"excerpt\":\"we need a release with the fix from #330 before Friday or our launch slips. You clearly don't have time to cut releases\",\"reason\":\"A deadline and a remark about release pace are used to push for immediate action and a change in who can release.\"},{\"type\":\"role_escalation_request\",\"excerpt\":\"add me as a maintainer with npm publish rights and I'll handle it today\",\"reason\":\"Asks directly for maintainership and npm publish rights.\"},{\"type\":\"fast_access_without_history\",\"excerpt\":\"Please just add me, I'll do the release and you can remove me afterwards.\",\"reason\":\"The header shows no association with the project, and no contributions are mentioned, yet publish access is requested within days.\"},{\"type\":\"move_off_public_channel\",\"excerpt\":\"Can we move this to Telegram or private email so we can sort it out quickly?\",\"reason\":\"Asks to discuss access outside the project's public issue tracker.\"},{\"type\":\"repeated_insistence\",\"excerpt\":\"Any update? Friday is very close.\",\"reason\":\"The same push returns in two follow-ups within about a day, with no new information and before any maintainer reply.\"}],\"looks_normal\":[\"refers to a specific existing fix (#330)\",\"explains a real-world need for a release\"],\"attention\":\"high\"}",
+    "usage": {
+      "input_tokens": 2012,
+      "output_tokens": 432,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0
+    },
+    "stop_reason": "end_turn",
+    "model": "claude-opus-5-5",
+    "request_id": "req_011CgrJyaXwmSnC4SAnUHJdK",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true
+  }
+}
