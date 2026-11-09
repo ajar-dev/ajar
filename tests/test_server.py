@@ -1,0 +1,412 @@
+"""Web server, with no network: validation, cache, limits, error mapping and no token in any reply.
+
+Needs the `server` extra (FastAPI). Without it these tests are skipped: run the suite with
+`.venv/bin/python -m unittest discover -s tests -t .` to include them.
+"""
+import io
+import json
+import logging
+import time
+import unittest
+import urllib.error
+from email.message import Message
+
+from ajar import core
+from ajar.api import KIND_AUTH, KIND_NETWORK, KIND_RATE, ApiResult
+from ajar.output import build_error
+from tests.test_cli import AUTO, MANUAL, GOOD_LIMIT
+from tests.test_core import fixture_get
+
+try:
+    from fastapi.testclient import TestClient
+
+    from ajar.server import app as server
+    from ajar.server.github_http import QueryTimeout, TokenGet, public_only
+except ImportError:  # the `server` extra is not installed
+    server = None
+
+FAKE_TOKEN = "ghp" "_FAKEfakeFAKEfake0123456789TOKENtoken"
+
+
+class Clock:
+    def __init__(self):
+        self.now = 1000.0
+
+    def __call__(self):
+        return self.now
+
+
+def ok_result(repo="acme-demo/widgets", visibility="public"):
+    return {"schema_version": 1, "ok": True, "repository": {"full_name": repo, "visibility": visibility},
+            "roles": {}, "unread": []}
+
+
+class Recorder:
+    """A fake `check` that records calls and returns what it is told."""
+
+    def __init__(self, answer=None):
+        self.calls = []
+        self.answer = answer or (lambda repo, intent: ok_result(repo))
+
+    def __call__(self, repo, intent, token, deadline):
+        self.calls.append((repo, intent, token))
+        return self.answer(repo, intent)
+
+
+@unittest.skipIf(server is None, "the server extra (fastapi) is not installed")
+class ServerTests(unittest.TestCase):
+    def setUp(self):
+        self.clock = Clock()
+        self.responses = []
+
+    def make(self, check=None, token=FAKE_TOKEN, **kwargs):
+        self.check = check or Recorder()
+        kwargs.setdefault("clock", self.clock)
+        app = server.create_app(token=token, check=self.check, **kwargs)
+        return app
+
+    def client(self, app, ip="203.0.113.1"):
+        return TestClient(app, client=(ip, 50000), raise_server_exceptions=False)
+
+    def get(self, client, url, **kwargs):
+        response = client.get(url, **kwargs)
+        self.responses.append(response)
+        return response
+
+    def tearDown(self):
+        # No reply in any test carries the token, in the body or a header.
+        for response in self.responses:
+            self.assertNotIn(FAKE_TOKEN, response.text)
+            self.assertNotIn(FAKE_TOKEN, json.dumps(dict(response.headers)))
+
+    # Input validation
+    def test_repository_format(self):
+        good = ["ajar-dev/demo-autorelease", "a/b", "A1/.github", "x-y/re.po_name-1", "o" * 39 + "/r"]
+        bad = [None, "", "a", "a/b/c", "/b", "a/", "-a/b", "a-/b", "a_b/c", "a b/c", "a/b c", "a/.", "a/..",
+               "o" * 40 + "/r", "a/" + "r" * 101, "a/b?x=1", "a/b#x", "a\\b", "../etc", "a/%2e%2e", "ä/b", "a/b\n"]
+        for value in good:
+            self.assertEqual(server.valid_repo(value), value, value)
+        for value in bad:
+            self.assertIsNone(server.valid_repo(value), value)
+
+    def test_invalid_input_is_400_with_a_short_message(self):
+        client = self.client(self.make())
+        cases = [
+            ("/api/check?intent=prepare-release", "invalid_repository"),
+            ("/api/check?repo=a/b/c&intent=prepare-release", "invalid_repository"),
+            ("/api/check?repo=..%2Fx&intent=prepare-release", "invalid_repository"),
+            ("/api/check?repo=a/b", "invalid_intent"),
+            ("/api/check?repo=a/b&intent=publish", "invalid_intent"),
+            ("/api/check?repo=a/b&intent=PREPARE-RELEASE", "invalid_intent"),
+        ]
+        for url, kind in cases:
+            response = self.get(client, url)
+            self.assertEqual(response.status_code, 400, url)
+            body = response.json()
+            self.assertEqual(body["ok"], False)
+            self.assertEqual(body["error"]["kind"], kind)
+            self.assertLess(len(body["error"]["message"]), 80)
+        self.assertEqual(self.check.calls, [])
+
+    def test_only_get(self):
+        client = self.client(self.make())
+        response = client.post("/api/check?repo=a/b&intent=prepare-release")
+        self.assertEqual(response.status_code, 405)
+        self.assertEqual(self.check.calls, [])
+
+    def test_health_says_only_ok(self):
+        response = self.get(self.client(self.make()), "/api/health")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"status": "ok"})
+
+    def test_success_returns_the_core_result_unchanged(self):
+        for repo in (AUTO, MANUAL):
+            for intent in ("prepare-release", "review-only"):
+                expected = core.check_repository(repo, intent, get=fixture_get(repo))
+                app = self.make(check=lambda r, i, t, d: core.check_repository(r, i, get=public_only(fixture_get(r), r)))
+                response = self.get(self.client(app), f"/api/check?repo={repo}&intent={intent}")
+                self.assertEqual(response.status_code, 200)
+                got = response.json()
+                for item in (got, expected):
+                    item.pop("collected_at", None)
+                    item["snapshot"].pop("collected_at", None)
+                self.assertEqual(got, json.loads(json.dumps(expected)))
+
+    # Cache
+    def test_cache_by_repo_and_intent_for_ten_minutes(self):
+        client = self.client(self.make())
+        url = "/api/check?repo=acme-demo/widgets&intent=prepare-release"
+        first = self.get(client, url)
+        second = self.get(client, url.replace("acme-demo/widgets", "ACME-demo/Widgets"))
+        self.assertEqual(first.json(), second.json())
+        self.assertEqual(len(self.check.calls), 1)
+        self.get(client, url.replace("prepare-release", "review-only"))
+        self.assertEqual(len(self.check.calls), 2)
+        self.clock.now += 599
+        self.get(client, url)
+        self.assertEqual(len(self.check.calls), 2)
+        self.clock.now += 2
+        self.get(client, url)
+        self.assertEqual(len(self.check.calls), 3)
+
+    def test_transient_failures_are_not_cached(self):
+        for kind in ("rate_limited", "network", "gh_error"):
+            check = Recorder(lambda r, i, kind=kind: build_error(kind, "x", 5, r))
+            client = self.client(self.make(check=check))
+            for _ in range(2):
+                self.get(client, "/api/check?repo=a/b&intent=prepare-release")
+            self.assertEqual(len(check.calls), 2, kind)
+
+    def test_not_found_is_cached(self):
+        check = Recorder(lambda r, i: build_error("not_found", "x", 4, r))
+        client = self.client(self.make(check=check))
+        for _ in range(2):
+            self.assertEqual(self.get(client, "/api/check?repo=a/b&intent=prepare-release").status_code, 404)
+        self.assertEqual(len(check.calls), 1)
+
+    # Limits
+    def test_per_ip_limit(self):
+        app = self.make()
+        client = self.client(app, "198.51.100.7")
+        for n in range(10):
+            self.assertEqual(self.get(client, f"/api/check?repo=a/r{n}&intent=prepare-release").status_code, 200)
+        blocked = self.get(client, "/api/check?repo=a/other&intent=prepare-release")
+        self.assertEqual(blocked.status_code, 429)
+        self.assertEqual(blocked.json()["error"]["kind"], "too_many_requests")
+        self.assertEqual(blocked.headers.get("Retry-After"), "60")
+        # Cached and invalid requests count too; another address is not affected.
+        self.assertEqual(self.get(client, "/api/check?repo=a/r0&intent=prepare-release").status_code, 429)
+        self.assertEqual(self.get(self.client(app, "198.51.100.8"), "/api/check?repo=a/r0&intent=prepare-release").status_code, 200)
+        self.clock.now += 61
+        self.assertEqual(self.get(client, "/api/check?repo=a/other&intent=prepare-release").status_code, 200)
+        self.assertEqual(len(self.check.calls), 11)
+
+    def test_global_limit_counts_only_reads_from_github(self):
+        app = self.make()
+        for n in range(300):
+            client = self.client(app, f"10.0.{n // 10}.1")
+            self.assertEqual(self.get(client, f"/api/check?repo=a/r{n}&intent=prepare-release").status_code, 200)
+        client = self.client(app, "10.9.9.9")
+        blocked = self.get(client, "/api/check?repo=a/new&intent=prepare-release")
+        self.assertEqual(blocked.status_code, 429)
+        self.assertEqual(blocked.json()["error"]["kind"], "busy")
+        self.assertEqual(self.get(client, "/api/check?repo=a/r5&intent=prepare-release").status_code, 200)  # cached
+        self.assertEqual(len(self.check.calls), 300)
+        self.clock.now += 3601
+        self.assertEqual(self.get(client, "/api/check?repo=a/new&intent=prepare-release").status_code, 200)
+
+    # Error mapping
+    def test_core_errors_become_short_public_errors(self):
+        cases = {
+            "not_found": (404, "not_found"), "forbidden": (403, "forbidden"),
+            "no_default_branch": (422, "no_default_branch"), "rate_limited": (503, "rate_limited"),
+            "gh_not_logged_in": (503, "gh_not_logged_in"), "network": (502, "github_unreachable"),
+            "gh_missing": (500, "internal_error"), "gh_outdated": (500, "internal_error"),
+            "gh_error": (500, "internal_error"), "invalid_repository": (400, "invalid_repository"),
+        }
+        for core_kind, (status, kind) in cases.items():
+            message = f"Repository a/b failed at /home/user/project/ajar/core.py with {FAKE_TOKEN}"
+            check = Recorder(lambda r, i, k=core_kind: build_error(k, message, 4, r, [{"endpoint": "GET /x"}]))
+            response = self.get(self.client(self.make(check=check)), "/api/check?repo=a/b&intent=prepare-release")
+            self.assertEqual(response.status_code, status, core_kind)
+            self.assertEqual(response.json(), {"schema_version": 1, "ok": False,
+                                               "error": {"kind": kind, "message": server.MESSAGES[kind]}})
+            self.assertNotIn("/home/", response.text)
+
+    def test_not_found_message(self):
+        check = Recorder(lambda r, i: build_error("not_found", "x", 4, r))
+        response = self.get(self.client(self.make(check=check)), "/api/check?repo=a/b&intent=prepare-release")
+        self.assertEqual(response.json()["error"]["message"], "Repository not found or not public.")
+
+    def test_a_result_that_is_not_public_is_not_returned(self):
+        for visibility in ("private", "internal", None):
+            check = Recorder(lambda r, i, v=visibility: ok_result(r, v))
+            response = self.get(self.client(self.make(check=check)), "/api/check?repo=a/b&intent=prepare-release")
+            self.assertEqual(response.status_code, 404)
+            self.assertEqual(response.json()["error"]["kind"], "not_found")
+
+    def test_exception_is_logged_without_token_and_hidden_from_reply(self):
+        def boom(repo, intent):
+            raise RuntimeError(f"failure at /home/user/project/ajar/reader.py token={FAKE_TOKEN}")
+        app = self.make(check=Recorder(boom))
+        with self.assertLogs("ajar.server", level="ERROR") as logs:
+            response = self.get(self.client(app), "/api/check?repo=a/b&intent=prepare-release")
+        self.assertEqual(response.status_code, 500)
+        self.assertEqual(response.json()["error"]["kind"], "internal_error")
+        for text in ("Traceback", "reader.py", "/home/", "RuntimeError"):
+            self.assertNotIn(text, response.text)
+        logged = "\n".join(logs.output)
+        self.assertIn("RuntimeError", logged)
+        self.assertNotIn(FAKE_TOKEN, logged)
+
+    def test_timeout(self):
+        def slow(repo, intent):
+            time.sleep(1)
+            return ok_result(repo)
+        app = self.make(check=Recorder(slow), clock=time.monotonic, query_timeout=0.2)
+        response = self.get(self.client(app), "/api/check?repo=a/b&intent=prepare-release")
+        self.assertEqual(response.status_code, 504)
+        self.assertEqual(response.json()["error"]["kind"], "timeout")
+
+    def test_query_timeout_from_the_reader(self):
+        def stop(repo, intent):
+            raise QueryTimeout()
+        response = self.get(self.client(self.make(check=Recorder(stop))), "/api/check?repo=a/b&intent=prepare-release")
+        self.assertEqual(response.status_code, 504)
+
+    def test_without_a_token_nothing_is_read(self):
+        app = self.make(token="")
+        response = self.get(self.client(app), "/api/check?repo=a/b&intent=prepare-release")
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.json()["error"]["kind"], "gh_not_logged_in")
+        self.assertEqual(self.check.calls, [])
+
+    def test_the_token_reaches_the_check_only(self):
+        self.get(self.client(self.make()), "/api/check?repo=a/b&intent=prepare-release")
+        self.assertEqual(self.check.calls, [("a/b", "prepare-release", FAKE_TOKEN)])
+
+    # Site and headers
+    def test_site_is_served_and_nothing_else(self):
+        client = self.client(self.make())
+        index = self.get(client, "/")
+        self.assertEqual(index.status_code, 200)
+        self.assertIn("<title>Ajar", index.text)
+        for path in ("/js/app.js", "/js/config.js", "/css/site.css", "/data/reviews.json", "/mock/demo-autorelease.json"):
+            self.assertEqual(self.get(client, path).status_code, 200, path)
+        for path in ("/package.json", "/package-lock.json", "/README.md", "/tests/motion.test.mjs", "/tools/pack-sprites.py",
+                     "/docs", "/redoc", "/openapi.json", "/js/../../../CLAUDE.md", "/js/%2e%2e/%2e%2e/%2e%2e/CLAUDE.md"):
+            self.assertEqual(self.get(client, path).status_code, 404, path)
+
+    def test_same_origin_only_and_security_headers(self):
+        client = self.client(self.make())
+        response = self.get(client, "/api/check?repo=a/b&intent=prepare-release", headers={"Origin": "https://evil.example"})
+        self.assertNotIn("access-control-allow-origin", response.headers)
+        self.assertEqual(response.headers["cache-control"], "no-store")
+        page = self.get(client, "/")
+        self.assertIn("frame-ancestors 'none'", page.headers["content-security-policy"])
+        self.assertEqual(page.headers["x-content-type-options"], "nosniff")
+        preflight = client.options("/api/check", headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "GET"})
+        self.assertNotIn("access-control-allow-origin", preflight.headers)
+
+
+class FakeResponse:
+    def __init__(self, status, body, headers=None):
+        self.status, self._body = status, json.dumps(body).encode() if not isinstance(body, bytes) else body
+        self.headers = Message()
+        for key, value in (headers or {}).items():
+            self.headers[key] = value
+
+    def read(self, n=-1):
+        return self._body
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+
+class FakeOpener:
+    """Answers by URL; records the URL and headers of every request."""
+
+    def __init__(self, routes):
+        self.routes, self.seen = routes, []
+
+    def open(self, request, timeout=None):
+        self.seen.append((request.full_url, dict(request.header_items())))
+        answer = self.routes[request.full_url]
+        if isinstance(answer, Exception):
+            raise answer
+        status, body, headers = answer
+        if status >= 300:
+            msg = Message()
+            for key, value in (headers or {}).items():
+                msg[key] = value
+            raise urllib.error.HTTPError(request.full_url, status, "error", msg, io.BytesIO(json.dumps(body).encode()))
+        return FakeResponse(status, body, headers)
+
+
+API = "https://api.github.com/"
+
+
+@unittest.skipIf(server is None, "the server extra (fastapi) is not installed")
+class TokenGetTests(unittest.TestCase):
+    def test_success_and_auth_header(self):
+        opener = FakeOpener({API + "repos/a/b": (200, {"full_name": "a/b"}, {})})
+        result = TokenGet(FAKE_TOKEN, opener=opener)("repos/a/b")
+        self.assertTrue(result.ok)
+        self.assertEqual(result.data, {"full_name": "a/b"})
+        self.assertEqual(result.endpoint, "GET /repos/a/b")
+        headers = {k.lower(): v for k, v in opener.seen[0][1].items()}
+        self.assertEqual(headers["authorization"], f"Bearer {FAKE_TOKEN}")
+
+    def test_pagination_follows_link_and_merges(self):
+        first, second = API + "repos/a/b/tags?per_page=1", API + "repositories/1/tags?per_page=1&page=2"
+        opener = FakeOpener({
+            first: (200, {"total_count": 2, "workflows": [1]}, {"Link": f'<{second}>; rel="next", <{second}>; rel="last"'}),
+            second: (200, {"total_count": 2, "workflows": [2]}, {}),
+        })
+        result = TokenGet(FAKE_TOKEN, opener=opener)("repos/a/b/tags?per_page=1", paginate=True)
+        self.assertEqual(result.data, {"total_count": 2, "workflows": [1, 2]})
+
+    def test_failures_match_the_gh_kinds(self):
+        cases = {
+            404: ((404, {"message": "Not Found"}, {}), None, "Not Found (HTTP 404)"),
+            403: ((403, {"message": "Resource not accessible"}, {}), None, "Resource not accessible (HTTP 403)"),
+            401: ((401, {"message": "Bad credentials"}, {}), KIND_AUTH, None),
+            429: ((429, {"message": "slow down"}, {}), KIND_RATE, None),
+            4031: ((403, {"message": "API rate limit exceeded"}, {}), KIND_RATE, None),
+            4032: ((403, {"message": "x"}, {"X-RateLimit-Remaining": "0"}), KIND_RATE, None),
+        }
+        for name, (answer, kind, error) in cases.items():
+            result = TokenGet(FAKE_TOKEN, opener=FakeOpener({API + "repos/a/b": answer}))("repos/a/b")
+            self.assertFalse(result.ok, name)
+            self.assertEqual(result.kind, kind, name)
+            self.assertEqual(result.status, answer[0], name)
+            if error:
+                self.assertEqual(result.error, error, name)
+
+    def test_network_failure_stops_the_read(self):
+        opener = FakeOpener({API + "rate_limit": urllib.error.URLError("no such host")})
+        self.assertEqual(TokenGet(FAKE_TOKEN, opener=opener)("rate_limit").kind, KIND_NETWORK)
+
+    def test_token_in_an_error_message_is_redacted(self):
+        opener = FakeOpener({API + "repos/a/b": (422, {"message": f"bad {FAKE_TOKEN}"}, {})})
+        result = TokenGet(FAKE_TOKEN, opener=opener)("repos/a/b")
+        self.assertNotIn(FAKE_TOKEN, result.error)
+
+    def test_redirects_stay_on_api_github_com(self):
+        inside = FakeOpener({
+            API + "repos/old/name": (301, {}, {"Location": API + "repositories/7"}),
+            API + "repositories/7": (200, {"full_name": "new/name"}, {}),
+        })
+        self.assertEqual(TokenGet(FAKE_TOKEN, opener=inside)("repos/old/name").data, {"full_name": "new/name"})
+        outside = FakeOpener({API + "repos/a/b": (302, {}, {"Location": "https://evil.example/steal"})})
+        result = TokenGet(FAKE_TOKEN, opener=outside)("repos/a/b")
+        self.assertFalse(result.ok)
+        self.assertEqual([url for url, _ in outside.seen], [API + "repos/a/b"])
+
+    def test_deadline_stops_the_read(self):
+        clock = Clock()
+        get = TokenGet(FAKE_TOKEN, deadline=clock.now - 1, opener=FakeOpener({}), clock=clock)
+        with self.assertRaises(QueryTimeout):
+            get("repos/a/b")
+
+    def test_private_repository_reads_as_not_found_and_stops(self):
+        seen = []
+
+        def get(path, paginate=False, timeout=None):
+            seen.append(path)
+            if path == "rate_limit":
+                return ApiResult("GET /rate_limit", True, data=GOOD_LIMIT, status=200)
+            if path == "repos/a/secret":  # visibility missing or not public both count as not public
+                return ApiResult("GET /repos/a/secret", True, data={"private": True, "visibility": "private",
+                                                                     "default_branch": "main", "owner": {"type": "User"}}, status=200)
+            return ApiResult("GET /" + path, True, data={}, status=200)
+        result = core.check_repository("a/secret", get=public_only(get, "a/secret"))
+        self.assertEqual(result["error"]["kind"], "not_found")
+        self.assertEqual(seen, ["rate_limit", "repos/a/secret"])
+
+
+if __name__ == "__main__":
+    unittest.main()
