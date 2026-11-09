@@ -132,8 +132,17 @@ class ShortOutputTests(unittest.TestCase):
         for repo in (AUTO, ORG):
             starts = [line.split(":")[0].split(",")[0].split(" (")[0].strip()
                       for line in check_text(repo).splitlines() if line.startswith("  ") and not line.startswith("    ")]
-            for role in ("no role", "triage", "write", "maintain"):
+            for role in ("no role", "triage", "write", "maintain", "admin"):
                 self.assertEqual(starts.count(role), 1, f"{repo} {role}")
+
+    def test_admin_is_a_fixed_line(self):
+        for repo in (AUTO, MANUAL, ORG):
+            for text in (check_text(repo), check_details(repo)):
+                self.assertIn("admin: everything, including settings and secrets\n", text, repo)
+                self.assertLess(text.index("maintain"), text.index("admin: everything"), repo)
+        for text in (check_text(AUTO, personal=True), check_details(AUTO, personal=True)):
+            self.assertIn("admin: does not exist on a personal account repository", text)
+            self.assertNotIn("admin: everything", text)
 
     def test_roles_show_what_they_reach(self):
         personal = re.sub(r"\n {4}", " ", check_text(AUTO, personal=True))

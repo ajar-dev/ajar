@@ -18,6 +18,7 @@ The same object comes back, with no printing, from `ajar.core.check_repository(r
 - `intent`: `{id, description, tasks: [{capability, text}]}`.
 - `summary`: one line.
 - `roles`: an object with keys `triage`, `write`, `maintain`, in that order.
+  `admin` is not in it: the tool does not calculate admin. The terminal text shows it as a fixed line ("admin: everything, including settings and secrets", or "does not exist" on a personal account).
 - `alerts`: `[{message, evidence}]`.
 - `recommendation`: see below.
 - `protections`: see below.

@@ -28,6 +28,9 @@ SHORT = {
     "configure_environments": "environments",
 }
 BOILERPLATE = "role calculated for this repository"
+# Fixed text, not calculated: the tool recommends up to maintain.
+ADMIN_LINE = "admin: everything, including settings and secrets"
+ADMIN_PERSONAL = "admin: does not exist on a personal account repository"
 BASELINE = ("propose_via_fork", "review_prs")  # what any account can do on a public repository
 ADMIN_ONLY = ("change_rulesets", "configure_environments")  # NO for every role, so shown once
 _REPO_PREFIX = re.compile(r"^GET /repos/[^/]+/[^/]+/")
@@ -115,6 +118,11 @@ def _capability_lines(capabilities: list[dict]) -> list[str]:
     return lines
 
 
+def _admin_line(roles: dict) -> str:
+    """No calculation: on a personal account only the owner has admin; elsewhere it reaches everything."""
+    return ADMIN_PERSONAL if roles["triage"]["available"] is False else ADMIN_LINE
+
+
 def _roles_section(result: dict) -> list[str]:
     lines = ["WHAT EACH ROLE CAN DO HERE"]
     roles = result["roles"]
@@ -150,6 +158,7 @@ def _roles_section(result: dict) -> list[str]:
             capabilities = [c for c in capabilities if c["id"] != "trigger_tag_workflows"]
         lines.append(title)
         lines += _capability_lines(capabilities)
+    lines.append(_admin_line(roles))
     alerts = result["alerts"]
     if alerts:
         lines.append("Also in this configuration")
@@ -300,6 +309,7 @@ def _short_roles(result: dict) -> list[str]:
         else:
             text = _status_groups([c for c in capabilities if c["status"] != "no"], branch) or "nothing more"
         lines += _wrap(text, f"  {title}: ", "    ")
+    lines.append(f"  {_admin_line(roles)}")
     alerts = result["alerts"]
     for alert in alerts[:MAX_SHORT_ALERTS]:
         lines += _wrap(alert["message"], "  Also: ", "    ")

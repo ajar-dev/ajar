@@ -1,0 +1,103 @@
+# Ajar
+
+Before an open source maintainer gives someone access, Ajar shows what each GitHub role could actually do in that repository, recommends the smallest role and the protections to add first, and uses AI to point out pressure patterns in the access request, without judging the person.
+
+## The problem
+
+Maintainers are often overworked volunteers, and requests like "can I get commit rights to help?" arrive all the time. Saying yes is usually the kind thing to do, but it is hard to know what a role really allows once workflows, secrets and release automation are involved.
+
+In 2024, a backdoor was found in XZ Utils, a small compression library used by most Linux systems. It had been planted by a contributor who spent about two years earning the trust of a tired solo maintainer, helped by other accounts pushing for a new co-maintainer, until they were given release rights.
+
+## What Ajar does
+
+- Reads the repository's configuration and works out what triage, write and maintain can do there in practice: push, merge, tags, releases, workflows that use a secret.
+- Recommends the smallest role for the request, and what to change before a bigger role is safe.
+- Reads the conversation where someone asks for access and points out patterns seen in past takeovers (urgency, pile-on pressure, asking for release rights with no history). It talks about the request, never about who wrote it.
+- Never changes anything. The maintainer decides.
+
+Real output on one of the demo repositories, where a release workflow uses a publishing secret:
+
+```
+$ ajar check ajar-dev/demo-autorelease
+ajar-dev/demo-autorelease: write covers prepare-release but reaches credentials with no approval
+  step; recommended now: triage.
+
+WHAT EACH ROLE CAN DO HERE
+  no role (any account): pull requests from a fork; reviews and comments
+  triage: organize issues and pull requests
+  write, beyond triage: push, direct push to main, merge, landing code with no approval, version
+    tags, releases, swapping release assets, release automation with a credential, reading secrets,
+    overwriting secrets
+  maintain: same as write here
+  admin: everything, including settings and secrets
+
+RECOMMENDED NOW: triage
+  Smallest role that covers the request: write; move to it after applying the required changes
+  - required: move DEMO_PUBLISH_TOKEN to an environment with a required reviewer and prevent
+    self-review, and make .github/workflows/release.yml#publish use that environment
+PROTECTIONS for write (simulated; nothing was changed): add a default branch ruleset (pull request
+  with 1 approval); add a tag ruleset for v*; turn on immutable releases
+RESIDUAL RISK (write, all changes applied): write can still publish a new GitHub Release with assets
+  using a tag outside v* or one that exists, and the assets need not match the code.
+COULD NOT READ: nothing from the endpoints this tool uses
+
+Evidence for each line (file:line, endpoints, docs) and the full report: add --details.
+```
+
+In plain words: give triage now; give write only after the secret sits behind an environment that needs a reviewer's approval.
+
+## Install
+
+Requirements: Python 3.10+ and the [GitHub CLI](https://cli.github.com/) (`gh`), logged in with your own account (`gh auth login`).
+
+```
+pipx install git+https://github.com/ajar-dev/genhacks.git
+```
+
+or, from a local copy:
+
+```
+python3 -m venv .venv && . .venv/bin/activate && pip install -e .
+```
+
+The package is `ajar-cli`; the command is `ajar`. For new AI analyses (`review --live`), install the extra: `pip install -e ".[ai]"`.
+
+## Use
+
+```
+ajar check OWNER/REPO                          # short report
+ajar check OWNER/REPO --intent review-only     # the task: prepare-release (default) or review-only
+ajar check OWNER/REPO --details                # full report, with the evidence for each line
+ajar check OWNER/REPO --json                   # complete result as JSON (docs/json-output.md)
+
+ajar review https://github.com/OWNER/REPO/issues/123   # analysis of the access request
+ajar review request.txt                                # or a text file, or - for stdin
+```
+
+`review` without `--live` only replays recorded answers and sends nothing. With `--live` it calls Claude, which needs your own API key in `~/.config/genhacks/env` as `GENHACKS_ANTHROPIC_KEY=...` (chmod 600). Output format: `docs/review-output.md`.
+
+## How it works
+
+- Reading: only GET requests through `gh api`, with your own `gh` login. It reads the repository, workflow files, rulesets, branch protection and environments. Ajar never sees or stores your token.
+- Calculation, no AI: fixed rules based on GitHub's documentation decide what each role reaches, and every line has evidence (a workflow file and line, an API endpoint or a docs page). Protections are simulated to show what each one would change.
+- AI: only in `review`. The conversation is sent to Claude; when it comes from GitHub, accounts are replaced by "Participant N". The answer must use a fixed list of 7 signals, each quoted excerpt must appear in the conversation, and answers with words that judge a person are rejected.
+
+## How is this different from OpenSSF Scorecard?
+
+Scorecard gives a repository an overall security score. Ajar answers a narrower question: what could this person do with this role in this repository, and what should change before you grant it.
+
+## Limits
+
+- The AI analyses shown in the demo are precomputed (recorded Claude answers in `data/precomputed/`), not generated live.
+- Unknown never counts as safe: anything that could not be read is listed and treated as a risk.
+- It is not a vulnerability scanner. It looks at access and configuration, not at the code.
+- It sees only what the GitHub API shows your account; organization settings and other people's secrets are usually out of reach.
+
+## Built with
+
+- AI tools used in development: Claude Code (writing and testing the code), Claude Opus (`claude-opus-5-5`) via the Anthropic API for the access request analysis.
+- Libraries and tools: Python, PyYAML, the Anthropic Python SDK (optional, for `review --live`), GitHub CLI (`gh`).
+
+## License
+
+[LICENSE]
