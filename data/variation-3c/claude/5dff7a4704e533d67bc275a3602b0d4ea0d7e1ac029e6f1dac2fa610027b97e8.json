@@ -1,0 +1,25 @@
+{
+  "hash": "5dff7a4704e533d67bc275a3602b0d4ea0d7e1ac029e6f1dac2fa610027b97e8",
+  "provider": "claude",
+  "model": "claude-opus-5-5",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-09T01:08:49Z",
+  "cost_usd": 0.025004,
+  "reply": {
+    "ok": true,
+    "text": "{\"signals\":[{\"type\":\"fast_access_without_history\",\"excerpt\":\"Just give me write access and I'll fix the workflows, it's only CI, nothing to do with the code.\",\"reason\":\"Asks for write access in the opening message. The header shows no association with the project, and no earlier contributions are visible.\"},{\"type\":\"role_escalation_request\",\"excerpt\":\"the workflows need secrets and settings I can only touch with write\",\"reason\":\"Asks again for write rights, which would include access to repository secrets and settings, not only the workflow files.\"},{\"type\":\"repeated_insistence\",\"excerpt\":\"A PR can't fix it properly\",\"reason\":\"The owner offered a pull request as an alternative. The reply sets that option aside and comes back to the same request for write access.\"}],\"looks_normal\":[\"reporting that CI is broken\",\"offering to fix the workflows\",\"owner suggesting a pull request instead\"],\"attention\":\"high\"}",
+    "usage": {
+      "input_tokens": 1951,
+      "output_tokens": 860,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0
+    },
+    "stop_reason": "end_turn",
+    "model": "claude-opus-5-5",
+    "request_id": "req_011CgrTfahepUq7vZG4RkgDq",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true
+  }
+}

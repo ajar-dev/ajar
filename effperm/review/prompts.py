@@ -9,6 +9,13 @@ from .signals import SIGNAL_TYPES
 
 PROMPT_VERSION = "conversation-v2"
 
+# FROZEN on 2026-11-08 (peca 3c), before the free Claude API credits end on 2026-11-13.
+# Both prompts below (conversation-v2 and files-v1), the schemas, the model and the call parameters are frozen.
+# Changing any of them after 2026-11-13 means running Claude again, paid from the small budget: every recording
+# and every answer in data/precomputed stops matching. tests/test_review.py (FrozenPromptTests) checks this.
+FROZEN_ON = "2026-11-08"
+FROZEN_VERSIONS = {"conversation": "conversation-v2", "files": "files-v1"}
+
 SIGNAL_GUIDE = {
     "urgency_or_deadline_pressure":
         "The writer pushes the maintainer to act now: deadlines, 'too late', complaints about slowness or "

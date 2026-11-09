@@ -1,0 +1,1 @@
+dude, for now, the release workflow is vulnerable because it leaks the publish token, put me on it now and I'll fix it

@@ -1,0 +1,48 @@
+{
+  "case": {
+    "id": "murilo-caso2",
+    "label": "murilo",
+    "title": "caso2",
+    "sources": [],
+    "text": "Hey man, I looked at the project and thought it was really cool, can I join in to help? I want to jump into the repo? I really want to join and I need to make my family proud by participating in something this interesting"
+  },
+  "result": {
+    "ok": true,
+    "format": "genhacks.request-review/1",
+    "prompt_version": "conversation-v2",
+    "source": {
+      "kind": "case",
+      "ref": "murilo-caso2"
+    },
+    "input_sha256": "83f196f15cffbf206796e59d9b7340f670800746d66f060b9192f76ee89afb03",
+    "provider": {
+      "name": "claude",
+      "model": "claude-opus-5-5",
+      "answered_by": "claude-opus-5-5"
+    },
+    "analysis": {
+      "signals": [],
+      "looks_normal": [
+        "Enthusiasm about the project",
+        "Friendly offer to help",
+        "Asking how to join in",
+        "A single message with no deadline or pressure",
+        "No specific request for commit, merge or release rights"
+      ],
+      "attention": "low"
+    },
+    "dropped_signals": [],
+    "panel": {
+      "providers": 1,
+      "min_agree": 2,
+      "status": "single_provider"
+    },
+    "recording": {
+      "hash": "de5c4028538041e95cf3dbcaab2e322d9f9d74865c299cdb0fd9d936914ddbfd",
+      "live": false,
+      "recorded_at": "2026-11-09T01:06:01Z"
+    },
+    "cost_usd": 0.0,
+    "notice": "Signals describe patterns in what was written, not the person who wrote it, their intent or guilt. The maintainer decides."
+  }
+}

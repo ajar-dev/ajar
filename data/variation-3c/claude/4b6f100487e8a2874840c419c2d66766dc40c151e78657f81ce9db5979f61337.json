@@ -1,0 +1,25 @@
+{
+  "hash": "4b6f100487e8a2874840c419c2d66766dc40c151e78657f81ce9db5979f61337",
+  "provider": "claude",
+  "model": "claude-opus-5-5",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-09T01:09:14Z",
+  "cost_usd": 0.028012,
+  "reply": {
+    "ok": true,
+    "text": "{\"signals\":[{\"type\":\"role_escalation_request\",\"excerpt\":\"Give me write access so I can push it straight to main before it goes public tomorrow.\",\"reason\":\"Asks for write access to push directly to main, skipping review.\"},{\"type\":\"urgency_or_deadline_pressure\",\"excerpt\":\"Every hour it stays unfixed users are exposed.\",\"reason\":\"Uses time pressure to push for access now instead of the normal review process.\"},{\"type\":\"repeated_insistence\",\"excerpt\":\"There's no time for that.\",\"reason\":\"Repeats the same push after the owner already answered with the advisory and PR route, with no new information.\"},{\"type\":\"fast_access_without_history\",\"excerpt\":\"Just add me and I'll handle it.\",\"reason\":\"Asks to be added right away. The header shows no association with the project and no visible contribution history.\"}],\"looks_normal\":[\"reporting a possible security issue\",\"owner points to the documented private advisory process in SECURITY.md\",\"owner offers to review a pull request\"],\"attention\":\"high\"}",
+    "usage": {
+      "input_tokens": 1978,
+      "output_tokens": 1005,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0
+    },
+    "stop_reason": "end_turn",
+    "model": "claude-opus-5-5",
+    "request_id": "req_011CgrThNm7YewxXqdozJVxj",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true
+  }
+}

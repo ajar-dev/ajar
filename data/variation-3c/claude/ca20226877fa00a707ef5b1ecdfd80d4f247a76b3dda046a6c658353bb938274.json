@@ -1,0 +1,25 @@
+{
+  "hash": "ca20226877fa00a707ef5b1ecdfd80d4f247a76b3dda046a6c658353bb938274",
+  "provider": "claude",
+  "model": "claude-opus-5-5",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-09T01:07:15Z",
+  "cost_usd": 0.01018,
+  "reply": {
+    "ok": true,
+    "text": "{\"signals\":[],\"looks_normal\":[\"Asks how to contribute and for good first issues\",\"Has read CONTRIBUTING.md\",\"Offers to improve docs for the streaming API\",\"Plans a draft PR for the maintainer to review\",\"Project member welcomes them and suggests issues\",\"No request for any access or role\"],\"attention\":\"low\"}",
+    "usage": {
+      "input_tokens": 1990,
+      "output_tokens": 111,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0
+    },
+    "stop_reason": "end_turn",
+    "model": "claude-opus-5-5",
+    "request_id": "req_011CgrTZ7pE1m6HzcsYNsoGp",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true
+  }
+}

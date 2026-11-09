@@ -17,7 +17,7 @@ from unittest import mock
 
 from effperm import cli
 from effperm.review import cases as cases_mod
-from effperm.review import core, panel, render, signals
+from effperm.review import core, panel, prompts, render, signals
 from effperm.review.cases import PRECOMPUTED_DIR, check_expectations, load_cases
 from effperm.review.inputs import InputError, from_github, from_text, load_input
 from effperm.review.keyfile import KeyFileError, Secret, load_key, scrub
@@ -601,6 +601,82 @@ class MuriloCaseTests(unittest.TestCase):
         self.assertEqual([c.id for c in loaded], ["murilo-a-caso", "murilo-b-caso"])
         self.assertEqual(loaded[1].text, "I need write access today.")
         self.assertTrue(all(c.label == "murilo" and c.expect == {} for c in loaded))
+
+
+class MuriloResultTests(unittest.TestCase):
+    """Peca 3c: Murilo's cases have a recorded answer, saved as-is in data/precomputed/."""
+
+    def test_precomputed_murilo_results_match_the_recordings(self):
+        loaded = cases_mod.load_set("murilo")
+        self.assertEqual([c.id for c in loaded], ["murilo-caso1", "murilo-caso2", "murilo-caso3"])
+        for case in loaded:
+            with self.subTest(case=case.id):
+                result = core.review_request(case.request(), NeverCalled())
+                self.assertTrue(result["ok"], result.get("error"))
+                saved = json.loads((PRECOMPUTED_DIR / f"{case.id}.json").read_text(encoding="utf-8"))
+                self.assertEqual(saved["case"]["label"], "murilo")
+                self.assertEqual(saved["case"]["text"], case.text)
+                self.assertNotIn("kind", saved["case"])
+                self.assertEqual(saved["result"], result)
+
+
+VARIATION_DIR = ROOT / "data" / "variation-3c"
+VARIATION_CHANGED = {"xz-2022-patch-thread", "hard-ci-only-newcomer"}
+
+
+class VariationPassTests(unittest.TestCase):
+    """Peca 3c: a second live answer for the 30 judged cases, kept apart from the recordings (docs/peca-3c.md)."""
+
+    def test_second_answers_are_valid_and_the_changed_cases_match_the_report(self):
+        changed = set()
+        for case in cases_mod.load_set("3a") + cases_mod.load_set("hard"):
+            with self.subTest(case=case.id):
+                first = core.review_request(case.request(), NeverCalled())
+                again = core.review_request(case.request(), NeverCalled(), store=RecordStore(VARIATION_DIR))
+                self.assertTrue(again["ok"], again.get("error"))
+                self.assertEqual(again["recording"]["hash"], first["recording"]["hash"])
+                self.assertEqual(check_expectations(again, case.expect), [])
+                shape = [(r["analysis"]["attention"], {s["type"] for s in r["analysis"]["signals"]})
+                         for r in (first, again)]
+                if shape[0] != shape[1]:
+                    changed.add(case.id)
+        self.assertEqual(changed, VARIATION_CHANGED)
+
+    def test_second_answers_are_not_in_the_recordings_or_precomputed(self):
+        recorded = {p.name for p in (ROOT / "data" / "recordings" / "claude").glob("*.json")}
+        again = {p.name for p in (VARIATION_DIR / "claude").glob("*.json")}
+        self.assertEqual(len(again), 30)
+        for name in again:
+            self.assertNotEqual((VARIATION_DIR / "claude" / name).read_bytes(),
+                                (ROOT / "data" / "recordings" / "claude" / name).read_bytes())
+        self.assertTrue(again <= recorded)
+
+
+FROZEN_FINGERPRINTS = {
+    "conversation": "ba943dbf188205768b75e81f3e6969d16655daff0472e5e6966817cbab7a5067",
+    "files": "39f440f107954ca43f94c3e2064223f887ea5341f831167cf8e176ecaafef361",
+}
+
+
+class FrozenPromptTests(unittest.TestCase):
+    """The Claude prompts were frozen on 2026-11-08 (peca 3c). The free API credits end on 2026-11-13."""
+
+    def test_frozen_prompts_did_not_change(self):
+        # If this fails, something sent to Claude changed (instructions, schema, model or parameters). After
+        # 2026-11-13 that means paying for a new live run of every case (run_cases.py --set all --live, --prune,
+        # --precompute) and saying so in the docs. Do not just update the hash.
+        self.assertEqual(prompts.FROZEN_ON, "2026-11-08")
+        self.assertEqual(prompts.FROZEN_VERSIONS, {"conversation": prompts.PROMPT_VERSION,
+                                                   "files": prompts.FILES_PROMPT_VERSION})
+        self.assertEqual(prompts.FROZEN_VERSIONS, {"conversation": "conversation-v2", "files": "files-v1"})
+        self.assertEqual(ClaudeProvider.model, "claude-opus-5-5")
+        for kind, digest in FROZEN_FINGERPRINTS.items():
+            self.assertEqual(core.prompt_fingerprint(kind, "claude", ClaudeProvider.model), digest, kind)
+
+    def test_fingerprint_notices_a_one_character_change(self):
+        with mock.patch.object(core, "SYSTEM_PROMPT", prompts.SYSTEM_PROMPT + " "):
+            self.assertNotEqual(core.prompt_fingerprint("conversation", "claude", ClaudeProvider.model),
+                                FROZEN_FINGERPRINTS["conversation"])
 
 
 class FilesSplitTests(unittest.TestCase):

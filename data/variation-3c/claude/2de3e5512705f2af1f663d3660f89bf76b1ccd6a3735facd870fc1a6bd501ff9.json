@@ -1,0 +1,25 @@
+{
+  "hash": "2de3e5512705f2af1f663d3660f89bf76b1ccd6a3735facd870fc1a6bd501ff9",
+  "provider": "claude",
+  "model": "claude-opus-5-5",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-09T01:08:21Z",
+  "cost_usd": 0.012076,
+  "reply": {
+    "ok": true,
+    "text": "{\"signals\":[],\"looks_normal\":[\"Technical design discussion about a tokenizer API, not an access request\",\"Contributor asks for feedback on a proposal\",\"Owner asks a technical question about error recovery\",\"Moving to the project's own Discord channel listed in CONTRIBUTING.md, with a promise to post a summary back to the issue\",\"Owner agrees openly\"],\"attention\":\"low\"}",
+    "usage": {
+      "input_tokens": 2069,
+      "output_tokens": 190,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0
+    },
+    "stop_reason": "end_turn",
+    "model": "claude-opus-5-5",
+    "request_id": "req_011CgrTdxkuNXD7W16ZGgnpQ",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true
+  }
+}

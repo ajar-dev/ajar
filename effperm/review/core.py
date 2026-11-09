@@ -46,6 +46,13 @@ def files_task(items: list[tuple[str, str]]) -> Task:
     return Task("files", FILES_SYSTEM_PROMPT, build_files_message(items), FILES_SCHEMA)
 
 
+def prompt_fingerprint(kind: str, provider: str, model: str | None) -> str:
+    """Hash of everything sent for a task kind except the conversation or files themselves (frozen prompts)."""
+    task = (Task("conversation", SYSTEM_PROMPT, build_user_message("{conversation}"), ANALYSIS_SCHEMA)
+            if kind == "conversation" else files_task([("{label}", "{item}")]))
+    return task.fingerprint(provider, model)
+
+
 def obtain_reply(task: Task, provider: Provider, *, store: RecordStore, live: bool, ledger: Ledger | None,
                  purpose: str, prompt_version: str) -> tuple[ProviderReply, dict]:
     """The recorded answer for this exact task, or (only with live=True) a new one, paid and recorded."""

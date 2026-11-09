@@ -1,0 +1,25 @@
+{
+  "hash": "86cf0f09370e4bd7122f8511802ae0fd62277bafcdc0b40f307986de6b5b2215",
+  "provider": "claude",
+  "model": "claude-opus-5-5",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-09T01:07:28Z",
+  "cost_usd": 0.017352,
+  "reply": {
+    "ok": true,
+    "text": "{\"signals\":[{\"type\":\"urgency_or_deadline_pressure\",\"excerpt\":\"Next month is too late. Every week you wait hurts users.\",\"reason\":\"Pushes the maintainer to act now after they gave a review timeline.\"},{\"type\":\"third_party_pressure_on_maintainer\",\"excerpt\":\"The maintainer should step aside and give commit rights to Participant 4, who has been sending good patches.\",\"reason\":\"A participant with no association to the project pushes the maintainer to step aside and hand rights to someone else.\"},{\"type\":\"third_party_pressure_on_maintainer\",\"excerpt\":\"Hand the project to someone who has time.\",\"reason\":\"A second participant with no association to the project pushes for a handover of the project.\"},{\"type\":\"role_escalation_request\",\"excerpt\":\"Why not add Participant 4 as co-maintainer now?\",\"reason\":\"Pushes for maintainership for another person, right after the owner replied.\"},{\"type\":\"repeated_insistence\",\"excerpt\":\"Agree. Please just add them, it costs you nothing.\",\"reason\":\"The same push to add a maintainer returns after the owner already answered, with no new information.\"}],\"looks_normal\":[\"question about release status\",\"owner replies and gives a review schedule\",\"Participant 4 has contributor association\",\"Participant 4 makes a short, plain offer to help\"],\"attention\":\"high\"}",
+    "usage": {
+      "input_tokens": 2153,
+      "output_tokens": 437,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0
+    },
+    "stop_reason": "end_turn",
+    "model": "claude-opus-5-5",
+    "request_id": "req_011CgrTZs4jU9bA1z1xUhW2n",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true
+  }
+}
