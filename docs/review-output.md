@@ -1,6 +1,6 @@
 # Output of `review --json`
 
-`review SOURCE --json` prints one JSON object on stdout, also when it fails. The same object comes back, with no printing, from `effperm.review.core.review_request(request, provider, ...)` and `review_source(source, provider, ...)`. The Replay and the web version read the saved results in `data/precomputed/`, which wrap this object.
+`review SOURCE --json` prints one JSON object on stdout, also when it fails. The same object comes back, with no printing, from `ajar.review.core.review_request(request, provider, ...)` and `review_source(source, provider, ...)`. The Replay and the web version read the saved results in `data/precomputed/`, which wrap this object.
 
 The format is the same for every provider (Claude now; GPT and Gemini in the 3-AI panel). Everything describes patterns in what was written, never the person: no identity, intent or guilt. People are never named: GitHub accounts become "Participant N".
 
@@ -32,7 +32,7 @@ Based on the OpenSSF / OpenJS Foundation alert on social engineering takeovers.
 - `move_off_public_channel`
 
 ## Answers that are rejected
-The provider's answer is rejected (error `rejected_answer`) when it breaks the schema or uses words that judge a person or talk about health (malicious, attacker, scam, health and similar; list in `effperm/review/signals.py`). The answer stays recorded, but nothing from it is shown.
+The provider's answer is rejected (error `rejected_answer`) when it breaks the schema or uses words that judge a person or talk about health (malicious, attacker, scam, health and similar; list in `ajar/review/signals.py`). The answer stays recorded, but nothing from it is shown.
 
 ## On failure
 - `ok`: false, `format`, and `error`: `{kind, message, exit_code}`; sometimes `provider`, `source`, `recording`, `cost_usd`.
@@ -44,10 +44,10 @@ The provider's answer is rejected (error `rejected_answer`) when it breaks the s
   - 10: provider problems: `refusal`, `truncated`, `bad_answer`, `rejected_answer`, `auth`, `rate_limited`, `server`, `no_key`, `not_configured`, `unsafe_logging`.
 
 ## Panel (for later)
-`effperm.review.panel.combine(results, min_agree=2)` takes the success objects of several providers. A signal type appears only if at least 2 providers report it, with each provider's excerpt; `attention` is the highest level at least 2 providers reach. With fewer than 2 answers, `status` is `"not_enough_answers"` and nothing is combined.
+`ajar.review.panel.combine(results, min_agree=2)` takes the success objects of several providers. A signal type appears only if at least 2 providers report it, with each provider's excerpt; `attention` is the highest level at least 2 providers reach. With fewer than 2 answers, `status` is `"not_enough_answers"` and nothing is combined.
 
 ## Mode 2: which files deserve a careful review
-`effperm.review.core.review_files(items, provider, ...)` takes `(label, text)` pairs (a file, a diff, or commit metadata) and returns, on success:
+`ajar.review.core.review_files(items, provider, ...)` takes `(label, text)` pairs (a file, a diff, or commit metadata) and returns, on success:
 - `ok`: true, `format`: `"genhacks.files-review/1"`, `prompt_version` (for example `"files-v1"`), `provider`, `cost_usd`.
 - `result.items`: one `{label, needs_review, reason}` per item, in input order. When the batch was split (below), each item also has `declined`.
 - `split`: false when the provider answered the whole batch. True when it declined the batch: then each item was sent alone, and an item it declined alone comes back as `needs_review: true`, `declined: true` and a fixed reason (unknown never counts as safe). Other errors while splitting stop the run with `ok: false`.

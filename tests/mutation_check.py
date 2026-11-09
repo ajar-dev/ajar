@@ -10,9 +10,9 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-CAP, REC, READ, PARSE, API, CLI, REPORT, CORE = (f"effperm/{n}.py" for n in ("capabilities", "recommend", "reader",
+CAP, REC, READ, PARSE, API, CLI, REPORT, CORE = (f"ajar/{n}.py" for n in ("capabilities", "recommend", "reader",
                                                                               "workflow_parser", "api", "cli", "report", "core"))
-SIG, PROV, KEYF, SPEND, RCORE, PANEL, INP, CASES, RENDER = (f"effperm/review/{n}.py" for n in (
+SIG, PROV, KEYF, SPEND, RCORE, PANEL, INP, CASES, RENDER = (f"ajar/review/{n}.py" for n in (
     "signals", "providers", "keyfile", "spend", "core", "panel", "inputs", "cases", "render"))
 HARD = "data/cases-hard/cases.json"
 
@@ -109,7 +109,7 @@ def main() -> int:
         for index, (label, relative, old, new) in enumerate(MUTATIONS, start=1):
             work = Path(tmp) / str(index)
             work.mkdir()
-            for name in ("effperm", "tests", "results", "docs", "data"):
+            for name in ("ajar", "tests", "results", "docs", "data"):
                 shutil.copytree(ROOT / name, work / name, ignore=shutil.ignore_patterns("__pycache__"))
             shutil.copy(ROOT / "pyproject.toml", work / "pyproject.toml")
             target = work / relative

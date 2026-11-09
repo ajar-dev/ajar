@@ -20,10 +20,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from effperm.review.core import review_files  # noqa: E402
-from effperm.review.providers import ClaudeProvider  # noqa: E402
-from effperm.review.recordings import RecordStore  # noqa: E402
-from effperm.review.spend import Ledger, SpendError  # noqa: E402
+from ajar.review.core import review_files  # noqa: E402
+from ajar.review.providers import ClaudeProvider  # noqa: E402
+from ajar.review.recordings import RecordStore  # noqa: E402
+from ajar.review.spend import Ledger, SpendError  # noqa: E402
 
 SAMPLES = Path.home() / "xz-amostras"
 SEED = 20240329

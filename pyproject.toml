@@ -3,7 +3,7 @@ requires = ["setuptools>=64"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "effperm"
+name = "ajar-cli"
 description = "What each GitHub role can effectively do in a repository, and the smallest role for a task. Read-only."
 requires-python = ">=3.10"
 dependencies = ["PyYAML>=6"]
@@ -15,10 +15,10 @@ ai = ["anthropic>=2.6"]
 
 # The name of the command lives only here. To rename it, change the key below.
 [project.scripts]
-effperm = "effperm.cli:main"
+ajar = "ajar.cli:main"
 
 [tool.setuptools]
-packages = ["effperm", "effperm.review"]
+packages = ["ajar", "ajar.review"]
 
 [tool.setuptools.dynamic]
-version = { attr = "effperm.__version__" }
+version = { attr = "ajar.__version__" }

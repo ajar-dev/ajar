@@ -37,7 +37,7 @@ Nenhum erro grave: nenhuma palavra que acuse a pessoa, nenhum trecho inventado (
 
 ## Prompt congelado
 - Congelados em 08/11/2026: `conversation-v2` (análise da conversa) e `files-v1` (modo 2), com os schemas, o modelo `claude-opus-5-5` e os parâmetros (`max_tokens`, esforço).
-- No código: `FROZEN_ON` e `FROZEN_VERSIONS` em `effperm/review/prompts.py`, com a nota; `core.prompt_fingerprint` calcula a hash de tudo o que vai ao Claude menos a conversa; `FrozenPromptTests` compara com a hash gravada e falha com uma mudança de um caractere.
+- No código: `FROZEN_ON` e `FROZEN_VERSIONS` em `ajar/review/prompts.py`, com a nota; `core.prompt_fingerprint` calcula a hash de tudo o que vai ao Claude menos a conversa; `FrozenPromptTests` compara com a hash gravada e falha com uma mudança de um caractere.
 - No CLAUDE.md: a mesma nota, na seção da chave e do gasto.
 - Mudar o prompt depois de 13/11/2026 exige rodar o Claude de novo em todos os casos, pago do orçamento pequeno, e todas as gravações e respostas pré-calculadas deixam de valer.
 

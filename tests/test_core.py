@@ -1,6 +1,6 @@
 """The core as a library: called directly, with no command line in between.
 
-A web version will call `effperm.core` the same way, with its own `get` for the API.
+A web version will call `ajar.core` the same way, with its own `get` for the API.
 """
 import ast
 import contextlib
@@ -10,15 +10,15 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from effperm import core
-from effperm.api import KIND_RATE, ApiResult, classify_failure
+from ajar import core
+from ajar.api import KIND_RATE, ApiResult, classify_failure
 from tests.test_cli import AUTO, GOOD_LIMIT, MANUAL, ORG, RATE_LIMITED, ReplayGh, check_json, load
-from tests.test_effperm import FakeApi
+from tests.test_ajar import FakeApi
 
 ROOT = Path(__file__).resolve().parent.parent
 CORE_MODULES = ("api", "workflow_parser", "reader", "capabilities", "recommend", "output", "core")
 TERMINAL_CALLS = {"print", "input", "exit", "quit", "breakpoint"}
-TERMINAL_MODULES = {"argparse", "effperm.cli", "effperm.report", ".cli", ".report", "cli", "report"}
+TERMINAL_MODULES = {"argparse", "ajar.cli", "ajar.report", ".cli", ".report", "cli", "report"}
 
 
 def fixture_get(repo):
@@ -62,7 +62,7 @@ class CoreLibraryTests(unittest.TestCase):
                 self.assertEqual(without_time(direct), without_time(check_json(repo, "--intent", intent)), repo)
 
     def test_core_runs_with_no_gh_process(self):
-        with mock.patch("effperm.api.subprocess.run", side_effect=AssertionError("gh was called")):
+        with mock.patch("ajar.api.subprocess.run", side_effect=AssertionError("gh was called")):
             result = quietly(core.check_repository, AUTO, get=fixture_get(AUTO))
         self.assertEqual(result["recommendation"]["decision"], "harden_first")
 
@@ -83,7 +83,7 @@ class CoreLibraryTests(unittest.TestCase):
         self.assertEqual((stopped["error"]["kind"], stopped["error"]["exit_code"]), (KIND_RATE, core.EXIT_RATE))
 
     def test_read_stopped_midway_is_data_too(self):
-        with mock.patch("effperm.api.subprocess.run", ReplayGh(load(ORG), {f"repos/{ORG}/releases?per_page=100": RATE_LIMITED})):
+        with mock.patch("ajar.api.subprocess.run", ReplayGh(load(ORG), {f"repos/{ORG}/releases?per_page=100": RATE_LIMITED})):
             result = quietly(core.check_repository, ORG)
         self.assertEqual(result["error"]["kind"], KIND_RATE)
         self.assertNotIn("recommendation", result)
@@ -97,7 +97,7 @@ class CoreLibraryTests(unittest.TestCase):
 
     def test_core_modules_have_no_terminal_code(self):
         for name in CORE_MODULES:
-            tree = ast.parse((ROOT / "effperm" / f"{name}.py").read_text(encoding="utf-8"))
+            tree = ast.parse((ROOT / "ajar" / f"{name}.py").read_text(encoding="utf-8"))
             for node in ast.walk(tree):
                 if isinstance(node, ast.Call):
                     func = node.func

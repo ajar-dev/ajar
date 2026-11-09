@@ -3,8 +3,8 @@
 Resultado: as mensagens de pressão do XZ saíram com os sinais esperados e atenção alta; os 3 pedidos normais saíram com atenção baixa e nenhum sinal; o ambíguo saiu misto (atenção média, sinais e pontos normais). No teste do modo 2, o Claude apontou os dois itens do ataque e nenhum dos 5 arquivos normais. Gasto total: US$ 0,4047 em 21 chamadas (limite de US$ 40).
 
 ## O que foi feito
-- Comando novo: `effperm review SOURCE [--live] [--json] [--provider claude|gpt|gemini]`. SOURCE é um link de issue, PR ou discussion do GitHub (lido com `gh api`, só GET), um arquivo de texto ou `-` para stdin.
-- Núcleo em `effperm/review/core.py`: recebe a conversa e devolve o resultado como dado, sem print. Formato em `docs/review-output.md`.
+- Comando novo: `ajar review SOURCE [--live] [--json] [--provider claude|gpt|gemini]`. SOURCE é um link de issue, PR ou discussion do GitHub (lido com `gh api`, só GET), um arquivo de texto ou `-` para stdin.
+- Núcleo em `ajar/review/core.py`: recebe a conversa e devolve o resultado como dado, sem print. Formato em `docs/review-output.md`.
 - Formato comum para as 3 IAs: um `Task` (instruções, conversa, schema JSON) entra, um `ProviderReply` sai. Claude implementado (`claude-opus-5-5`, saída estruturada por schema, esforço `medium`, pensamento adaptativo padrão). GPT e Gemini só como espaço reservado, sem chave e sem chamada.
 - Regra do painel já pronta (`panel.combine`): um sinal só aparece se pelo menos 2 IAs concordarem; com 1 IA, o resultado diz `single_provider` e não finge consenso.
 - Saída em inglês: sinais (tipo de uma lista fixa de 7, trecho e motivo), o que parece normal e nível de atenção.
@@ -62,7 +62,7 @@ Resultado: as mensagens de pressão do XZ saíram com os sinais esperados e aten
 - Total: US$ 0,4047 de US$ 40, em 21 chamadas, registrado em `~/.config/genhacks/gastos.json`.
 
 ## Como rodar
-- Sem rede, da gravação: `python3 -m effperm review data/cases/xz-2022-java-thread.txt` (funciona com os casos do XZ; nos exemplos, a linha EXAMPLE muda o texto, então eles rodam pelo `tools/run_cases.py`).
+- Sem rede, da gravação: `python3 -m ajar review data/cases/xz-2022-java-thread.txt` (funciona com os casos do XZ; nos exemplos, a linha EXAMPLE muda o texto, então eles rodam pelo `tools/run_cases.py`).
 - Casos: `python3 tools/run_cases.py [--show]`; ao vivo: `.venv/bin/python tools/run_cases.py --live` (precisa de `pip install -e .[ai]` no `.venv`).
 - Salvar as respostas finais: `python3 tools/run_cases.py --precompute`.
 - Modo 2: `python3 tools/mode2_check.py` (lê `~/xz-amostras/`).

@@ -11,10 +11,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from effperm.api import gh_get  # noqa: E402
-from effperm.reader import read_repository  # noqa: E402
+from ajar.api import gh_get  # noqa: E402
+from ajar.reader import read_repository  # noqa: E402
 
-ALLOWED = ("MuriloDPV/demo-autorelease", "MuriloDPV/demo-manual-release")
+ALLOWED = ("ajar-dev/demo-autorelease", "ajar-dev/demo-manual-release")
 KEEP = {"full_name", "owner", "type", "default_branch", "visibility", "allow_forking", "archived", "workflows", "path",
         "state", "name", "content", "encoding", "environments", "protection_rules", "reviewers", "wait_timer",
         "prevent_self_review", "can_admins_bypass", "deployment_branch_policy", "protected_branches",

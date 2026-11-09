@@ -2,7 +2,7 @@
 
 `check OWNER/REPO --json` prints one JSON object on stdout, also when it fails. It is the input for later steps, so the format is a contract.
 
-The same object comes back, with no printing, from `effperm.core.check_repository(repo, intent, get=...)` and `effperm.core.check_snapshot(snapshot, intent)`, for code that uses the tool as a library.
+The same object comes back, with no printing, from `ajar.core.check_repository(repo, intent, get=...)` and `ajar.core.check_snapshot(snapshot, intent)`, for code that uses the tool as a library.
 
 - `schema_version` changes on any incompatible change: a key removed or renamed, or the meaning of a value changed. New keys can appear without a bump.
 - Ids (capabilities, decisions, statuses, change ids, intents) are stable and meant for code.
@@ -24,7 +24,7 @@ The same object comes back, with no printing, from `effperm.core.check_repositor
 - `residual_risk`: `{role, text}`. `role` is the role it applies to, or null when no role is recommended.
 - `unread`: `[{what, endpoint, status, reason}]`, every read that failed. `status` is the HTTP status, or null.
 - `not_visible`: list of things this kind of read cannot see.
-- `snapshot`: the raw configuration read. Pass it back with `check --snapshot FILE` to repeat the analysis with no network. Same fields as `effperm/reader.py` builds.
+- `snapshot`: the raw configuration read. Pass it back with `check --snapshot FILE` to repeat the analysis with no network. Same fields as `ajar/reader.py` builds.
 
 ## `roles.<role>`
 - `available`: true, false, or `"unknown"`. False means the role does not exist on this repository (personal account).

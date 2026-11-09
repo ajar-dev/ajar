@@ -1,27 +1,33 @@
 {
- "repo": "MuriloDPV/demo-autorelease",
+ "repo": "ajar-dev/demo-autorelease",
  "responses": {
-  "repos/MuriloDPV/demo-autorelease": {
+  "repos/ajar-dev/demo-autorelease": {
    "body": {
     "allow_forking": true,
     "archived": false,
     "default_branch": "main",
-    "full_name": "MuriloDPV/demo-autorelease",
+    "full_name": "ajar-dev/demo-autorelease",
     "id": 1448934526,
     "name": "demo-autorelease",
     "owner": {
-     "id": 189805697,
-     "type": "User"
+     "id": 354267990,
+     "type": "Organization"
     },
     "visibility": "public"
    }
   },
-  "repos/MuriloDPV/demo-autorelease/actions/permissions": {
+  "repos/ajar-dev/demo-autorelease/actions/organization-secrets?per_page=100": {
+   "body": {
+    "secrets": [],
+    "total_count": 0
+   }
+  },
+  "repos/ajar-dev/demo-autorelease/actions/permissions": {
    "body": {
     "enabled": true
    }
   },
-  "repos/MuriloDPV/demo-autorelease/actions/secrets?per_page=100": {
+  "repos/ajar-dev/demo-autorelease/actions/secrets?per_page=100": {
    "body": {
     "secrets": [
      {
@@ -31,7 +37,7 @@
     "total_count": 1
    }
   },
-  "repos/MuriloDPV/demo-autorelease/actions/workflows?per_page=100": {
+  "repos/ajar-dev/demo-autorelease/actions/workflows?per_page=100": {
    "body": {
     "total_count": 2,
     "workflows": [
@@ -50,13 +56,13 @@
     ]
    }
   },
-  "repos/MuriloDPV/demo-autorelease/branches/main": {
+  "repos/ajar-dev/demo-autorelease/branches/main": {
    "body": {
     "name": "main",
     "protected": false
    }
   },
-  "repos/MuriloDPV/demo-autorelease/contents/.github/workflows/ci.yml?ref=main": {
+  "repos/ajar-dev/demo-autorelease/contents/.github/workflows/ci.yml?ref=main": {
    "body": {
     "content": "bmFtZTogQ0kKCm9uOgogIHB1c2g6CiAgcHVsbF9yZXF1ZXN0OgoKcGVybWlz\nc2lvbnM6CiAgY29udGVudHM6IHJlYWQKCmpvYnM6CiAgY2hlY2s6CiAgICBy\ndW5zLW9uOiB1YnVudHUtbGF0ZXN0CiAgICBzdGVwczoKICAgICAgLSB1c2Vz\nOiBhY3Rpb25zL2NoZWNrb3V0QHY0CiAgICAgIC0gbmFtZTogUnVuIHRoZSBz\nY3JpcHQKICAgICAgICBydW46IHB5dGhvbjMgZ3JlZXQucHkgQ0kK\n",
     "encoding": "base64",
@@ -65,7 +71,7 @@
     "type": "file"
    }
   },
-  "repos/MuriloDPV/demo-autorelease/contents/.github/workflows/release.yml?ref=main": {
+  "repos/ajar-dev/demo-autorelease/contents/.github/workflows/release.yml?ref=main": {
    "body": {
     "content": "bmFtZTogUmVsZWFzZQoKb246CiAgcHVzaDoKICAgIHRhZ3M6CiAgICAgIC0g\nInYqIgoKcGVybWlzc2lvbnM6CiAgY29udGVudHM6IHJlYWQKCmpvYnM6CiAg\ncHVibGlzaDoKICAgIHJ1bnMtb246IHVidW50dS1sYXRlc3QKICAgIGVudjoK\nICAgICAgREVNT19QVUJMSVNIX1RPS0VOOiAke3sgc2VjcmV0cy5ERU1PX1BV\nQkxJU0hfVE9LRU4gfX0KICAgIHN0ZXBzOgogICAgICAtIG5hbWU6IFB1Ymxp\nc2ggKGRlbW8gb25seSkKICAgICAgICBydW46IGVjaG8gIndvdWxkIHB1Ymxp\nc2ggaGVyZSAoZGVtbywgbm90aGluZyBpcyBwdWJsaXNoZWQpIgo=\n",
     "encoding": "base64",
@@ -74,7 +80,7 @@
     "type": "file"
    }
   },
-  "repos/MuriloDPV/demo-autorelease/contents/.github/workflows?ref=main": {
+  "repos/ajar-dev/demo-autorelease/contents/.github/workflows?ref=main": {
    "body": [
     {
      "name": "ci.yml",
@@ -88,28 +94,28 @@
     }
    ]
   },
-  "repos/MuriloDPV/demo-autorelease/environments?per_page=100": {
+  "repos/ajar-dev/demo-autorelease/environments?per_page=100": {
    "body": {
     "environments": [],
     "total_count": 0
    }
   },
-  "repos/MuriloDPV/demo-autorelease/immutable-releases": {
+  "repos/ajar-dev/demo-autorelease/immutable-releases": {
    "body": {
     "enabled": false,
     "enforced_by_owner": false
    }
   },
-  "repos/MuriloDPV/demo-autorelease/releases?per_page=100": {
+  "repos/ajar-dev/demo-autorelease/releases?per_page=100": {
    "body": []
   },
-  "repos/MuriloDPV/demo-autorelease/rules/branches/main?per_page=100": {
+  "repos/ajar-dev/demo-autorelease/rules/branches/main?per_page=100": {
    "body": []
   },
-  "repos/MuriloDPV/demo-autorelease/rulesets?includes_parents=true&per_page=100": {
+  "repos/ajar-dev/demo-autorelease/rulesets?includes_parents=true&per_page=100": {
    "body": []
   },
-  "repos/MuriloDPV/demo-autorelease/tags?per_page=1": {
+  "repos/ajar-dev/demo-autorelease/tags?per_page=1": {
    "body": []
   }
  },

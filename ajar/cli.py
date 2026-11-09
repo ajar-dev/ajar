@@ -19,7 +19,7 @@ from .report import render_check, render_short, sanitize
 
 def _prog() -> str:
     name = Path(sys.argv[0]).name if sys.argv and sys.argv[0] else ""
-    return "python3 -m effperm" if name in ("", "__main__.py", "-c") else name
+    return "python3 -m ajar" if name in ("", "__main__.py", "-c") else name
 
 
 def _parser() -> argparse.ArgumentParser:

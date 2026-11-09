@@ -9,7 +9,7 @@ from .capabilities import ROLES, analyze
 from .recommend import INTENTS, recommend
 
 SCHEMA_VERSION = 1
-TOOL = {"package": "effperm", "version": __version__}
+TOOL = {"package": "ajar-cli", "version": __version__}
 
 
 def _capability(cap: dict) -> dict:

@@ -13,19 +13,19 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from effperm import cli
-from effperm.api import classify_failure
-from effperm.capabilities import analyze, ruleset_patterns
-from effperm.output import build_result
-from effperm.reader import read_repository
-from effperm.recommend import apply_hardening, recommend
-from effperm.report import render_check, render_short
-from effperm.workflow_parser import parse_workflow
-from tests.test_effperm import CI, GATED_TAG, TAG_RELEASE, FakeApi, env, snap, status
+from ajar import cli
+from ajar.api import classify_failure
+from ajar.capabilities import analyze, ruleset_patterns
+from ajar.output import build_result
+from ajar.reader import read_repository
+from ajar.recommend import apply_hardening, recommend
+from ajar.report import render_check, render_short
+from ajar.workflow_parser import parse_workflow
+from tests.test_ajar import CI, GATED_TAG, TAG_RELEASE, FakeApi, env, snap, status
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = ROOT / "tests" / "fixtures"
-AUTO, MANUAL, ORG = "MuriloDPV/demo-autorelease", "MuriloDPV/demo-manual-release", "acme-demo/widget"
+AUTO, MANUAL, ORG = "ajar-dev/demo-autorelease", "ajar-dev/demo-manual-release", "acme-demo/widget"
 FIXTURE_OF = {AUTO: "demo-autorelease", MANUAL: "demo-manual-release", ORG: "synthetic-org"}
 NOT_FOUND = "gh: Not Found (HTTP 404)"
 RATE_LIMITED = "gh: API rate limit exceeded for user ID 1. (HTTP 403)"
@@ -35,8 +35,13 @@ NO_NETWORK = 'Get "https://api.github.com/rate_limit": dial tcp: lookup api.gith
 GOOD_LIMIT = {"resources": {"core": {"remaining": 4000, "reset": 1800000000}}}
 
 
-def load(repo):
-    return json.loads((FIXTURES / f"{FIXTURE_OF[repo]}.json").read_text(encoding="utf-8"))["responses"]
+def load(repo, personal=False):
+    """Recorded responses; personal=True turns the owner into a personal account (where only write exists)."""
+    responses = json.loads((FIXTURES / f"{FIXTURE_OF[repo]}.json").read_text(encoding="utf-8"))["responses"]
+    if personal:
+        meta = responses[f"repos/{repo}"]["body"]
+        responses[f"repos/{repo}"] = {"body": {**meta, "owner": {**meta["owner"], "type": "User"}}}
+    return responses
 
 
 class ReplayGh:
@@ -70,7 +75,7 @@ class ReplayGh:
 def run_cli(args, gh=None):
     """(exit code, stdout, stderr) of an in-process run, replaying `gh`."""
     out, err = io.StringIO(), io.StringIO()
-    with mock.patch("effperm.api.subprocess.run", gh or ReplayGh()), \
+    with mock.patch("ajar.api.subprocess.run", gh or ReplayGh()), \
             contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
         try:
             code = cli.main(args)
@@ -79,20 +84,20 @@ def run_cli(args, gh=None):
     return code, out.getvalue(), err.getvalue()
 
 
-def check_json(repo, *extra):
-    code, out, _ = run_cli(["check", repo, "--json", *extra], ReplayGh(load(repo)))
+def check_json(repo, *extra, personal=False):
+    code, out, _ = run_cli(["check", repo, "--json", *extra], ReplayGh(load(repo, personal)))
     assert code == 0, out
     return json.loads(out)
 
 
-def check_text(repo, *extra):
-    code, out, _ = run_cli(["check", repo, *extra], ReplayGh(load(repo)))
+def check_text(repo, *extra, personal=False):
+    code, out, _ = run_cli(["check", repo, *extra], ReplayGh(load(repo, personal)))
     assert code == 0, out
     return out
 
 
-def check_details(repo, *extra):
-    return check_text(repo, "--details", *extra)
+def check_details(repo, *extra, personal=False):
+    return check_text(repo, "--details", *extra, personal=personal)
 
 
 INTENT_NAMES = ("prepare-release", "review-only")
@@ -131,10 +136,14 @@ class ShortOutputTests(unittest.TestCase):
                 self.assertEqual(starts.count(role), 1, f"{repo} {role}")
 
     def test_roles_show_what_they_reach(self):
-        text = re.sub(r"\n {4}", " ", check_text(AUTO))
-        self.assertIn("triage: does not exist on a personal account repository", text)
-        self.assertRegex(text, r"write \(what a collaborator gets\): organize issues")
-        self.assertIn("release automation with a credential", text)
+        personal = re.sub(r"\n {4}", " ", check_text(AUTO, personal=True))
+        self.assertIn("triage: does not exist on a personal account repository", personal)
+        self.assertRegex(personal, r"write \(what a collaborator gets\): organize issues")
+        self.assertIn("release automation with a credential", personal)
+        auto = re.sub(r"\n {4}", " ", check_text(AUTO))
+        self.assertIn("  triage: organize issues and pull requests\n", auto)
+        self.assertIn("release automation with a credential", auto.split("write, beyond triage")[1])
+        self.assertIn("  maintain: same as write here\n", auto)
         org = check_text(ORG)
         self.assertIn("  triage: organize issues and pull requests\n", org)
         self.assertRegex(org, r"write, beyond triage: push, merge,[^\n]*\n(    [^\n]*\n)*?    [^\n]*unknown: direct push")
@@ -148,10 +157,12 @@ class ShortOutputTests(unittest.TestCase):
         self.assertIn("after approval: release automation with a credential", render_short(result).replace("\n    ", " "))
 
     def test_recommendation_and_required_change(self):
-        text = check_text(AUTO)
-        self.assertIn("RECOMMENDED NOW: no role (pull requests from a fork only)", text)
-        self.assertIn("Smallest role that covers the request: write; move to it after applying the required changes", text)
-        self.assertIn("- required: move DEMO_PUBLISH_TOKEN to an environment", text)
+        for personal, role_now in ((True, "no role (pull requests from a fork only)"), (False, "triage")):
+            text = check_text(AUTO, personal=personal)
+            self.assertIn(f"RECOMMENDED NOW: {role_now}\n", text)
+            self.assertIn("Smallest role that covers the request: write; move to it after applying the required "
+                          "changes", text)
+            self.assertIn("- required: move DEMO_PUBLISH_TOKEN to an environment", text)
         self.assertNotIn("Smallest role", check_text(MANUAL))
 
     def test_protections_always_show(self):
@@ -223,8 +234,10 @@ class DetailsOutputTests(unittest.TestCase):
         auto, manual = check_json(AUTO), check_json(MANUAL)
         self.assertEqual(auto["recommendation"]["decision"], "harden_first")
         self.assertEqual(manual["recommendation"]["decision"], "grant_now")
-        self.assertIsNone(auto["recommendation"]["role_now"])
+        self.assertEqual(auto["recommendation"]["role_now"], "triage")
         self.assertEqual(manual["recommendation"]["role_now"], "write")
+        personal = check_json(AUTO, personal=True)["recommendation"]
+        self.assertEqual((personal["decision"], personal["role_now"]), ("harden_first", None))
 
     def test_evidence_shows_file_and_line_and_endpoint(self):
         text = check_details(AUTO)
@@ -277,7 +290,7 @@ class DetailsOutputTests(unittest.TestCase):
                     self.assertNotRegex(text, r"\b(nao|não|sim|papel|mantenedor|repositório)\b")
 
     def test_personal_repo_has_no_triage_or_maintain_section(self):
-        text = check_details(AUTO)
+        text = check_details(AUTO, personal=True)
         self.assertIn("triage: does not exist on a personal account repository", text)
         self.assertIn("maintain: does not exist on a personal account repository", text)
 
@@ -307,11 +320,13 @@ class IntentTests(unittest.TestCase):
         self.assertEqual(check_json(ORG)["intent"]["id"], "prepare-release")
 
     def test_review_only_in_organization_is_triage(self):
-        rec = check_json(ORG, "--intent", "review-only")["recommendation"]
-        self.assertEqual((rec["decision"], rec["smallest_role"], rec["role_now"]), ("grant_now", "triage", "triage"))
+        for repo in (ORG, AUTO, MANUAL):
+            rec = check_json(repo, "--intent", "review-only")["recommendation"]
+            self.assertEqual((rec["decision"], rec["smallest_role"], rec["role_now"]), ("grant_now", "triage", "triage"),
+                             repo)
 
     def test_review_only_in_personal_repo_needs_no_role(self):
-        result = check_json(AUTO, "--intent", "review-only")
+        result = check_json(AUTO, "--intent", "review-only", personal=True)
         self.assertEqual(result["recommendation"]["decision"], "no_role_needed")
         self.assertIsNone(result["recommendation"]["role_now"])
         self.assertIsNone(result["residual_risk"]["role"])
@@ -493,11 +508,11 @@ class CredentialSafetyTests(unittest.TestCase):
             self.assertEqual(command[:4], ["gh", "api", "-X", "GET"])
 
     def test_source_never_runs_a_gh_auth_command(self):
-        for path in (ROOT / "effperm").glob("*.py"):
+        for path in (ROOT / "ajar").glob("*.py"):
             self.assertNotRegex(path.read_text(encoding="utf-8"), r"""["']auth["']""", path.name)
 
     def test_source_never_reads_a_token_variable(self):
-        for path in (ROOT / "effperm").glob("*.py"):
+        for path in (ROOT / "ajar").glob("*.py"):
             self.assertNotRegex(path.read_text(encoding="utf-8"), r"environ\[|environ\.get|getenv", path.name)
 
     def test_token_like_text_in_an_error_never_reaches_the_output(self):
@@ -524,7 +539,7 @@ class CredentialSafetyTests(unittest.TestCase):
 class FixtureSafetyTests(unittest.TestCase):
     TOKEN = re.compile(r"gh[a-z]_[A-Za-z0-9]{6,}|github_pat_|authorization|bearer|x-oauth", re.I)
     EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
-    OWN = {"MuriloDPV/demo-autorelease", "MuriloDPV/demo-manual-release"}
+    OWN = {"ajar-dev/demo-autorelease", "ajar-dev/demo-manual-release"}
 
     def files(self):
         return sorted(FIXTURES.glob("*.json"))
@@ -571,7 +586,7 @@ class CommandNameTests(unittest.TestCase):
         commands = re.findall(r"^([\w-]+) = ", section, re.M)
         self.assertEqual(len(commands), 1)
         command = commands[0]
-        for path in (ROOT / "effperm").glob("*.py"):
+        for path in (ROOT / "ajar").glob("*.py"):
             self.assertNotIn(f"{command} check", path.read_text(encoding="utf-8"), path.name)
 
     def test_help_follows_how_the_command_was_invoked(self):
@@ -616,7 +631,7 @@ print(json.dumps([answer["body"]] if "--slurp" in sys.argv else answer["body"]))
                 environ["FAKE_FIXTURE"] = str(FIXTURES / f"{fixture}.json")
             if stderr_line:
                 environ["FAKE_STDERR"] = stderr_line
-            return subprocess.run([sys.executable, "-m", "effperm", *args], env=environ, cwd=tmp,
+            return subprocess.run([sys.executable, "-m", "ajar", *args], env=environ, cwd=tmp,
                                   capture_output=True, text=True, timeout=60)
 
     def test_terminal_and_json_runs(self):
@@ -637,7 +652,7 @@ print(json.dumps([answer["body"]] if "--slurp" in sys.argv else answer["body"]))
 
     def test_gh_missing_from_path(self):
         environ = {"PATH": "/nonexistent", "PYTHONPATH": str(ROOT)}
-        proc = subprocess.run([sys.executable, "-m", "effperm", "check", ORG], env=environ, capture_output=True, text=True)
+        proc = subprocess.run([sys.executable, "-m", "ajar", "check", ORG], env=environ, capture_output=True, text=True)
         self.assertEqual(proc.returncode, 3)
         self.assertIn("cli.github.com", proc.stderr)
         self.assertNotIn("Traceback", proc.stderr)

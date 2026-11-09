@@ -15,18 +15,18 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-from effperm import cli
-from effperm.review import cases as cases_mod
-from effperm.review import core, panel, prompts, render, signals
-from effperm.review.cases import PRECOMPUTED_DIR, check_expectations, load_cases
-from effperm.review.inputs import InputError, from_github, from_text, load_input
-from effperm.review.keyfile import KeyFileError, Secret, load_key, scrub
-from effperm.review.prompts import SYSTEM_PROMPT
-from effperm.review.providers import ClaudeProvider, PlaceholderProvider, ProviderReply, Task, gemini_provider, gpt_provider
-from effperm.review.recordings import RecordStore
-from effperm.review.spend import Ledger, call_cost, worst_case_cost
+from ajar import cli
+from ajar.review import cases as cases_mod
+from ajar.review import core, panel, prompts, render, signals
+from ajar.review.cases import PRECOMPUTED_DIR, check_expectations, load_cases
+from ajar.review.inputs import InputError, from_github, from_text, load_input
+from ajar.review.keyfile import KeyFileError, Secret, load_key, scrub
+from ajar.review.prompts import SYSTEM_PROMPT
+from ajar.review.providers import ClaudeProvider, PlaceholderProvider, ProviderReply, Task, gemini_provider, gpt_provider
+from ajar.review.recordings import RecordStore
+from ajar.review.spend import Ledger, call_cost, worst_case_cost
 from tests.test_core import TERMINAL_CALLS, TERMINAL_MODULES
-from tests.test_effperm import FakeApi
+from tests.test_ajar import FakeApi
 
 ROOT = Path(__file__).resolve().parent.parent
 FAKE_KEY = "sk-ant-api03-FAKEKEYfortests_0123456789abcdefABCDEF-xyz"
@@ -209,7 +209,7 @@ class KeySafetyTests(unittest.TestCase):
         self.assertNotIn(FAKE_KEY, json.dumps(dict(os.environ)))
 
     def test_source_never_reads_anthropic_api_key(self):
-        for path in (ROOT / "effperm").rglob("*.py"):
+        for path in (ROOT / "ajar").rglob("*.py"):
             for node in ast.walk(ast.parse(path.read_text())):
                 if isinstance(node, ast.Constant) and isinstance(node.value, str):
                     self.assertNotIn(node.value.strip(), {"ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"}, path)
@@ -241,9 +241,9 @@ class KeySafetyTests(unittest.TestCase):
     def test_command_line_output_and_recordings_never_show_the_key(self):
         provider, _ = self.ws.provider(fake_response({**GOOD, "looks_normal": [f"key {FAKE_KEY}"]}))
         out, err = io.StringIO(), io.StringIO()
-        with mock.patch("effperm.review.providers.PROVIDERS", {"claude": lambda: provider}), \
-                mock.patch("effperm.review.spend.DEFAULT_LEDGER", self.ws.ledger.path), \
-                mock.patch("effperm.review.recordings.DEFAULT_DIR", self.ws.store.directory), \
+        with mock.patch("ajar.review.providers.PROVIDERS", {"claude": lambda: provider}), \
+                mock.patch("ajar.review.spend.DEFAULT_LEDGER", self.ws.ledger.path), \
+                mock.patch("ajar.review.recordings.DEFAULT_DIR", self.ws.store.directory), \
                 mock.patch("sys.stdin", io.StringIO(REQUEST)), \
                 contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             code = cli.main(["review", "-", "--live", "--json"])
@@ -308,7 +308,7 @@ class LiveAndReplayTests(unittest.TestCase):
     def test_any_change_to_the_instructions_needs_a_new_recording(self):
         provider, _ = self.ws.provider(fake_response(GOOD))
         core.review_request(from_text(REQUEST), provider, store=self.ws.store, live=True, ledger=self.ws.ledger)
-        with mock.patch("effperm.review.core.SYSTEM_PROMPT", SYSTEM_PROMPT + " "):
+        with mock.patch("ajar.review.core.SYSTEM_PROMPT", SYSTEM_PROMPT + " "):
             result = core.review_request(from_text(REQUEST), NeverCalled(), store=self.ws.store, ledger=self.ws.ledger)
         self.assertEqual(result["error"]["kind"], "no_recording")
 
@@ -455,7 +455,7 @@ class PanelTests(unittest.TestCase):
 class CoreShapeTests(unittest.TestCase):
     def test_review_core_has_no_terminal_code(self):
         for name in REVIEW_CORE:
-            tree = ast.parse((ROOT / "effperm" / "review" / f"{name}.py").read_text(encoding="utf-8"))
+            tree = ast.parse((ROOT / "ajar" / "review" / f"{name}.py").read_text(encoding="utf-8"))
             for node in ast.walk(tree):
                 if isinstance(node, ast.Call):
                     func = node.func

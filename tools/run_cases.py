@@ -22,13 +22,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from effperm.review.cases import (PRECOMPUTED_DIR, check_expectations, load_set,  # noqa: E402
+from ajar.review.cases import (PRECOMPUTED_DIR, check_expectations, load_set,  # noqa: E402
                                   outcome)
-from effperm.review.core import conversation_task, review_request  # noqa: E402
-from effperm.review.providers import ClaudeProvider  # noqa: E402
-from effperm.review.recordings import RecordStore  # noqa: E402
-from effperm.review.render import render_review  # noqa: E402
-from effperm.review.spend import Ledger, SpendError  # noqa: E402
+from ajar.review.core import conversation_task, review_request  # noqa: E402
+from ajar.review.providers import ClaudeProvider  # noqa: E402
+from ajar.review.recordings import RecordStore  # noqa: E402
+from ajar.review.render import render_review  # noqa: E402
+from ajar.review.spend import Ledger, SpendError  # noqa: E402
 
 SETS = ("3a", "hard", "murilo")
 

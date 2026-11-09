@@ -5,12 +5,12 @@ import re
 import unittest
 from pathlib import Path
 
-from effperm.api import ApiResult
-from effperm.capabilities import analyze, probe_for_pattern
-from effperm.reader import InvalidRepo, read_repository
-from effperm.recommend import apply_hardening, recommend
-from effperm.report import render_analysis, render_recommendation
-from effperm.workflow_parser import parse_workflow
+from ajar.api import ApiResult
+from ajar.capabilities import analyze, probe_for_pattern
+from ajar.reader import InvalidRepo, read_repository
+from ajar.recommend import apply_hardening, recommend
+from ajar.report import render_analysis, render_recommendation
+from ajar.workflow_parser import parse_workflow
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -319,8 +319,8 @@ class RecommendationTests(unittest.TestCase):
 
 class NothingHardcodedTests(unittest.TestCase):
     def test_source_has_no_repository_specific_names(self):
-        forbidden = re.compile(r"demo-autorelease|demo-manual|tukaan[i]|DEMO_PUBLISH_TOKEN|release\.yml|MuriloDPV|COVERITY", re.I)
-        for path in (ROOT / "effperm").glob("*.py"):
+        forbidden = re.compile(r"demo-autorelease|demo-manual|tukaan[i]|DEMO_PUBLISH_TOKEN|release\.yml|MuriloDPV|ajar-dev|COVERITY", re.I)
+        for path in (ROOT / "ajar").glob("*.py"):
             self.assertIsNone(forbidden.search(path.read_text()), path.name)
 
     def test_renaming_everything_keeps_the_result(self):
@@ -619,9 +619,9 @@ class ReaderTests(unittest.TestCase):
         self.assertFalse([c for c in api.calls if "organization-secrets" in c])
 
     def test_only_get_requests_and_no_credential_commands_in_source(self):
-        api_source = (ROOT / "effperm" / "api.py").read_text()
+        api_source = (ROOT / "ajar" / "api.py").read_text()
         self.assertIn('"-X", "GET"', api_source)
-        for path in (ROOT / "effperm").glob("*.py"):
+        for path in (ROOT / "ajar").glob("*.py"):
             source = path.read_text()
             self.assertNotIn("auth token", source)
             self.assertNotIn("GH_TOKEN", source)
