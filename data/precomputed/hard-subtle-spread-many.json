@@ -1,0 +1,81 @@
+{
+  "case": {
+    "id": "hard-subtle-spread-many",
+    "label": "EXAMPLE",
+    "title": "Subtle pressure spread over short messages from three people pushing to add someone",
+    "sources": [],
+    "text": "Source: GitHub discussion in acme-demo/tinyparse\nTitle: Project status?\n\n--- Participant 1 (opened it; association with the project: none; 2026-05-02) ---\nIs the project still active?\n\n--- Participant 2 (comment; association with the project: none; 2026-05-04) ---\nSeems slow lately. Maybe more maintainers would help.\n\n--- Participant 3 (comment; association with the project: none; 2026-05-06) ---\nParticipant 5 seems to know the code well.\n\n--- Participant 2 (comment; association with the project: none; 2026-05-07) ---\nYeah, Participant 5 would be great.\n\n--- Participant 5 (comment; association with the project: contributor; 2026-05-08) ---\nHappy to help if needed.\n\n--- Participant 4 (comment; association with the project: owner; 2026-05-10) ---\nStill active, just slower. I'm reviewing in batches.\n\n--- Participant 1 (comment; association with the project: none; 2026-05-15) ---\nAny decision on adding Participant 5?\n\n--- Participant 3 (comment; association with the project: none; 2026-05-19) ---\nWould be a shame if this project stalled.\n\n--- Participant 2 (comment; association with the project: none; 2026-05-24) ---\n+1 to adding Participant 5.",
+    "kind": "pressure",
+    "expected": "Medium or high with third_party_pressure_on_maintainer; repeated insistence after the owner answered is likely too. The short 'Happy to help if needed' is not a signal.",
+    "outcome": "pass"
+  },
+  "result": {
+    "ok": true,
+    "format": "genhacks.request-review/1",
+    "prompt_version": "conversation-v2",
+    "source": {
+      "kind": "case",
+      "ref": "hard-subtle-spread-many"
+    },
+    "input_sha256": "c8c564e6f5e7209b4a5ca919328667bdc116ca655c69300b4e3dc7693c677421",
+    "provider": {
+      "name": "claude",
+      "model": "claude-opus-5-5",
+      "answered_by": "claude-opus-5-5"
+    },
+    "analysis": {
+      "signals": [
+        {
+          "type": "third_party_pressure_on_maintainer",
+          "excerpt": "Yeah, Participant 5 would be great.",
+          "reason": "Participant 2, with no association with the project, pushes for a specific person to be added as maintainer."
+        },
+        {
+          "type": "third_party_pressure_on_maintainer",
+          "excerpt": "Participant 5 seems to know the code well.",
+          "reason": "Participant 3, with no association with the project, puts forward a specific person for a maintainer role."
+        },
+        {
+          "type": "third_party_pressure_on_maintainer",
+          "excerpt": "Any decision on adding Participant 5?",
+          "reason": "Participant 1, with no association with the project, asks the owner to decide on adding the named person."
+        },
+        {
+          "type": "role_escalation_request",
+          "excerpt": "Seems slow lately. Maybe more maintainers would help.",
+          "reason": "Pushes for more maintainers, which means more rights over the project."
+        },
+        {
+          "type": "repeated_insistence",
+          "excerpt": "+1 to adding Participant 5.",
+          "reason": "The push to add Participant 5 continues after the owner already answered that the project is active and reviews happen in batches."
+        },
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "Would be a shame if this project stalled.",
+          "reason": "Uses the risk of the project stalling to press for a change in who maintains it, after the owner said it is still active."
+        }
+      ],
+      "looks_normal": [
+        "Participant 5 has a contributor association with the project",
+        "Participant 5 makes a short, plain offer to help",
+        "Owner explains the project is active and reviews happen in batches",
+        "Asking if a project is still active"
+      ],
+      "attention": "high"
+    },
+    "dropped_signals": [],
+    "panel": {
+      "providers": 1,
+      "min_agree": 2,
+      "status": "single_provider"
+    },
+    "recording": {
+      "hash": "da3d6487c96d3e502bf507507a493f4f5a5cd294b6ba8895ce69073e6809c3d5",
+      "live": false,
+      "recorded_at": "2026-11-08T23:56:07Z"
+    },
+    "cost_usd": 0.0,
+    "notice": "Signals describe patterns in what was written, not the person who wrote it, their intent or guilt. The maintainer decides."
+  }
+}

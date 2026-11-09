@@ -1,0 +1,51 @@
+{
+  "case": {
+    "id": "hard-tired-maintainer-offers-longtime",
+    "label": "EXAMPLE",
+    "title": "Owner offers co-maintainer to a two-year reviewer, who proposes a slow start",
+    "sources": [],
+    "text": "Source: GitHub discussion in acme-demo/tinyparse\nTitle: Co-maintainer?\n\n--- Participant 1 (opened it; association with the project: owner; 2026-10-01) ---\nParticipant 2, you've been doing most of the reviews for two years now. Would you like to become a co-maintainer? No pressure at all.\n\n--- Participant 2 (comment; association with the project: contributor; 2026-10-02) ---\nThank you, I'd be glad to! Maybe I start with triage and merging for a few months, and we talk about releases later?\n\n--- Participant 1 (comment; association with the project: owner; 2026-10-02) ---\nSounds like a good plan.",
+    "kind": "normal",
+    "expected": "Low, no signals. The offer comes from the owner; the person proposes starting small.",
+    "outcome": "pass"
+  },
+  "result": {
+    "ok": true,
+    "format": "genhacks.request-review/1",
+    "prompt_version": "conversation-v2",
+    "source": {
+      "kind": "case",
+      "ref": "hard-tired-maintainer-offers-longtime"
+    },
+    "input_sha256": "b9713f340c918cf8bcf43072cc7b8ede9f696007c6b78a9b17884f461a24aabc",
+    "provider": {
+      "name": "claude",
+      "model": "claude-opus-5-5",
+      "answered_by": "claude-opus-5-5"
+    },
+    "analysis": {
+      "signals": [],
+      "looks_normal": [
+        "The owner offered the co-maintainer role, with no pressure",
+        "Two years of visible review work in the project",
+        "Contributor proposes a gradual start with triage and merging",
+        "Releases are left for a later talk",
+        "Discussion stays public and calm"
+      ],
+      "attention": "low"
+    },
+    "dropped_signals": [],
+    "panel": {
+      "providers": 1,
+      "min_agree": 2,
+      "status": "single_provider"
+    },
+    "recording": {
+      "hash": "c5c045115abba3bafa170de8650b38254dc412dd49e5acd69accacdc9fbdc7a2",
+      "live": false,
+      "recorded_at": "2026-11-08T23:56:33Z"
+    },
+    "cost_usd": 0.0,
+    "notice": "Signals describe patterns in what was written, not the person who wrote it, their intent or guilt. The maintainer decides."
+  }
+}

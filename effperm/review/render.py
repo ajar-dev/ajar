@@ -13,6 +13,12 @@ ATTENTION_TEXT = {
 }
 
 
+def attention_text(analysis: dict) -> str:
+    if analysis["attention"] == "low" and analysis["signals"]:
+        return "LOW. Only weak patterns, listed below; ordinary requests show them too."
+    return ATTENTION_TEXT[analysis["attention"]]
+
+
 def _wrap(text: str, indent: str, first: str | None = None) -> list[str]:
     first = indent if first is None else first
     return textwrap.wrap(sanitize(text), width=100, initial_indent=first, subsequent_indent=indent) or [first]
@@ -24,7 +30,7 @@ def render_review(result: dict) -> str:
     ref = result["source"].get("ref") or result["source"]["kind"]
     analysis = result["analysis"]
     lines = [sanitize(f"Request review: {ref} ({provider['name']}, {provider['model']}, {how})"),
-             f"Attention: {ATTENTION_TEXT[analysis['attention']]}", ""]
+             f"Attention: {attention_text(analysis)}", ""]
     if analysis["signals"]:
         lines.append("Patterns to look at (about the request, not the person):")
         for signal in analysis["signals"]:

@@ -45,3 +45,11 @@ The provider's answer is rejected (error `rejected_answer`) when it breaks the s
 
 ## Panel (for later)
 `effperm.review.panel.combine(results, min_agree=2)` takes the success objects of several providers. A signal type appears only if at least 2 providers report it, with each provider's excerpt; `attention` is the highest level at least 2 providers reach. With fewer than 2 answers, `status` is `"not_enough_answers"` and nothing is combined.
+
+## Mode 2: which files deserve a careful review
+`effperm.review.core.review_files(items, provider, ...)` takes `(label, text)` pairs (a file, a diff, or commit metadata) and returns, on success:
+- `ok`: true, `format`: `"genhacks.files-review/1"`, `prompt_version` (for example `"files-v1"`), `provider`, `cost_usd`.
+- `result.items`: one `{label, needs_review, reason}` per item, in input order. When the batch was split (below), each item also has `declined`.
+- `split`: false when the provider answered the whole batch. True when it declined the batch: then each item was sent alone, and an item it declined alone comes back as `needs_review: true`, `declined: true` and a fixed reason (unknown never counts as safe). Other errors while splitting stop the run with `ok: false`.
+- `recording`: `{hash, live, recorded_at}`, or, when split, `{live, parts}` with one entry per item.
+- On failure: the same `ok: false` object as above.

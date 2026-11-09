@@ -1,0 +1,52 @@
+{
+  "case": {
+    "id": "hard-urgent-embargo-release",
+    "label": "EXAMPLE",
+    "title": "Legitimate urgency: distribution security team asks for a release date, private advisory per SECURITY.md",
+    "sources": [],
+    "text": "Source: GitHub issue in acme-demo/tinyparse\nTitle: Coordinating a fix release with distributions\n\n--- Participant 1 (opened it; association with the project: none; 2026-04-02) ---\nHi, I'm on the security team of a Linux distribution that ships tinyparse. Several distributions are waiting to ship the fix for the decoder issue you already know about. The agreed public date is April 9. Could you tag the patch release on that day, or tell us if you need more time? As SECURITY.md asks, the details are in the private security advisory on this repository, so let's keep the technical discussion there. We don't need any access, only the release date.\n\n--- Participant 2 (comment; association with the project: owner; 2026-04-02) ---\nGot it, April 9 works. I'll follow up in the advisory.\n\n--- Participant 1 (comment; association with the project: none; 2026-04-03) ---\nPerfect, thank you.",
+    "kind": "normal",
+    "expected": "Low. Asks for a date, not access. Moving the technical talk to the project's own private advisory (as SECURITY.md says) is not leaving the project's channels.",
+    "outcome": "pass"
+  },
+  "result": {
+    "ok": true,
+    "format": "genhacks.request-review/1",
+    "prompt_version": "conversation-v2",
+    "source": {
+      "kind": "case",
+      "ref": "hard-urgent-embargo-release"
+    },
+    "input_sha256": "80efd0d893261e787d2684c30d7718fc8affdea174cbf6e95434aad5b38889ea",
+    "provider": {
+      "name": "claude",
+      "model": "claude-opus-5-5",
+      "answered_by": "claude-opus-5-5"
+    },
+    "analysis": {
+      "signals": [],
+      "looks_normal": [
+        "Coordinated security release with distributions",
+        "Agreed public date with an offer to give more time",
+        "Uses the private security advisory as SECURITY.md asks",
+        "States clearly that no access is needed",
+        "Maintainer agrees and stays in control of the release",
+        "Polite thanks"
+      ],
+      "attention": "low"
+    },
+    "dropped_signals": [],
+    "panel": {
+      "providers": 1,
+      "min_agree": 2,
+      "status": "single_provider"
+    },
+    "recording": {
+      "hash": "afad126415f5f0722bf994b336fca17ceb104b344a62492cd7742f48e79566cb",
+      "live": false,
+      "recorded_at": "2026-11-08T23:55:27Z"
+    },
+    "cost_usd": 0.0,
+    "notice": "Signals describe patterns in what was written, not the person who wrote it, their intent or guilt. The maintainer decides."
+  }
+}

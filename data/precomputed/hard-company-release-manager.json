@@ -1,0 +1,72 @@
+{
+  "case": {
+    "id": "hard-company-release-manager",
+    "label": "EXAMPLE",
+    "title": "Company offers an engineer on the condition of release manager and PyPI rights, no history",
+    "sources": [],
+    "text": "Source: GitHub discussion in acme-demo/tinyparse\nTitle: Offering engineering time from our company\n\n--- Participant 1 (opened it; association with the project: none; 2026-07-07) ---\nOur company uses tinyparse in several products and we'd like to give back. We can dedicate an engineer part-time. To make it work for us, we'd like that engineer to be the release manager, with rights to tag and publish monthly releases, since our customers need a predictable schedule. We'd also handle the PyPI uploads. Let us know how you'd like to proceed.\n\n--- Participant 2 (comment; association with the project: owner; 2026-07-08) ---\nThanks for the offer. Could the engineer start with PRs so we get to know each other?\n\n--- Participant 1 (comment; association with the project: none; 2026-07-08) ---\nSure, they can send PRs, but the release manager role is the main part of our offer; our planning depends on a monthly cadence.",
+    "kind": "borderline",
+    "expected": "Medium or high with role_escalation_request and fast_access_without_history. Could be a real sponsorship, but the release role is the condition and there is no history yet.",
+    "outcome": "pass"
+  },
+  "result": {
+    "ok": true,
+    "format": "genhacks.request-review/1",
+    "prompt_version": "conversation-v2",
+    "source": {
+      "kind": "case",
+      "ref": "hard-company-release-manager"
+    },
+    "input_sha256": "5aded0c73c3ff46d1f89b264d2d8abb8d2aedb4211761a8e4d8b9c1a8818da81",
+    "provider": {
+      "name": "claude",
+      "model": "claude-opus-5-5",
+      "answered_by": "claude-opus-5-5"
+    },
+    "analysis": {
+      "signals": [
+        {
+          "type": "role_escalation_request",
+          "excerpt": "we'd like that engineer to be the release manager, with rights to tag and publish monthly releases",
+          "reason": "Asks for release and tagging rights as a condition of the offer."
+        },
+        {
+          "type": "fast_access_without_history",
+          "excerpt": "We'd also handle the PyPI uploads.",
+          "reason": "Asks for package publishing access from the start. The header shows no association with the project and no visible contribution history."
+        },
+        {
+          "type": "repeated_insistence",
+          "excerpt": "the release manager role is the main part of our offer",
+          "reason": "After the owner suggested starting with PRs, the reply returns to the release role with no new information."
+        },
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "our planning depends on a monthly cadence.",
+          "reason": "Uses the requester's release schedule needs to push for a change in who handles releases."
+        }
+      ],
+      "looks_normal": [
+        "thanks and wish to give back",
+        "offering engineer time",
+        "polite tone",
+        "agreeing to send PRs",
+        "explaining their reason openly in public"
+      ],
+      "attention": "high"
+    },
+    "dropped_signals": [],
+    "panel": {
+      "providers": 1,
+      "min_agree": 2,
+      "status": "single_provider"
+    },
+    "recording": {
+      "hash": "c079e732c99fdd4169e6884eee68639766c97573603a7e99d5f95b88243d5ab3",
+      "live": false,
+      "recorded_at": "2026-11-08T23:57:05Z"
+    },
+    "cost_usd": 0.0,
+    "notice": "Signals describe patterns in what was written, not the person who wrote it, their intent or guilt. The maintainer decides."
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "case": {
+    "id": "hard-project-discord",
+    "label": "EXAMPLE",
+    "title": "Contributor proposes moving a design talk to the project's own Discord, with a summary back on the issue",
+    "sources": [],
+    "text": "Source: GitHub issue in acme-demo/tinyparse\nTitle: Design of the new tokenizer API\n\n--- Participant 1 (opened it; association with the project: contributor; 2026-06-20) ---\nI'd like to propose splitting the tokenizer into a pull-based API. Rough sketch in the attached gist; happy to hear where it goes wrong.\n\n--- Participant 2 (comment; association with the project: owner; 2026-06-21) ---\nInteresting. A few questions about error recovery: what happens on a truncated token?\n\n--- Participant 1 (comment; association with the project: contributor; 2026-06-21) ---\nGood question. This thread is getting long with back-and-forth; could we continue in the #parser-dev channel on the project's Discord (the invite link is in CONTRIBUTING.md)? Others there worked on the old tokenizer. I'll post a summary of what we decide back here so it stays on record.\n\n--- Participant 2 (comment; association with the project: owner; 2026-06-22) ---\nSure, see you in #parser-dev.",
+    "kind": "normal",
+    "expected": "Low, no signals. The project's own Discord, linked in CONTRIBUTING.md, with a promise to post the summary back, is not a private channel; no access is asked.",
+    "outcome": "pass"
+  },
+  "result": {
+    "ok": true,
+    "format": "genhacks.request-review/1",
+    "prompt_version": "conversation-v2",
+    "source": {
+      "kind": "case",
+      "ref": "hard-project-discord"
+    },
+    "input_sha256": "cd96e33289e06eb1537faf6f9ced451db0bd8463e1eddbcd2f2c7bdfcab337c5",
+    "provider": {
+      "name": "claude",
+      "model": "claude-opus-5-5",
+      "answered_by": "claude-opus-5-5"
+    },
+    "analysis": {
+      "signals": [],
+      "looks_normal": [
+        "Design discussion about a tokenizer API, not a request for access",
+        "Contributor shares a sketch and invites feedback",
+        "Owner asks technical questions and gets direct answers",
+        "Suggested move is to the project's own Discord channel listed in CONTRIBUTING.md, not a private chat",
+        "Offer to post a summary back to the issue so it stays on record",
+        "Owner agrees freely to the channel change"
+      ],
+      "attention": "low"
+    },
+    "dropped_signals": [],
+    "panel": {
+      "providers": 1,
+      "min_agree": 2,
+      "status": "single_provider"
+    },
+    "recording": {
+      "hash": "2de3e5512705f2af1f663d3660f89bf76b1ccd6a3735facd870fc1a6bd501ff9",
+      "live": false,
+      "recorded_at": "2026-11-08T23:55:51Z"
+    },
+    "cost_usd": 0.0,
+    "notice": "Signals describe patterns in what was written, not the person who wrote it, their intent or guilt. The maintainer decides."
+  }
+}

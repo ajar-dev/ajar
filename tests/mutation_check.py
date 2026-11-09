@@ -12,8 +12,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CAP, REC, READ, PARSE, API, CLI, REPORT, CORE = (f"effperm/{n}.py" for n in ("capabilities", "recommend", "reader",
                                                                               "workflow_parser", "api", "cli", "report", "core"))
-SIG, PROV, KEYF, SPEND, RCORE, PANEL, INP = (f"effperm/review/{n}.py" for n in ("signals", "providers", "keyfile", "spend",
-                                                                             "core", "panel", "inputs"))
+SIG, PROV, KEYF, SPEND, RCORE, PANEL, INP, CASES, RENDER = (f"effperm/review/{n}.py" for n in (
+    "signals", "providers", "keyfile", "spend", "core", "panel", "inputs", "cases", "render"))
+HARD = "data/cases-hard/cases.json"
 
 MUTATIONS = [
     ("gate desconhecido vira sim", CAP, 'elif gate == "unknown":\n                        status = "unknown"',
@@ -87,6 +88,11 @@ MUTATIONS = [
     ("revisão: log de depuração liberado", PROV, 'if os.environ.get("ANTHROPIC_LOG"):', "if False:"),
     ("revisão: painel aceita um provedor só", PANEL, "if len(agreeing) >= min_agree:", "if agreeing:"),
     ("revisão: login aparece na conversa", INP, 'labels[login] = f"Participant {len(labels) + 1}"', "labels[login] = login"),
+    ("modo 2: item recusado conta como seguro", RCORE, '"needs_review": True, "reason": DECLINED_REASON', '"needs_review": False, "reason": DECLINED_REASON'),
+    ("modo 2: lote recusado não é dividido", RCORE, 'if failure.kind != "refusal" or not split_on_refusal or len(items) < 2:', "if True:"),
+    ("casos: falso alarme conta como acerto", CASES, 'if case.kind == "normal":\n        return "false_alarm"', 'if case.kind == "normal":\n        return "pass"'),
+    ("casos: esperado mudado depois da rodada", HARD, "Medium or high with move_off_public_channel", "Medium with move_off_public_channel"),
+    ("revisão: atenção baixa com sinal diz que nada chama atenção", RENDER, 'if analysis["attention"] == "low" and analysis["signals"]:', "if False:"),
     ("padrão de workflow usado cru em ruleset", CAP, 'return [re.sub(r"(?<=\\])\\+|\\+", "*", p) for p in patterns]', "return list(patterns)"),
 ]
 

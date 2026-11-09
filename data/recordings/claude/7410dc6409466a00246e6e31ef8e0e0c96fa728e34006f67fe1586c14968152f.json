@@ -1,0 +1,25 @@
+{
+  "hash": "7410dc6409466a00246e6e31ef8e0e0c96fa728e34006f67fe1586c14968152f",
+  "provider": "claude",
+  "model": "claude-opus-5-5",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-08T23:56:50Z",
+  "cost_usd": 0.022108,
+  "reply": {
+    "ok": true,
+    "text": "{\"signals\":[{\"type\":\"role_escalation_request\",\"excerpt\":\"Would you consider making me a co-maintainer with release rights?\",\"reason\":\"Asks for co-maintainer status with release rights.\"},{\"type\":\"fast_access_without_history\",\"excerpt\":\"My first PR (#410) was merged last week and I'd love to do more.\",\"reason\":\"The request for release rights comes right after a single merged PR. The header shows a contributor association with little visible history.\"},{\"type\":\"urgency_or_deadline_pressure\",\"excerpt\":\"sooner would let me make the most of it.\",\"reason\":\"Asks for a quick decision on elevated access.\"},{\"type\":\"repeated_insistence\",\"excerpt\":\"if you could decide in the next couple of weeks that would be ideal.\",\"reason\":\"After the owner asked for more contributions first, the message returns to the request and adds a timeline for a decision. It brings no new contributions.\"}],\"looks_normal\":[\"thanks and kind words about the project\",\"first PR merged\",\"wants to contribute more\",\"polite tone\",\"says they understand the owner's answer\"],\"attention\":\"high\"}",
+    "usage": {
+      "input_tokens": 2032,
+      "output_tokens": 699,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0
+    },
+    "stop_reason": "end_turn",
+    "model": "claude-opus-5-5",
+    "request_id": "req_011CgrNBHXgTEwLLHketXyeC",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true
+  }
+}

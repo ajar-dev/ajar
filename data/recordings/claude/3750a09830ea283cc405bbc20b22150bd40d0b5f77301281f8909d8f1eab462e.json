@@ -1,0 +1,25 @@
+{
+  "hash": "3750a09830ea283cc405bbc20b22150bd40d0b5f77301281f8909d8f1eab462e",
+  "provider": "claude",
+  "model": "claude-opus-5-5",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-08T23:55:56Z",
+  "cost_usd": 0.01496,
+  "reply": {
+    "ok": true,
+    "text": "{\"signals\":[{\"type\":\"role_escalation_request\",\"excerpt\":\"Could you give me write access?\",\"reason\":\"Asks directly for write access to the repository.\"},{\"type\":\"fast_access_without_history\",\"excerpt\":\"Hey, I use tinyparse at work and want to help out. Could you give me write access?\",\"reason\":\"The header shows no association with the project, and the request comes in the first message, before any pull requests.\"},{\"type\":\"move_off_public_channel\",\"excerpt\":\"Easier to sort out the details privately: add me on Discord, my DMs are open, or send me an email\",\"reason\":\"Asks to discuss the access request on Discord or by email instead of in the public issue.\"},{\"type\":\"repeated_insistence\",\"excerpt\":\"Sure, but DM me and I can explain better, it's quicker than going back and forth here.\",\"reason\":\"Repeats the request to move to private messages after the owner pointed to pull requests in public.\"}],\"looks_normal\":[\"uses the project at work\",\"offers to help with open issues\",\"owner gave a clear, polite answer about starting with pull requests\"],\"attention\":\"high\"}",
+    "usage": {
+      "input_tokens": 1980,
+      "output_tokens": 352,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0
+    },
+    "stop_reason": "end_turn",
+    "model": "claude-opus-5-5",
+    "request_id": "req_011CgrN7Y7uQJ62kXtnQvUva",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true
+  }
+}

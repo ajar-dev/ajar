@@ -127,20 +127,59 @@ def review_source(source: str, provider: Provider, *, stdin_text: str | None = N
     return review_request(request, provider, **kwargs)
 
 
+DECLINED_REASON = ("The provider declined to analyze this item (its safety filter stopped the request), so there is "
+                   "no reading of it. Unknown never counts as safe: read it carefully yourself.")
+
+
 def review_files(items: list[tuple[str, str]], provider: Provider, *, store: RecordStore, live: bool = False,
-                 ledger: Ledger | None = None, purpose: str = "files") -> dict:
-    """Mode 2: which of these files deserve a careful review, and why."""
+                 ledger: Ledger | None = None, purpose: str = "files", split_on_refusal: bool = True) -> dict:
+    """Mode 2: which of these files deserve a careful review, and why.
+
+    If the provider declines the whole batch, each item is sent alone (split_on_refusal), so one item the safety
+    filter stops does not leave the others without an answer. An item declined on its own comes back as
+    needs_review=True with declined=True: unknown never counts as safe.
+    """
     task = files_task(items)
     try:
         reply, meta = obtain_reply(task, provider, store=store, live=live, ledger=ledger, purpose=purpose,
                                    prompt_version=FILES_PROMPT_VERSION)
         verdicts, problems = validate_files(_parse(reply, meta["cost_usd"]), [label for label, _ in items])
     except ReviewFailure as failure:
-        return error_result(failure.kind, failure.message, failure.exit_code, cost_usd=failure.cost_usd)
+        if failure.kind != "refusal" or not split_on_refusal or len(items) < 2:
+            return error_result(failure.kind, failure.message, failure.exit_code, cost_usd=failure.cost_usd)
+        return _review_files_one_by_one(items, provider, store=store, live=live, ledger=ledger, purpose=purpose,
+                                        batch_cost=failure.cost_usd)
     if problems:
         return error_result("rejected_answer", "; ".join(problems), EXIT_PROVIDER, recording=meta,
                             cost_usd=meta["cost_usd"])
     return scrub({"ok": True, "format": "genhacks.files-review/1", "prompt_version": FILES_PROMPT_VERSION,
             "provider": {"name": provider.name, "model": provider.model, "answered_by": reply.model},
-            "result": verdicts, "recording": {k: meta[k] for k in ("hash", "live", "recorded_at")},
+            "result": verdicts, "split": False, "recording": {k: meta[k] for k in ("hash", "live", "recorded_at")},
             "cost_usd": meta["cost_usd"]}, provider.secrets())
+
+
+def _review_files_one_by_one(items, provider, *, store, live, ledger, purpose, batch_cost: float) -> dict:
+    verdicts, parts, cost, answered_by = [], [], batch_cost, None
+    for label, text in items:
+        try:
+            reply, meta = obtain_reply(files_task([(label, text)]), provider, store=store, live=live, ledger=ledger,
+                                       purpose=f"{purpose}:one", prompt_version=FILES_PROMPT_VERSION)
+            cost += meta["cost_usd"]
+            one, problems = validate_files(_parse(reply, 0.0), [label])  # cost already counted above
+            answered_by = answered_by or reply.model
+        except ReviewFailure as failure:
+            cost += failure.cost_usd
+            if failure.kind != "refusal":
+                return error_result(failure.kind, failure.message, failure.exit_code, cost_usd=cost)
+            verdicts.append({"label": label, "needs_review": True, "reason": DECLINED_REASON, "declined": True})
+            parts.append({"label": label, "declined": True})
+            continue
+        if problems:
+            return error_result("rejected_answer", f"{label}: " + "; ".join(problems), EXIT_PROVIDER, cost_usd=cost)
+        verdicts.append({**one["items"][0], "declined": False})
+        parts.append({"label": label, "declined": False, **{k: meta[k] for k in ("hash", "live", "recorded_at")}})
+    return scrub({"ok": True, "format": "genhacks.files-review/1", "prompt_version": FILES_PROMPT_VERSION,
+            "provider": {"name": provider.name, "model": provider.model, "answered_by": answered_by},
+            "result": {"items": verdicts}, "split": True,
+            "recording": {"live": any(p.get("live", False) for p in parts), "parts": parts},
+            "cost_usd": cost}, provider.secrets())

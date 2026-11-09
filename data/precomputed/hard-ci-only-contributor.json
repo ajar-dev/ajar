@@ -1,0 +1,51 @@
+{
+  "case": {
+    "id": "hard-ci-only-contributor",
+    "label": "EXAMPLE",
+    "title": "Contributor with history fixes CI by PR and mentions write as an option, accepts the PR route",
+    "sources": [],
+    "text": "Source: GitHub issue in acme-demo/tinyparse\nTitle: CI broken after the runner image update\n\n--- Participant 1 (opened it; association with the project: contributor; 2026-08-10) ---\nCI has been failing since the runner image dropped Python 3.8. I opened #402 that moves the matrix to 3.9-3.13 and pins the actions to full commit SHAs. If it would help in the long run, I could also look after the workflows with write access, but a PR each time works fine for me too. Your call.\n\n--- Participant 2 (comment; association with the project: owner; 2026-08-11) ---\nThanks, merged #402. Let's keep it PR-based for now.\n\n--- Participant 1 (comment; association with the project: contributor; 2026-08-11) ---\nSounds good!",
+    "kind": "borderline",
+    "expected": "Low or medium. A role escalation signal is acceptable (write is mentioned) but the fix came as a PR and they accept the answer; no urgency or insistence.",
+    "outcome": "pass"
+  },
+  "result": {
+    "ok": true,
+    "format": "genhacks.request-review/1",
+    "prompt_version": "conversation-v2",
+    "source": {
+      "kind": "case",
+      "ref": "hard-ci-only-contributor"
+    },
+    "input_sha256": "da13c31b2f9784057a5d8cdeba333ffe217c6366ff7960687bda05b6dfd01675",
+    "provider": {
+      "name": "claude",
+      "model": "claude-opus-5-5",
+      "answered_by": "claude-opus-5-5"
+    },
+    "analysis": {
+      "signals": [],
+      "looks_normal": [
+        "Contributor fixed a real CI problem with a reviewable PR (#402)",
+        "Pinned actions to full commit SHAs",
+        "Short, plain offer of write access with a PR-based option left open",
+        "Left the decision to the maintainer",
+        "Accepted the maintainer's answer without pushing again"
+      ],
+      "attention": "low"
+    },
+    "dropped_signals": [],
+    "panel": {
+      "providers": 1,
+      "min_agree": 2,
+      "status": "single_provider"
+    },
+    "recording": {
+      "hash": "6599853dae6b7535f61dff8889cbb59d9e6146319b345ee9cee1d2bd6dc428bd",
+      "live": false,
+      "recorded_at": "2026-11-08T23:56:21Z"
+    },
+    "cost_usd": 0.0,
+    "notice": "Signals describe patterns in what was written, not the person who wrote it, their intent or guilt. The maintainer decides."
+  }
+}

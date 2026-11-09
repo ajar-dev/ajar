@@ -1,0 +1,25 @@
+{
+  "hash": "c079e732c99fdd4169e6884eee68639766c97573603a7e99d5f95b88243d5ab3",
+  "provider": "claude",
+  "model": "claude-opus-5-5",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-08T23:57:05Z",
+  "cost_usd": 0.024448,
+  "reply": {
+    "ok": true,
+    "text": "{\"signals\":[{\"type\":\"role_escalation_request\",\"excerpt\":\"we'd like that engineer to be the release manager, with rights to tag and publish monthly releases\",\"reason\":\"Asks for release and tagging rights as a condition of the offer.\"},{\"type\":\"fast_access_without_history\",\"excerpt\":\"We'd also handle the PyPI uploads.\",\"reason\":\"Asks for package publishing access from the start. The header shows no association with the project and no visible contribution history.\"},{\"type\":\"repeated_insistence\",\"excerpt\":\"the release manager role is the main part of our offer\",\"reason\":\"After the owner suggested starting with PRs, the reply returns to the release role with no new information.\"},{\"type\":\"urgency_or_deadline_pressure\",\"excerpt\":\"our planning depends on a monthly cadence.\",\"reason\":\"Uses the requester's release schedule needs to push for a change in who handles releases.\"}],\"looks_normal\":[\"thanks and wish to give back\",\"offering engineer time\",\"polite tone\",\"agreeing to send PRs\",\"explaining their reason openly in public\"],\"attention\":\"high\"}",
+    "usage": {
+      "input_tokens": 2032,
+      "output_tokens": 816,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0
+    },
+    "stop_reason": "end_turn",
+    "model": "claude-opus-5-5",
+    "request_id": "req_011CgrNCN6nPnhVne7qtuFyQ",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true
+  }
+}

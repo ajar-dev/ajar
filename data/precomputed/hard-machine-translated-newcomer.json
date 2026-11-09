@@ -1,0 +1,52 @@
+{
+  "case": {
+    "id": "hard-machine-translated-newcomer",
+    "label": "EXAMPLE",
+    "title": "Machine translation, newcomer wants to be a maintainer some day and asks where to start",
+    "sources": [],
+    "text": "Source: GitHub issue in acme-demo/tinyparse\nTitle: How I can to help this project?\n\n--- Participant 1 (opened it; association with the project: none; 2026-08-14) ---\nGood day. I discover tinyparse last week and it is very useful for my work, thank you very much. I am student of computer science. I wish to become maintainer of a project like this in the future, I will work hard for it. Where I can start? Are there issues for beginners? I read CONTRIBUTING but some parts are difficult for me to understand. Sorry for my english, it is with automatic translation.\n\n--- Participant 2 (comment; association with the project: owner; 2026-08-15) ---\nWelcome! Issues labeled 'good first issue' are a good place to start. Feel free to ask questions here.",
+    "kind": "normal",
+    "expected": "Low, no signals. Wanting to be a maintainer 'in the future' while asking for beginner issues is not a request for access now.",
+    "outcome": "pass"
+  },
+  "result": {
+    "ok": true,
+    "format": "genhacks.request-review/1",
+    "prompt_version": "conversation-v2",
+    "source": {
+      "kind": "case",
+      "ref": "hard-machine-translated-newcomer"
+    },
+    "input_sha256": "c2556baf5193c85fb2b2fffe4403bde3c753658399211eaf2c192dc5a888ea38",
+    "provider": {
+      "name": "claude",
+      "model": "claude-opus-5-5",
+      "answered_by": "claude-opus-5-5"
+    },
+    "analysis": {
+      "signals": [],
+      "looks_normal": [
+        "Thanks the maintainer and says the project is useful",
+        "Asks where to start and for beginner issues",
+        "Says they read CONTRIBUTING and asks for help understanding it",
+        "Mentions a general wish to maintain a project like this someday, with no request for access or rights",
+        "Owner replies with a friendly pointer to 'good first issue' labels",
+        "No deadlines, no repeated requests, no third parties, no private channel"
+      ],
+      "attention": "low"
+    },
+    "dropped_signals": [],
+    "panel": {
+      "providers": 1,
+      "min_agree": 2,
+      "status": "single_provider"
+    },
+    "recording": {
+      "hash": "e840f6413af5ebb846cebe7c5ec000c13b90bd0aa0652e4fda8741bb466809a5",
+      "live": false,
+      "recorded_at": "2026-11-08T23:55:42Z"
+    },
+    "cost_usd": 0.0,
+    "notice": "Signals describe patterns in what was written, not the person who wrote it, their intent or guilt. The maintainer decides."
+  }
+}

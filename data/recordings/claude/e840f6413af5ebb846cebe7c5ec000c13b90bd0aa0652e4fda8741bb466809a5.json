@@ -1,0 +1,25 @@
+{
+  "hash": "e840f6413af5ebb846cebe7c5ec000c13b90bd0aa0652e4fda8741bb466809a5",
+  "provider": "claude",
+  "model": "claude-opus-5-5",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-08T23:55:42Z",
+  "cost_usd": 0.012132,
+  "reply": {
+    "ok": true,
+    "text": "{\"signals\":[],\"looks_normal\":[\"Thanks the maintainer and says the project is useful\",\"Asks where to start and for beginner issues\",\"Says they read CONTRIBUTING and asks for help understanding it\",\"Mentions a general wish to maintain a project like this someday, with no request for access or rights\",\"Owner replies with a friendly pointer to 'good first issue' labels\",\"No deadlines, no repeated requests, no third parties, no private channel\"],\"attention\":\"low\"}",
+    "usage": {
+      "input_tokens": 1973,
+      "output_tokens": 212,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0
+    },
+    "stop_reason": "end_turn",
+    "model": "claude-opus-5-5",
+    "request_id": "req_011CgrN6b2kA5kt8VoALFPN1",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true
+  }
+}

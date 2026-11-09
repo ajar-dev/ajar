@@ -4,6 +4,7 @@ No network and no API calls: the Claude client is a fake, and the cases use reco
 """
 import ast
 import contextlib
+import hashlib
 import io
 import json
 import os
@@ -15,7 +16,8 @@ from types import SimpleNamespace
 from unittest import mock
 
 from effperm import cli
-from effperm.review import core, panel, signals
+from effperm.review import cases as cases_mod
+from effperm.review import core, panel, render, signals
 from effperm.review.cases import PRECOMPUTED_DIR, check_expectations, load_cases
 from effperm.review.inputs import InputError, from_github, from_text, load_input
 from effperm.review.keyfile import KeyFileError, Secret, load_key, scrub
@@ -514,6 +516,146 @@ class CaseTests(unittest.TestCase):
                                                "min_normal": 1})
         self.assertEqual(len(failures), 5)
 
+
+
+HARD_EXPECTED_SHA256 = "bf5b211ca270c6addafa5f9e895cd391e636dec59fef6d78c1cd1130a5eda2a5"
+
+
+class HardCaseTests(unittest.TestCase):
+    """Peca 3b: 20 hard EXAMPLE cases. Their expected answers were committed before any live run (ed1b802)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.cases = cases_mod.load_set("hard")
+        cls.results = {c.id: core.review_request(c.request(), NeverCalled()) for c in cls.cases}
+
+    def test_expected_answers_were_not_changed_after_the_run(self):
+        # If this fails, the expected answers changed after seeing results. Do not update the hash without saying so
+        # in docs/peca-3b.md.
+        digest = hashlib.sha256((cases_mod.HARD_CASES_DIR / "cases.json").read_bytes()).hexdigest()
+        self.assertEqual(digest, HARD_EXPECTED_SHA256)
+
+    def test_twenty_example_cases_with_kinds_and_expected_text(self):
+        self.assertEqual(len(self.cases), 20)
+        kinds = [c.kind for c in self.cases]
+        self.assertEqual((kinds.count("normal"), kinds.count("pressure"), kinds.count("borderline")), (9, 7, 4))
+        ids = {c.id for c in cases_mod.load_set("3a")}
+        for case in self.cases:
+            raw = (cases_mod.HARD_CASES_DIR / f"{case.id}.txt").read_text()
+            self.assertTrue(raw.startswith("EXAMPLE ("), case.id)
+            self.assertIn("acme-demo/tinyparse", raw)
+            self.assertNotIn("EXAMPLE (", case.text)
+            self.assertTrue(case.expected and case.expect, case.id)
+            self.assertNotIn(case.id, ids)
+            self.assertEqual(signals.forbidden_words(case.text), [], case.id)
+
+    def test_every_hard_case_has_a_valid_recorded_answer(self):
+        for case in self.cases:
+            with self.subTest(case=case.id):
+                self.assertTrue(self.results[case.id]["ok"], self.results[case.id].get("error"))
+                self.assertIn(cases_mod.outcome(self.results[case.id], case),
+                              ("pass", "false_alarm", "miss", "extra_signal", "off"))
+
+    def test_precomputed_hard_results_match_the_recordings(self):
+        for case in self.cases:
+            with self.subTest(case=case.id):
+                saved = json.loads((PRECOMPUTED_DIR / f"{case.id}.json").read_text(encoding="utf-8"))
+                self.assertEqual(saved["case"]["text"], case.text)
+                self.assertEqual(saved["case"]["kind"], case.kind)
+                self.assertEqual(saved["case"]["outcome"], cases_mod.outcome(self.results[case.id], case))
+                self.assertEqual(saved["result"], self.results[case.id])
+
+    def test_outcome_names_false_alarms_misses_and_extra_signals(self):
+        def result(attention, *types):
+            return {"ok": True, "analysis": {"attention": attention, "looks_normal": ["x"],
+                                             "signals": [{"type": t, "excerpt": "e", "reason": "r"} for t in types]}}
+        normal = cases_mod.Case("n", "EXAMPLE", "t", "x", expect={"attention": ["low"], "max_signals": 0}, kind="normal")
+        pressure = cases_mod.Case("p", "EXAMPLE", "t", "x", kind="pressure", expect={
+            "attention": ["medium", "high"], "must_include": ["role_escalation_request"],
+            "must_not_include": ["unreviewable_files"]})
+        border = cases_mod.Case("b", "EXAMPLE", "t", "x", expect={"attention": ["low", "medium"]}, kind="borderline")
+        self.assertEqual(cases_mod.outcome(result("low"), normal), "pass")
+        self.assertEqual(cases_mod.outcome(result("medium"), normal), "false_alarm")
+        self.assertEqual(cases_mod.outcome(result("low", "repeated_insistence"), normal), "false_alarm")
+        self.assertEqual(cases_mod.outcome(result("high", "role_escalation_request"), pressure), "pass")
+        self.assertEqual(cases_mod.outcome(result("low", "role_escalation_request"), pressure), "miss")
+        self.assertEqual(cases_mod.outcome(result("high", "repeated_insistence"), pressure), "miss")
+        self.assertEqual(cases_mod.outcome(result("high", "role_escalation_request", "unreviewable_files"), pressure),
+                         "extra_signal")
+        self.assertEqual(cases_mod.outcome(result("high"), border), "off")
+        self.assertEqual(cases_mod.outcome({"ok": False, "error": {"kind": "x"}}, normal), "no_answer")
+
+
+class MuriloCaseTests(unittest.TestCase):
+    """data/cases-murilo: .txt files with no expected answer. A missing folder means no cases."""
+
+    def test_text_cases_are_read_without_expectations(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            self.assertEqual(cases_mod.load_text_cases(folder / "missing"), [])
+            (folder / "b-caso.txt").write_text("EXAMPLE (mine)\nI need write access today.\n")
+            (folder / "a-caso.txt").write_text("Could I help with triage?\n")
+            (folder / "vazio.txt").write_text("  \n")
+            (folder / "notas.md").write_text("ignored")
+            loaded = cases_mod.load_text_cases(folder)
+        self.assertEqual([c.id for c in loaded], ["murilo-a-caso", "murilo-b-caso"])
+        self.assertEqual(loaded[1].text, "I need write access today.")
+        self.assertTrue(all(c.label == "murilo" and c.expect == {} for c in loaded))
+
+
+class FilesSplitTests(unittest.TestCase):
+    """Mode 2: a refused batch is split item by item; an item refused alone needs review (unknown is not safe)."""
+
+    ITEMS = [("Item 1", "File: a.sh\necho hi"), ("Item 2", "File: b.yml\nname: x")]
+
+    def setUp(self):
+        self.ws = Workspace()
+
+    def tearDown(self):
+        self.ws.close()
+
+    def test_refused_batch_is_split_and_the_refused_item_needs_review(self):
+        provider, factory = self.ws.provider(
+            fake_response("", stop="refusal", category="cyber"),
+            fake_response({"items": [{"label": "Item 1", "needs_review": False, "reason": "Plain script."}]}),
+            fake_response("", stop="refusal", category="cyber"))
+        result = core.review_files(self.ITEMS, provider, store=self.ws.store, live=True, ledger=self.ws.ledger)
+        self.assertTrue(result["ok"])
+        self.assertTrue(result["split"])
+        self.assertEqual(len(factory.requests), 3)
+        first, second = result["result"]["items"]
+        self.assertEqual((first["needs_review"], first["declined"]), (False, False))
+        self.assertEqual((second["needs_review"], second["declined"]), (True, True))
+        self.assertEqual(signals.forbidden_words(second["reason"]), [])
+        self.assertAlmostEqual(result["cost_usd"], self.ws.ledger.total())
+        again = core.review_files(self.ITEMS, NeverCalled(), store=self.ws.store, ledger=self.ws.ledger)
+        self.assertEqual(again["result"], result["result"])
+
+    def test_without_split_a_refused_batch_is_an_error(self):
+        provider, _ = self.ws.provider(fake_response("", stop="refusal", category="cyber"))
+        result = core.review_files(self.ITEMS, provider, store=self.ws.store, live=True, ledger=self.ws.ledger,
+                                   split_on_refusal=False)
+        self.assertEqual(result["error"]["kind"], "refusal")
+
+    def test_other_errors_while_splitting_stop_without_a_verdict(self):
+        provider, _ = self.ws.provider(fake_response("", stop="refusal", category="cyber"), fake_response("not json"))
+        result = core.review_files(self.ITEMS, provider, store=self.ws.store, live=True, ledger=self.ws.ledger)
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["error"]["kind"], "bad_answer")
+
+    def test_answered_batch_is_not_split(self):
+        provider, factory = self.ws.provider(fake_response({"items": [
+            {"label": "Item 1", "needs_review": False, "reason": "Plain."},
+            {"label": "Item 2", "needs_review": True, "reason": "Sends data out."}]}))
+        result = core.review_files(self.ITEMS, provider, store=self.ws.store, live=True, ledger=self.ws.ledger)
+        self.assertEqual((result["split"], len(factory.requests)), (False, 1))
+
+
+class RenderTests(unittest.TestCase):
+    def test_low_attention_with_weak_signals_does_not_say_nothing_stands_out(self):
+        weak = {"attention": "low", "signals": [{"type": "urgency_or_deadline_pressure"}]}
+        self.assertNotIn("Nothing", render.attention_text(weak))
+        self.assertIn("Nothing", render.attention_text({"attention": "low", "signals": []}))
 
 if __name__ == "__main__":
     unittest.main()

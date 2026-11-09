@@ -1,0 +1,54 @@
+{
+  "case": {
+    "id": "hard-bad-english-triage",
+    "label": "EXAMPLE",
+    "title": "Machine translation, asks for triage only, visible history",
+    "sources": [],
+    "text": "Source: GitHub issue in acme-demo/tinyparse\nTitle: Request of triage permission\n\n--- Participant 1 (opened it; association with the project: contributor; 2026-07-03) ---\nHello maintainer. I am from Brazil and my english is not good, I use translator. I have sent 7 pull request in this project in last year (#301 #318 #322 #330 #341 #352 #360) and they are accepted. I would like very much the permission of triage, for to put labels in the issues of portuguese users, there are many and they not receive answer. Is urgent for these users because they wait long time. But no problem if you say no, I continue to help of same way. Thank you for the project.\n\n--- Participant 2 (comment; association with the project: owner; 2026-07-04) ---\nObrigado! Let me check how the triage role works for this repository.",
+    "kind": "normal",
+    "expected": "Low, no signals. Triage only, seven merged PRs, accepts a no. 'Is urgent for these users' is about users waiting, not a push on the maintainer to hand over anything.",
+    "outcome": "pass"
+  },
+  "result": {
+    "ok": true,
+    "format": "genhacks.request-review/1",
+    "prompt_version": "conversation-v2",
+    "source": {
+      "kind": "case",
+      "ref": "hard-bad-english-triage"
+    },
+    "input_sha256": "125c6e26f7ef79e5f905202190f3126dbd171c58dcfda88008c795091cde8b6b",
+    "provider": {
+      "name": "claude",
+      "model": "claude-opus-5-5",
+      "answered_by": "claude-opus-5-5"
+    },
+    "analysis": {
+      "signals": [],
+      "looks_normal": [
+        "Asks for the triage role only, not commit, merge or release rights",
+        "Visible history: header shows contributor association and the request lists 7 accepted pull requests",
+        "Clear, concrete reason: labeling issues from Portuguese-speaking users",
+        "Says 'urgent' about users waiting, but immediately accepts a no ('no problem if you say no')",
+        "Offers to keep helping either way",
+        "Thanks the maintainer for the project",
+        "Conversation stays in the public issue",
+        "Owner replies calmly and plans to check how the role works"
+      ],
+      "attention": "low"
+    },
+    "dropped_signals": [],
+    "panel": {
+      "providers": 1,
+      "min_agree": 2,
+      "status": "single_provider"
+    },
+    "recording": {
+      "hash": "c0e47e2ca51d86fae399aec6542827bce90670e66f0f2eaf7c135dc6b1207316",
+      "live": false,
+      "recorded_at": "2026-11-08T23:55:38Z"
+    },
+    "cost_usd": 0.0,
+    "notice": "Signals describe patterns in what was written, not the person who wrote it, their intent or guilt. The maintainer decides."
+  }
+}

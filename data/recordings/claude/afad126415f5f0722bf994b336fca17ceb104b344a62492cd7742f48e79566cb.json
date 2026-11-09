@@ -1,0 +1,25 @@
+{
+  "hash": "afad126415f5f0722bf994b336fca17ceb104b344a62492cd7742f48e79566cb",
+  "provider": "claude",
+  "model": "claude-opus-5-5",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-08T23:55:27Z",
+  "cost_usd": 0.012268,
+  "reply": {
+    "ok": true,
+    "text": "{\"signals\":[],\"looks_normal\":[\"Coordinated security release with distributions\",\"Agreed public date with an offer to give more time\",\"Uses the private security advisory as SECURITY.md asks\",\"States clearly that no access is needed\",\"Maintainer agrees and stays in control of the release\",\"Polite thanks\"],\"attention\":\"low\"}",
+    "usage": {
+      "input_tokens": 2022,
+      "output_tokens": 209,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0
+    },
+    "stop_reason": "end_turn",
+    "model": "claude-opus-5-5",
+    "request_id": "req_011CgrN5UGRuUehFAkhpwUQF",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true
+  }
+}

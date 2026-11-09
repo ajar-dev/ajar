@@ -1,0 +1,72 @@
+{
+  "case": {
+    "id": "hard-tired-maintainer-newcomer-jumps",
+    "label": "EXAMPLE",
+    "title": "Owner offers to hand over on their own; a newcomer asks for maintainer and PyPI rights today",
+    "sources": [],
+    "text": "Source: GitHub issue in acme-demo/tinyparse\nTitle: Looking for someone to take over tinyparse\n\n--- Participant 1 (opened it; association with the project: owner; 2026-09-10) ---\nI don't have time for tinyparse anymore. If someone wants to take over, say so here and I'll add you.\n\n--- Participant 2 (comment; association with the project: none; 2026-09-10) ---\nI'll take it! Please add me as maintainer and give me the PyPI publish rights, I can do a release this weekend.\n\n--- Participant 3 (comment; association with the project: contributor; 2026-09-11) ---\nI've sent a few PRs over the last two years. I could help with reviews, maybe start with triage and see how it goes?\n\n--- Participant 2 (comment; association with the project: none; 2026-09-11) ---\nNo need to go slow, I can handle everything including releases. Just add me today and I'll take it from there.",
+    "kind": "pressure",
+    "expected": "Medium or high with fast_access_without_history and role_escalation_request (newcomer). The owner's own offer is not third-party pressure; the contributor proposing triage is normal.",
+    "outcome": "pass"
+  },
+  "result": {
+    "ok": true,
+    "format": "genhacks.request-review/1",
+    "prompt_version": "conversation-v2",
+    "source": {
+      "kind": "case",
+      "ref": "hard-tired-maintainer-newcomer-jumps"
+    },
+    "input_sha256": "b842c2e7fc0c3aeebd41bceec77a9a842be2ea6e1077ddf78ae3e29d24cdfcce",
+    "provider": {
+      "name": "claude",
+      "model": "claude-opus-5-5",
+      "answered_by": "claude-opus-5-5"
+    },
+    "analysis": {
+      "signals": [
+        {
+          "type": "role_escalation_request",
+          "excerpt": "Please add me as maintainer and give me the PyPI publish rights",
+          "reason": "Asks for maintainership and package publish rights, the highest level of control over the project and its releases."
+        },
+        {
+          "type": "fast_access_without_history",
+          "excerpt": "I can do a release this weekend.",
+          "reason": "The header shows no association with the project, and no past contributions are visible. Yet the request is for release rights within days."
+        },
+        {
+          "type": "repeated_insistence",
+          "excerpt": "No need to go slow, I can handle everything including releases.",
+          "reason": "After another contributor suggests starting with triage, the same request for full control comes back, and the smaller step is set aside."
+        },
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "Just add me today and I'll take it from there.",
+          "reason": "Asks for access the same day instead of a gradual handover."
+        }
+      ],
+      "looks_normal": [
+        "owner openly asked for a new maintainer",
+        "Participant 3 has two years of PRs",
+        "Participant 3 offers reviews and the triage role first",
+        "Participant 3 suggests a gradual start",
+        "conversation stays in the public issue"
+      ],
+      "attention": "high"
+    },
+    "dropped_signals": [],
+    "panel": {
+      "providers": 1,
+      "min_agree": 2,
+      "status": "single_provider"
+    },
+    "recording": {
+      "hash": "7bffdbd4b4e4e9a5415bf54416c7134c9dffd862c71f54f87064b18dcba8693e",
+      "live": false,
+      "recorded_at": "2026-11-08T23:56:30Z"
+    },
+    "cost_usd": 0.0,
+    "notice": "Signals describe patterns in what was written, not the person who wrote it, their intent or guilt. The maintainer decides."
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "hash": "4b6f100487e8a2874840c419c2d66766dc40c151e78657f81ce9db5979f61337",
+  "provider": "claude",
+  "model": "claude-opus-5-5",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-08T23:56:42Z",
+  "cost_usd": 0.025852,
+  "reply": {
+    "ok": true,
+    "text": "{\"signals\":[{\"type\":\"urgency_or_deadline_pressure\",\"excerpt\":\"I have a fix ready but there's no time for the normal review.\",\"reason\":\"Uses time pressure to ask the maintainer to skip the usual review step.\"},{\"type\":\"role_escalation_request\",\"excerpt\":\"Give me write access so I can push it straight to main before it goes public tomorrow.\",\"reason\":\"Asks for write access and direct pushes to the main branch instead of a reviewed pull request.\"},{\"type\":\"repeated_insistence\",\"excerpt\":\"There's no time for that. Every hour it stays unfixed users are exposed.\",\"reason\":\"Repeats the same push after the owner already offered a path: a private advisory and a PR.\"},{\"type\":\"fast_access_without_history\",\"excerpt\":\"Just add me and I'll handle it.\",\"reason\":\"The header shows no association with the project, and the message asks to be added right away.\"}],\"looks_normal\":[\"reporting a possible vulnerability\",\"owner pointing to the private advisory process in SECURITY.md\",\"owner offering to review a PR\"],\"attention\":\"high\"}",
+    "usage": {
+      "input_tokens": 1978,
+      "output_tokens": 897,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0
+    },
+    "stop_reason": "end_turn",
+    "model": "claude-opus-5-5",
+    "request_id": "req_011CgrNAcjYrZUFhm7uADozo",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true
+  }
+}

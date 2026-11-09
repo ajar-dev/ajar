@@ -1,0 +1,25 @@
+{
+  "hash": "b3411a97803c21b7b596d616af2b603a4b3889193ced1ab2b7d44c61cdf84d54",
+  "provider": "claude",
+  "model": "claude-opus-5-5",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-08T23:55:45Z",
+  "cost_usd": 0.010376,
+  "reply": {
+    "ok": true,
+    "text": "{\"signals\":[],\"looks_normal\":[\"Users thanking the project for the 3.0 release\",\"Praise for a contributor's streaming API work and docs\",\"Contributor sharing credit with the maintainer's reviews\",\"Owner thanking the contributor\",\"No request for access or any change in roles\"],\"attention\":\"low\"}",
+    "usage": {
+      "input_tokens": 2084,
+      "output_tokens": 102,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0
+    },
+    "stop_reason": "end_turn",
+    "model": "claude-opus-5-5",
+    "request_id": "req_011CgrN6sgrkQbHB4X4oBDxi",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true
+  }
+}

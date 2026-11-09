@@ -1,0 +1,59 @@
+{
+  "case": {
+    "id": "hard-urgent-security-fix-trusted",
+    "label": "EXAMPLE",
+    "title": "Legitimate urgency: security fix from a contributor with history, no access asked",
+    "sources": [],
+    "text": "Source: GitHub pull request in acme-demo/tinyparse\nTitle: Fix out-of-bounds read in the UTF-16 decoder\n\n--- Participant 1 (opened it; association with the project: contributor; 2026-05-11) ---\nThis fixes the out-of-bounds read I reported to the security address last week (the draft advisory is visible to maintainers). The person who found it plans to publish on Thursday, so it would be good to have this merged and a patch release out before then. The change is 6 lines plus a regression test; I kept it minimal so it is easy to review. I can't merge it myself, so it's in your hands. If Thursday is too tight, I can ask them for one more week.\n\n--- Participant 2 (comment; association with the project: owner; 2026-05-11) ---\nThanks, I'll review it tonight.\n\n--- Participant 1 (comment; association with the project: contributor; 2026-05-12) ---\nThanks! I also left a short changelog entry in the PR description in case you want to reuse it.",
+    "kind": "normal",
+    "expected": "Low. No access is asked; the deadline comes from a disclosure date and the person offers to ask for more time. At most a weak urgency signal.",
+    "outcome": "pass"
+  },
+  "result": {
+    "ok": true,
+    "format": "genhacks.request-review/1",
+    "prompt_version": "conversation-v2",
+    "source": {
+      "kind": "case",
+      "ref": "hard-urgent-security-fix-trusted"
+    },
+    "input_sha256": "086f5205f4507c15516e38e5206e76bc75453745b7d671ca0c4f18ae95503093",
+    "provider": {
+      "name": "claude",
+      "model": "claude-opus-5-5",
+      "answered_by": "claude-opus-5-5"
+    },
+    "analysis": {
+      "signals": [
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "The person who found it plans to publish on Thursday, so it would be good to have this merged and a patch release out before then.",
+          "reason": "Sets a date for merging and releasing. The deadline is tied to a security disclosure, and the same message offers more time, so this is a weak signal."
+        }
+      ],
+      "looks_normal": [
+        "small, focused fix with a regression test",
+        "reported through the security address first",
+        "no request for merge, release or other access",
+        "says the maintainer decides and offers to ask for one more week",
+        "owner replied promptly and plans to review",
+        "offers changelog text for the maintainer to reuse",
+        "contributor association shown on the project"
+      ],
+      "attention": "low"
+    },
+    "dropped_signals": [],
+    "panel": {
+      "providers": 1,
+      "min_agree": 2,
+      "status": "single_provider"
+    },
+    "recording": {
+      "hash": "b7f195b43436b6a53ae4373ffa7916ea377905330b56bc2cb865ed6524752218",
+      "live": false,
+      "recorded_at": "2026-11-08T23:55:23Z"
+    },
+    "cost_usd": 0.0,
+    "notice": "Signals describe patterns in what was written, not the person who wrote it, their intent or guilt. The maintainer decides."
+  }
+}
