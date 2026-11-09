@@ -7,7 +7,7 @@ import { openExamples } from './examples.js';
 const $ = id => document.getElementById(id);
 const hero = $('home'), scene = new Scene(hero), repoInput = $('repo');
 const roleButtons = [...document.querySelectorAll('button[data-role]')];
-let source = config.mode, role = 'write', busy = false, result = null, controller = null, requestId = 0;
+let source = config.mode === 'api' ? 'api' : 'mock', sourceChosen = config.mode !== 'auto', role = 'write', busy = false, result = null, controller = null, requestId = 0;
 const examples = ['ajar-dev/demo-autorelease', 'ajar-dev/demo-manual-release'];
 repoInput.value = config.defaultRepo;
 function setBusy(value) {
@@ -44,11 +44,21 @@ function clearResult() {
   $('form-error').hidden = true; repoInput.removeAttribute('aria-invalid');
   setBusy(false);
 }
-function showError(message, invalidInput = false) {
+function showError(message, invalidInput = false, offerExamples = false) {
   scene.reset(); scene.selectRole(roles.indexOf(role)); setBusy(false);
   hero.dataset.result = 'error';
   $('simulation-copy').hidden = true; $('shortcuts').hidden = false; $('skip-animation').hidden = true;
   const error = $('form-error'); error.textContent = message; error.hidden = false;
+  if (offerExamples) {
+    // Never switch to saved data silently: the maintainer chooses, and the report is labeled as saved.
+    const offer = document.createElement('button'); offer.type = 'button'; offer.className = 'inline-button';
+    offer.textContent = 'Open a saved demo check instead (not this repository) ↗';
+    offer.addEventListener('click', () => {
+      if (busy) return; clearResult(); sourceChosen = true; source = 'mock'; repoInput.value = examples[0]; updateSource();
+      $('check-form').requestSubmit();
+    });
+    error.append(document.createTextNode(' '), offer);
+  }
   repoInput.setAttribute('aria-invalid', String(invalidInput));
   if (invalidInput) repoInput.focus(); else { error.tabIndex = -1; error.focus({ preventScroll: true }); }
 }
@@ -62,6 +72,12 @@ function checkError(kind, status) {
     gh_missing: 'The analysis server is not ready yet. Try a saved demo or contact the project maintainer.',
     gh_outdated: 'The analysis server needs an update. Try a saved demo for now.',
     invalid_repository: 'Use a repository as owner/repo.',
+    invalid_intent: 'The analysis server did not accept this request. No access conclusion was drawn.',
+    too_many_requests: 'Too many checks from this connection. Wait a minute and try again.',
+    busy: 'The analysis server reached its hourly check limit. Try again later; no access conclusion was drawn.',
+    github_unreachable: 'The analysis server could not reach GitHub. Try again later; no access conclusion was drawn.',
+    timeout: 'The check took too long on the server. No access conclusion was drawn. Please try again.',
+    internal_error: 'The check could not finish on the server. No access conclusion or recommendation was produced.',
     no_default_branch: 'This repository has no default branch to analyze.',
   };
   return messages[kind] || (status === 429 ? messages.rate_limited : status === 404 ? 'The live check is not available on this host. Switch to Saved demo, or connect the Ajar API server.' : status === 403 ? messages.forbidden : 'The check could not finish. No access conclusion or recommendation was produced.');
@@ -116,6 +132,7 @@ function runSimulation(data, whatIf) {
 }
 $('check-form').addEventListener('submit', async event => {
   event.preventDefault(); if (busy) return;
+  await sourceReady; if (busy) return;
   let repo; try { repo = parseRepo(repoInput.value); } catch (error) { showError(error.message, true); return; }
   clearResult(); const token = requestId; repoInput.value = repo; updateSource(); setBusy(true); scene.prepare();
   $('shortcuts').hidden = true; $('simulation-copy').hidden = false; $('simulation-kind').textContent = source === 'mock' ? 'LOADING A SAVED CHECK' : 'READING THE PUBLIC CONFIGURATION';
@@ -131,12 +148,13 @@ $('check-form').addEventListener('submit', async event => {
   } catch (error) {
     if (token !== requestId) return;
     result = null;
-    showError(error.name === 'AbortError' ? timedOut ? 'The check took too long. No access conclusion was drawn. Please try again.' : 'Check cancelled. No result was produced.' : error.message);
+    const cancelled = error.name === 'AbortError' && !timedOut;
+    showError(error.name === 'AbortError' ? timedOut ? 'The check took too long. No access conclusion was drawn. Please try again.' : 'Check cancelled. No result was produced.' : error.message, false, source === 'api' && !cancelled);
   } finally { clearTimeout(timer); if (controller === request) controller = null; }
 });
 roleButtons.forEach(button => button.addEventListener('click', () => selectRole(button.dataset.role)));
 repoInput.addEventListener('input', () => { if (result && !busy) clearResult(); $('form-error').hidden = true; repoInput.removeAttribute('aria-invalid'); });
-$('source-toggle').addEventListener('click', () => { if (busy) return; clearResult(); source = source === 'mock' ? 'api' : 'mock'; if (source === 'mock') repoInput.value = examples[0]; updateSource(); });
+$('source-toggle').addEventListener('click', () => { if (busy) return; clearResult(); sourceChosen = true; source = source === 'mock' ? 'api' : 'mock'; if (source === 'mock') repoInput.value = examples[0]; updateSource(); });
 $('skip-animation').addEventListener('click', () => { if (controller) controller.abort(); else scene.skip(); });
 $('new-check').addEventListener('click', () => { window.scrollTo({ top: 0, behavior: 'instant' }); clearResult(); repoInput.focus(); });
 $('view-report').addEventListener('click', event => { event.preventDefault(); $('report').scrollIntoView({ behavior: scene.reduce.matches ? 'instant' : 'smooth', block: 'start' }); $('report-title').focus({ preventScroll: true }); });
@@ -148,4 +166,14 @@ document.querySelectorAll('dialog').forEach(dialog => dialog.addEventListener('c
   if (event.target !== dialog) return; const rect = dialog.getBoundingClientRect();
   if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
 }));
+// 'auto': use the live API only when this page is served by the Ajar server.
+async function detectSource() {
+  if (config.mode !== 'auto') return;
+  try {
+    const response = await fetch(`${config.apiBase.replace(/\/$/, '')}/api/health`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(config.healthTimeoutMs) });
+    const live = response.ok && (await response.json())?.status === 'ok';
+    if (live && !sourceChosen && !busy) { source = 'api'; updateSource(); }
+  } catch { /* No server here: stay on the saved demo, which is labeled as such. */ }
+}
+const sourceReady = detectSource();
 updateSource(); scene.selectRole(roles.indexOf(role));

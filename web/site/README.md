@@ -10,20 +10,22 @@ From the repository root:
 python -m http.server 8780 --bind 127.0.0.1 --directory web/site
 ```
 
-Open http://127.0.0.1:8780. Use HTTP rather than opening index.html directly: ES modules and saved JSON require a server. No npm install or build step is required.
+Open http://127.0.0.1:8780 (Saved demo only). For live checks, run the Ajar server instead, with `AJAR_GITHUB_TOKEN` already set in the environment: `.venv/bin/python -m ajar.server`, then open http://127.0.0.1:8000. Use HTTP rather than opening index.html directly: ES modules and saved JSON require a server. No npm install or build step is required.
 
 ## Saved demo and API
 
-`js/config.js` defaults to `mode: 'mock'`. The header switch changes between Saved demo and Live API for the current page session. Saved demo contains the two supplied check outputs in `mock/`; it does not analyze arbitrary repositories or present saved results as live.
+`js/config.js` defaults to `mode: 'auto'`. On load the page asks `GET /api/health`: when the Ajar server answers (`python -m ajar.server`, see `../../docs/deploy.md`), it starts in Live API; on a plain static server or offline it stays on Saved demo. `'api'` and `'mock'` force one source. The header switch changes between Saved demo and Live API for the current page session. Saved demo contains the two supplied check outputs in `mock/`; it does not analyze arbitrary repositories or present saved results as live.
 
-When the separately developed server is ready, set `mode: 'api'` and serve this folder from that server. Keep `apiBase: ''` for the same origin, or explicitly configure the server origin and its CORS policy. The browser sends:
+If a live check fails, the page shows the error and offers a button to open a saved demo check instead. It never switches to saved data without that click, and a saved check is always labeled as such.
+
+The browser sends:
 
 ```http
 GET /api/check?repo=OWNER%2FREPO&intent=prepare-release
 Accept: application/json
 ```
 
-The endpoint must return the unchanged `ajar check --json` schema version 1 described in `../../docs/json-output.md`. Errors can return `{ "ok": false, "error": { "kind": "not_found" } }`; HTTP 429 is also recognized. Server credentials remain on the server. This folder implements no backend, stores no tokens and makes no AI calls.
+The endpoint returns the unchanged `ajar check --json` schema version 1 described in `../../docs/json-output.md`. Errors return `{ "ok": false, "error": { "kind": "...", "message": "..." } }` with a matching HTTP status (400, 403, 404, 422, 429, 500, 502, 503, 504). Server credentials remain on the server. This folder implements no backend, stores no tokens and makes no AI calls.
 
 ## Scene and result model
 
@@ -73,4 +75,4 @@ npm test
 
 The offline tests cover supplied JSON, unknown/unavailable/gated outcomes, what-if immutability, precomputed-review provenance, seesaw attachment, responsive target alignment, entry gating, two-arm anatomy, Gemini connectivity, atlas bounds and versioning, clock pauses, handle reach and ladder-following paths. Run the tests from the full repository checkout: provenance checks also read the original precomputed analyses outside this folder.
 
-Browser checks performed at 1280 x 720 and 390 x 844: initial scene, reachable and blocked results, report/evidence, examples, historical replay, keyboard tabs/Escape, and API error presentation. API checks use a local test double, not the separately supplied production server. Integration with that server and deployment remain to be done by its owner.
+Browser checks performed at 1280 x 720 and 390 x 844: initial scene, reachable and blocked results, report/evidence, examples, historical replay, keyboard tabs/Escape, and API error presentation. Those API checks used a local test double. The server in `ajar/server/` was checked with HTTP requests and its own tests, not yet in a browser; deployment is a separate step (`../../docs/deploy.md`).
