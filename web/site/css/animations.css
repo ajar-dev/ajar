@@ -12,6 +12,7 @@
 }
 .actor-label {top:calc(87.5% + 3px)}
 @media(max-width:600px){
+  .hero.is-running h1{position:absolute;width:1px;height:1px;padding:0;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .actor-anchor[data-inside=true] .actor-label{padding:2px;letter-spacing:0}
   .actor-anchor[data-inside=true] .actor-label:before{display:none}
 }

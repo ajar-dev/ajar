@@ -18,7 +18,7 @@ test('seated characters remain attached to opposite seats; Gemini stays above', 
 });
 test('reduced motion keeps the playground static', () => assert.deepEqual(leisureState(0,true),leisureState(1000,true)));
 test('three characters probe separate doors, window and roof', () => {
-  const a = simulationFrame(modelFor(auto,'write'), .6).actors;
+  const a = simulationFrame(modelFor(auto,'write'), .655).actors;
   assert.equal(a[0].y,housePoint({x:0,y:1400},layout).y); assert.equal(a[1].y,housePoint(windowEntry,layout).y); assert.equal(a[2].y,housePoint(roofEntry,layout).y);
   assert.ok(a.every(x=>x.red)); assert.ok(a[0].x<a[1].x);
 });
@@ -34,7 +34,7 @@ test('each explicitly confirmed credential channel can lead the others inside', 
 });
 test('door, window and roof attempts have distinct cels and stop at a blocked result', () => {
   const model = modelFor(manual,'write');
-  const f = simulationFrame(model,.60);
+  const f = simulationFrame(model,.655);
   assert.deepEqual(f.actors.map(a=>a.pose),['push','push','probe']);
   assert.deepEqual(f.attempts,[true,true,true]);
   assert.equal(simulationFrame(model,.37).actors[1].pose,'climb');

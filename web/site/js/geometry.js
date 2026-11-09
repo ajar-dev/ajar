@@ -3,6 +3,14 @@
 export const doorCenters = [1096, 1326, 1556, 1785];
 export const windowEntry = { x: 1900, y: 1266 };
 export const roofEntry = { x: 1840, y: 1010 };
+export const inspectionSites = Object.freeze({
+  'left-window': { actor:1,label:'the left window',point:{x:980,y:1266} },
+  'side-hatch': { actor:1,label:'the side hatch',point:{x:980,y:1414} },
+  'right-window': { actor:1,label:'the right window',point:windowEntry },
+  chimney: { actor:2,label:'the chimney',point:{x:1260,y:824} },
+  skylight: { actor:2,label:'the skylight',point:{x:1532,y:912} },
+  'roof-hatch': { actor:2,label:'the roof hatch',point:roofEntry },
+});
 export function layoutFor(width) {
   return width <= 600
     ? { house: { scale: .82, x: 379.2, y: 82 }, playground: { x: 1160, y: 1320, half: 188, floor: 1405 } }

@@ -1,6 +1,6 @@
 import { leisureState,simulationFrame,resultFrame,SIMULATION_MS,doorCenters } from './motion.js';
 import { seesawMarkup,entryPropsMarkup } from './props.js';
-import { layoutFor,houseTransform } from './geometry.js';
+import { layoutFor,houseTransform,inspectionSites } from './geometry.js';
 import { SpritePlayer,loadBank } from './sprite-player.js';
 import { AnimationClock } from './animation-clock.js';
 const names=['claude','chatgpt','gemini'],labels=['Claude','GPT','Gemini'];
@@ -17,8 +17,8 @@ export class Scene {
     this.structure=document.createElement('div');this.structure.className='house-structure';
     this.structure.append(this.bg.querySelector('img[src$="house.webp"]'));this.bg.append(this.structure);
     this.structure.style.transform=houseTransform(this.layout);this.structure.insertAdjacentHTML('beforeend',entryPropsMarkup());
-    this.windowPanel=this.structure.querySelector('[data-window-panel]');this.roofPanel=this.structure.querySelector('[data-roof-panel]');
-    this.ladder=this.structure.querySelector('[data-prop="ladder"]');this.roofLadder=this.structure.querySelector('[data-prop="roof-ladder"]');
+    this.entries=[...this.structure.querySelectorAll('[data-entry-id]')].map(group=>({id:group.dataset.entryId,kind:group.dataset.entryKind,group,panel:group.querySelector('[data-entry-panel]')}));
+    this.leftLadder=this.structure.querySelector('[data-prop="left-ladder"]');this.ladder=this.structure.querySelector('[data-prop="ladder"]');this.roofLadder=this.structure.querySelector('[data-prop="roof-ladder"]');
     this.fg=document.createElement('div');this.fg.className='world foreground-world';this.fg.setAttribute('aria-hidden','true');hero.append(this.fg);
     this.fg.innerHTML=seesawMarkup(this.layout);this.beam=this.fg.querySelector('[data-prop="seesaw-beam"]');
     this.markers=document.createElement('div');this.markers.className='house-markers';this.markers.style.transform=houseTransform(this.layout);this.fg.append(this.markers);
@@ -69,6 +69,7 @@ export class Scene {
     style(item.sprite,'transform',`scale(${a.scale??1})`);
     data(item.anchor,'expression',a.red?'angry':['sit','laugh','wave'].includes(a.pose)?'happy':'neutral');data(item.anchor,'action',a.pose);
     data(item.anchor,'inside',String(Boolean(a.inside)));
+    data(item.anchor,'target',a.target||'');
     item.player.draw(a.red?'red':'normal',a.pose,this.clock.elapsed,this.reduce.matches);
   }
   setDoor(i,open,sign='') {
@@ -80,10 +81,15 @@ export class Scene {
   }
   setEntries(f) {
     const shake=this.reduce.matches?0:Math.sin(this.clock.elapsed/1200*Math.PI*2)*2;
-    attr(this.windowPanel,'transform',f.openWindow?'translate(1407 0) scale(.25 1)':f.attempts?.[1]?`translate(${shake.toFixed(2)} 0)`:'');
-    attr(this.roofPanel,'transform',f.openRoof?'rotate(-65 4 4)':f.attempts?.[2]?`translate(0 ${(Math.abs(shake)*.3).toFixed(2)})`:'');
+    for(const entry of this.entries){
+      const open=f.openSites?.includes(entry.id)||false;
+      const who=inspectionSites[entry.id].actor;
+      const trying=Boolean(f.attempts?.[who]&&f.locations?.[who]===entry.id);
+      const transform=open?(entry.kind==='window'?'translate(9 0) scale(.25 1)':'rotate(-65 4 4)'):trying?(who===1?`translate(${shake.toFixed(2)} 0)`:`translate(0 ${(Math.abs(shake)*.3).toFixed(2)})`):'';
+      attr(entry.panel,'transform',transform);data(entry.group,'active',String(trying));data(entry.group,'open',String(open));
+    }
     for(const [i,d] of this.doorItems.entries())style(d.image,'transform',f.attempts?.[0]&&f.attemptDoor===i?`translateX(${(shake*.4).toFixed(2)}px)`:'');
-    attr(this.ladder,'opacity',f.ladder&&!f.roofLadder?'.9':'0');attr(this.roofLadder,'opacity',f.roofLadder?'.9':'0');
+    attr(this.leftLadder,'opacity',f.ladderSide==='left'?'.9':'0');attr(this.ladder,'opacity',f.ladderSide==='right'&&!f.roofLadder?'.9':'0');attr(this.roofLadder,'opacity',f.roofLadder?'.9':'0');
   }
   renderLeisure() {
     this.frozen=leisureState(this.idleMs/1000,this.reduce.matches,this.layout);
@@ -135,12 +141,12 @@ export class Scene {
     }).catch(()=>{if(generation===this.generation)onError('The animation assets could not load. Reload the page and try again.');});
   }
   applyFrame(f) {
-    data(this.hero,'sceneStage',f.stage);this.actors.forEach((_,i)=>this.setActor(i,{...f.actors[i],inside:f.inside}));
+    data(this.hero,'sceneStage',f.stage);this.actors.forEach((_,i)=>this.setActor(i,{...f.actors[i],inside:f.inside,target:f.locations?.[i]}));
     this.doorItems.forEach((_,i)=>this.setDoor(i,Boolean(f.openDoor&&i===this.lastModel.rank),['blocked','approval','unknown'].includes(f.stage)&&i===this.lastModel.rank?f.stage==='unknown'?'?':'lock':''));this.setEntries(f);
   }
   drawProgress(p) {
     if(!this.active)return;const f=simulationFrame(this.active.model,p,this.frozen,this.layout);this.applyFrame(f);
-    const messages={reacting:'Playtime pauses. The three guides get ready…','leaving-play':'Claude and GPT hop off. Gemini heads for the house…','separate-routes':'Claude takes the doors, GPT the window, Gemini the roof…','trying-entries':'Claude tests the door. GPT checks the window. Gemini peeks into the roof…','route-confirmed':`${labels[f.winner]} signals a confirmed entry. The others notice…`,joining:'The others follow the confirmed route…',entering:'Following the checked permission route inside…',inside:'The checked permissions allow a route to a credential.',approval:'The credential route requires another person’s approval.',unknown:'The route is unknown. That does not count as protection.',blocked:'No credential route was found in this configuration.',unavailable:'This role is not available on this repository.'};
+    const messages={reacting:'Playtime pauses. The three guides get ready…','leaving-play':'Claude and GPT hop off. Gemini heads for the house…','separate-routes':'Claude takes the doors. GPT explores the side of the house; Gemini the roof…','trying-entries':`GPT explores ${inspectionSites[f.locations?.[1]]?.label}; Gemini explores ${inspectionSites[f.locations?.[2]]?.label}…`,'route-confirmed':`${labels[f.winner]} signals a confirmed entry. The others notice…`,joining:'The others follow the confirmed route…',entering:'Following the checked permission route inside…',inside:'The checked permissions allow a route to a credential.',approval:'The credential route requires another person’s approval.',unknown:'The route is unknown. That does not count as protection.',blocked:'No credential route was found in this configuration.',unavailable:'This role is not available on this repository.'};
     if(f.inside)data(this.hero,'tone','alert');const message=messages[f.stage];if(message!==this.lastMessage){this.lastMessage=message;this.active.onPhase(message);}
   }
   drawResult(){this.applyFrame(resultFrame(this.lastModel,this.resultMs/1000,this.layout,this.frozen));}

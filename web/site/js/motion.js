@@ -1,6 +1,6 @@
-import { layoutFor,housePoint,doorCenters,windowEntry,roofEntry } from './geometry.js';
+import { layoutFor,housePoint,doorCenters,windowEntry,roofEntry,inspectionSites } from './geometry.js';
 export { doorCenters } from './geometry.js';
-export const SIMULATION_MS=18400;
+export const SIMULATION_MS=24000;
 export const clamp=x=>Math.max(0,Math.min(1,x));
 const ease=x=>{x=clamp(x);return x*x*(3-2*x);};
 const point=(a,b,t)=>{t=ease(t);return{x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t};};
@@ -31,14 +31,47 @@ export function entryForModel(model) {
   for(const id of Object.keys(ids))if(model.caps?.[id]?.status==='yes')return ids[id];
   return null;
 }
+function gptPatrol(p,begin,ground,hp,scale) {
+  const left=hp(inspectionSites['left-window'].point),hatch=hp(inspectionSites['side-hatch'].point),right=hp(windowEntry);
+  const leftBase=hp({x:926,y:1400}),leftSill=hp({x:926,y:1266}),rightBase=hp({x:1960,y:1400}),rightSill=hp({x:1960,y:1266});
+  let position,pose,site=p<.33?'left-window':p<.44?'side-hatch':'right-window';
+  if(p<.06){position=begin;pose='ready';}
+  else if(p<.14){position=hop(begin,ground,(p-.06)/.08,38);pose='enter';}
+  else if(p<.22){position=point(ground,leftBase,(p-.14)/.08);pose='walk';}
+  else if(p<.26){position=point(leftBase,leftSill,(p-.22)/.04);pose='climb';}
+  else if(p<.28){position=point(leftSill,left,(p-.26)/.02);pose='walk';}
+  else if(p<.33){position=left;pose=p<.295?'inspect':'push';}
+  else if(p<.35){position=point(left,leftSill,(p-.33)/.02);pose='walk';}
+  else if(p<.38){position=point(leftSill,leftBase,(p-.35)/.03);pose='climb';}
+  else if(p<.395){position=point(leftBase,hatch,(p-.38)/.015);pose='walk';}
+  else if(p<.44){position=hatch;pose='push';}
+  else if(p<.575){
+    const u=(p-.44)/.135;position=point(hatch,rightBase,u);position.y+=Math.sin(clamp(u)*Math.PI)*28*scale;pose='walk';
+  }
+  else if(p<.615){position=point(rightBase,rightSill,(p-.575)/.04);pose='climb';}
+  else if(p<.625){position=point(rightSill,right,(p-.615)/.01);pose='walk';}
+  else{position=right;pose='push';}
+  return{actor:actor(position,pose),site,ladderSide:p>=.22&&p<.38?'left':p>=.575?'right':null};
+}
+function geminiPatrol(p,begin,hp) {
+  const chimney=hp(inspectionSites.chimney.point),skylight=hp(inspectionSites.skylight.point),hatch=hp(roofEntry);
+  let position,pose,site=p<.30?'chimney':p<.48?'skylight':'roof-hatch';
+  if(p<.06){position=begin;pose='alert';}
+  else if(p<.22){position=hop(begin,chimney,(p-.06)/.16,44);pose='fly';}
+  else if(p<.30){position=chimney;pose=p<.235?'inspect':'probe';}
+  else if(p<.40){position=hop(chimney,skylight,(p-.30)/.10,38);pose='fly';}
+  else if(p<.48){position=skylight;pose=p<.415?'inspect':'probe';}
+  else if(p<.58){position=hop(skylight,hatch,(p-.48)/.10,32);pose='fly';}
+  else{position=hatch;pose=p<.595?'inspect':'probe';}
+  return{actor:actor(position,pose),site};
+}
 function probes(model,p,start,layout) {
   const hp=v=>housePoint(v,layout),begin=start.actors;
   const ground=[{x:begin[0].x-22,y:layout.playground.floor},{x:begin[1].x+22,y:layout.playground.floor}];
-  const cBase=hp({x:1096,y:1400}),gBase=hp({x:1960,y:1400});
-  let c,g,cPose='walk',gPose='walk',door=0;
-  if(p<.06){c=begin[0];g=begin[1];cPose=gPose='ready';}
-  else if(p<.14){c=hop(begin[0],ground[0],(p-.06)/.08,44);g=hop(begin[1],ground[1],(p-.06)/.08,38);cPose=gPose='enter';}
-  else if(p<.32){c=point(ground[0],cBase,(p-.14)/.18);g=point(ground[1],gBase,(p-.14)/.18);}
+  const cBase=hp({x:1096,y:1400});let c,cPose='walk',door=0;
+  if(p<.06){c=begin[0];cPose='ready';}
+  else if(p<.14){c=hop(begin[0],ground[0],(p-.06)/.08,44);cPose='enter';}
+  else if(p<.32)c=point(ground[0],cBase,(p-.14)/.18);
   else {
     const route=model.route?.length?model.route:[model.rank];
     const scaled=clamp((p-.32)/.34)*route.length;
@@ -46,13 +79,9 @@ function probes(model,p,start,layout) {
     c=point(hp({x:index?doorCenters[route[index-1]]:1096,y:1400}),hp({x:doorCenters[door],y:1400}),local/.38);
     cPose=local<.38?'walk':['knock','handle','push'][index%3];
     if(cPose==='handle')c.y-=Math.sin(clamp((local-.38)/.62)*Math.PI)*Math.max(0,111*layout.house.scale-88);
-    const sill=hp({x:1960,y:1266});
-    g=p<.43?point(gBase,sill,(p-.32)/.11):point(sill,hp(windowEntry),(p-.43)/.02);
-    gPose=p<.43?'climb':p<.45?'walk':p<.50?'inspect':p<.62?'push':'inspect';
   }
-  const gem=point(begin[2],hp(roofEntry),clamp((p-.06)/.32));
-  const gemPose=p<.06?'alert':p<.38?'fly':p<.47?'inspect':p<.62?'probe':'inspect';
-  return{actors:[actor(c,cPose),actor(g,gPose),actor(gem,gemPose)],door};
+  const gpt=gptPatrol(p,begin[1],ground[1],hp,layout.house.scale),gem=geminiPatrol(p,begin[2],hp);
+  return{actors:[actor(c,cPose),gpt.actor,gem.actor],door,locations:[null,gpt.site,gem.site],ladderSide:gpt.ladderSide};
 }
 function path(points,u,poses) {
   const scaled=clamp(u)*(points.length-1),i=Math.min(points.length-2,Math.floor(scaled));
@@ -71,9 +100,9 @@ function followers(at,winner,entry,u,layout) {
 }
 export function simulationFrame(model,progress,start=leisureState(0),layout=layoutFor(1280)) {
   const p=clamp(progress),winner=entryForModel(model),hp=v=>housePoint(v,layout);
-  if(model.outcome==='unavailable')return{actors:start.actors,stage:'unavailable',winner:null,attempts:[false,false,false],openDoor:false,openWindow:false,openRoof:false,inside:false};
+  if(model.outcome==='unavailable')return{actors:start.actors,stage:'unavailable',winner:null,attempts:[false,false,false],openDoor:false,openWindow:false,openRoof:false,inside:false,locations:[null,null,null],openSites:[]};
   const probe=probes(model,Math.min(p,.66),start,layout);
-  let actors=probe.actors,stage=p<.06?'reacting':p<.14?'leaving-play':p<.45?'separate-routes':'trying-entries';
+  let actors=probe.actors,stage=p<.06?'reacting':p<.14?'leaving-play':p<.28?'separate-routes':'trying-entries';
   let attempts=actors.map(a=>['knock','handle','push','probe'].includes(a.pose));
   if(p>=.66) {
     attempts=[false,false,false];
@@ -96,9 +125,10 @@ export function simulationFrame(model,progress,start=leisureState(0),layout=layo
       }
     }
   }
-  return{stage,winner,actors,attempts,attemptDoor:probe.door,inside:stage==='inside',
+  return{stage,winner,actors,attempts,attemptDoor:probe.door,inside:stage==='inside',locations:probe.locations,
+    openSites:winner===1&&p>=.66?['right-window']:winner===2&&p>=.66?['roof-hatch']:[],
     openDoor:winner===0&&p>=.66,openWindow:winner===1&&p>=.66,openRoof:winner===2&&p>=.66,
-    ladder:p>=.32,roofLadder:winner===2&&p>=.72,
+    ladder:Boolean(probe.ladderSide),ladderSide:p>=.72&&winner!==null?'right':probe.ladderSide,roofLadder:winner===2&&p>=.72,
   };
 }
 export function resultFrame(model,seconds,layout=layoutFor(1280),start=leisureState(0,false,layout)) {
