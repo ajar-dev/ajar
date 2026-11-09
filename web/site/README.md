@@ -29,7 +29,7 @@ The endpoint must return the unchanged `ajar check --json` schema version 1 desc
 
 The approved Claude, GPT and Gemini pixel characters are retained at small scale. Claude and GPT sit on a slowly moving seesaw with happy eyes; Gemini floats above. Clicking Check freezes the playground while the report loads. Only a valid public-repository result starts the angry red-eye sequence. Errors restore play without an invasion or a verdict.
 
-Claude probes the doors, GPT climbs to the window and Gemini approaches the roof. These routes illustrate one rule-based permission result; they are not independent model findings or vulnerability scans. A confirmed credential channel chooses the guide who signals an entrance; the others follow inside. Unknown, approval-gated and blocked results never open an entrance. The result depends on capability statuses, never the repository name. All three confirmed credential channel types are supported.
+The enlarged house sits to the right of the courtyard, with the characters higher in the viewport. Claude knocks at each door, GPT climbs and tugs at the window, and Gemini peers into the roof opening. Each attempt has its own eight-cel animation. Closed entries move slightly under their hands without opening. Shared responsive geometry keeps the house, seats, characters and entry points aligned. These routes illustrate one rule-based permission result; they are not independent model findings or vulnerability scans. A confirmed credential channel chooses the guide who signals an entrance; the others follow inside. Unknown, approval-gated and blocked results never open an entrance. The result depends on capability statuses, never the repository name. All three confirmed credential channel types are supported.
 
 `read` is context only: the CLI does not calculate that role, so credential reach stays unknown. Admin uses the requested fixed full-control context. `triage`, `write` and `maintain` use the supplied availability and capabilities. Unread configuration never becomes a protected conclusion. The protection preview uses only the server's simulation and preserves the report of the checked configuration.
 
@@ -50,6 +50,6 @@ cd web/site
 npm test
 ```
 
-The 24 offline tests cover supplied JSON, unknown/unavailable/gated outcomes, what-if immutability, precomputed-review provenance, seesaw attachment, separate routes, and entry gating for all three credential channels.
+The 26 offline tests cover supplied JSON, unknown/unavailable/gated outcomes, what-if immutability, precomputed-review provenance, seesaw attachment, responsive target alignment, distinct attempt cels, and entry gating for all three credential channels. Run the tests from the full repository checkout: provenance checks also read the original precomputed analyses outside this folder.
 
 Browser checks performed at 1280 x 720 and 390 x 844: initial scene, reachable and blocked results, report/evidence, examples, historical replay, keyboard tabs/Escape, and API error presentation. API checks use a local test double, not the separately supplied production server. Integration with that server and deployment remain to be done by its owner.

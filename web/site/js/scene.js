@@ -1,5 +1,6 @@
 import { leisureState, simulationFrame, doorCenters as doors } from './motion.js';
 import { seesawMarkup, entryPropsMarkup } from './props.js';
+import { layoutFor, houseTransform } from './geometry.js';
 const names = ['claude', 'chatgpt', 'gemini'];
 const labels = ['Claude', 'GPT', 'Gemini'];
 const colors = ['#D37A58', '#7E91E8', '#7299E8'];
@@ -8,14 +9,19 @@ const lockSVG = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="9" w
 
 export class Scene {
   constructor(hero) {
-    this.hero = hero; this.bg = document.querySelector('#world');
-    this.bg.insertAdjacentHTML('beforeend', entryPropsMarkup());
+    this.hero = hero; this.bg = document.querySelector('#world'); this.layout = layoutFor(innerWidth);
+    this.structure = document.createElement('div'); this.structure.className = 'house-structure';
+    this.structure.append(this.bg.querySelector('img[src$="house.webp"]')); this.bg.append(this.structure);
+    this.structure.style.transform = houseTransform(this.layout);
+    this.structure.insertAdjacentHTML('beforeend', entryPropsMarkup());
     this.windowPanel = this.bg.querySelector('[data-window-panel]');
     this.roofPanel = this.bg.querySelector('[data-roof-panel]');
     this.ladder = this.bg.querySelector('[data-prop="ladder"]');
     this.fg = document.createElement('div'); this.fg.className = 'world foreground-world';
     this.fg.setAttribute('aria-hidden', 'true'); hero.append(this.fg);
-    this.fg.innerHTML = seesawMarkup(); this.beam = this.fg.querySelector('[data-prop="seesaw-beam"]');
+    this.fg.innerHTML = seesawMarkup(this.layout); this.beam = this.fg.querySelector('[data-prop="seesaw-beam"]');
+    this.markers = document.createElement('div'); this.markers.className = 'house-markers';
+    this.markers.style.transform = houseTransform(this.layout); this.fg.append(this.markers);
     this.path = document.querySelector('#route-layer'); this.vault = document.querySelector('#vault-mark');
     this.fg.append(this.path, this.vault);
     this.reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -32,20 +38,21 @@ export class Scene {
       const label = document.createElement('span'); label.className = 'actor-label';
       label.style.setProperty('--actor-color', colors[i]); label.textContent = labels[i];
       actor.append(sprite, label); anchor.append(actor); this.fg.append(anchor);
-      const states = ['idle', 'walk', 'red-idle', 'red-walk', 'red-signal', ...(i < 2 ? ['happy-sit'] : [])];
+      const states = ['idle', 'walk', 'red-idle', 'red-walk', 'red-signal', ['red-knock','red-push','red-probe'][i], ...(i === 1 ? ['red-climb'] : []), ...(i < 2 ? ['happy-sit'] : [])];
       for (const state of states) { const preload = new Image(); preload.src = `assets/actors/${name}-${state}.webp`; }
       return { anchor, actor, img, state: '', name };
     });
     this.doorItems = doors.map((center, i) => {
       const image = new Image(); image.alt = ''; image.className = 'door-image';
-      image.style.left = `${(center - 65) / 28.8}%`; image.style.width = `${130 / 28.8}%`; image.src = 'assets/scene/door-closed.webp'; this.bg.append(image);
+      image.style.left = `${(center - 65) / 28.8}%`; image.style.width = `${130 / 28.8}%`; image.src = 'assets/scene/door-closed.webp'; this.structure.append(image);
       const marker = document.createElement('div'); marker.className = 'door-button'; marker.style.left = `${center / 28.8}%`;
       const caption = document.createElement('span'); caption.textContent = roleNames[i];
       const symbol = document.createElement('div'); symbol.className = 'door-symbol'; symbol.innerHTML = lockSVG;
-      marker.append(caption, symbol); this.fg.append(marker);
+      marker.append(caption, symbol); this.markers.append(marker);
       return { image, marker, symbol, open: false };
     });
     this.idleTime = 0; this.previousTime = null; this.reset();
+    this.viewport = matchMedia('(max-width:600px)'); this.viewport.addEventListener('change', () => this.reflow());
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) { cancelAnimationFrame(this.raf); this.raf = null; this.previousTime = null; }
       else this.start();
@@ -56,10 +63,12 @@ export class Scene {
     actor.anchor.style.transform = `translate3d(${data.x / 28.8}%,${data.y / 18}%,0)`;
     actor.actor.style.opacity = data.opacity ?? 1;
     actor.anchor.dataset.expression = data.red ? 'angry' : data.pose === 'happy-sit' ? 'happy' : 'neutral';
-    const state = data.pose === 'happy-sit' ? 'happy-sit' : data.pose === 'signal' ? 'red-signal' : `${data.red ? 'red-' : ''}${data.walking && !this.reduce.matches ? 'walk' : 'idle'}`;
+    actor.anchor.dataset.action = data.pose;
+    const action = ['signal','knock','push','probe','climb'].includes(data.pose);
+    const state = data.pose === 'happy-sit' ? 'happy-sit' : action ? `red-${data.pose}` : `${data.red ? 'red-' : ''}${data.walking && !this.reduce.matches ? 'walk' : 'idle'}`;
     if (actor.state !== state) {
       actor.img.src = `assets/actors/${actor.name}-${state}.webp`;
-      actor.actor.classList.toggle('is-animated', state.endsWith('walk') || state.endsWith('signal') || state === 'happy-sit');
+      actor.actor.classList.toggle('is-animated', state.endsWith('walk') || action || state === 'happy-sit');
       actor.state = state;
     }
   }
@@ -72,20 +81,22 @@ export class Scene {
     item.symbol.classList.toggle('is-shown', Boolean(symbol));
     item.symbol.innerHTML = symbol === '?' ? '<span>?</span>' : lockSVG;
   }
-  setEntries(frame, ladder = false) {
-    this.windowPanel.setAttribute('transform', frame.openWindow ? 'translate(1407 0) scale(.25 1)' : '');
-    this.roofPanel.setAttribute('transform', frame.openRoof ? 'rotate(-65 4 4)' : '');
+  setEntries(frame, ladder = false, p = 0) {
+    const shake = this.reduce.matches ? 0 : Math.sin(p * 120) * 3;
+    this.windowPanel.setAttribute('transform', frame.openWindow ? 'translate(1407 0) scale(.25 1)' : frame.attempts?.[1] ? `translate(${shake} 0)` : '');
+    this.roofPanel.setAttribute('transform', frame.openRoof ? 'rotate(-65 4 4)' : frame.attempts?.[2] ? `translate(0 ${Math.abs(shake)*.4})` : '');
+    this.doorItems.forEach((door,i) => { door.image.style.transform = frame.attempts?.[0] && frame.attemptDoor === i ? `translateX(${shake*.45}px)` : ''; });
     this.ladder.setAttribute('opacity', ladder ? '.9' : '0');
   }
   renderLeisure() {
-    this.frozen = leisureState(this.idleTime, this.reduce.matches);
+    this.frozen = leisureState(this.idleTime, this.reduce.matches, this.layout);
     this.beam.setAttribute('transform', `translate(1440 1450) rotate(${this.frozen.angle})`);
     this.frozen.actors.forEach((actor, i) => this.setActor(i, actor));
     this.hero.dataset.sceneStage = 'playing-together';
   }
   prepare() {
     if (this.mode === 'idle') this.renderLeisure();
-    this.frozen = this.frozen || leisureState(0, this.reduce.matches);
+    this.frozen = this.frozen || leisureState(0, this.reduce.matches, this.layout);
     this.mode = 'prepared'; this.previousTime = null;
     cancelAnimationFrame(this.raf); this.raf = null;
     this.fg.classList.add('playground-paused'); this.hero.dataset.sceneStage = 'preparing';
@@ -100,6 +111,18 @@ export class Scene {
     this.renderLeisure(); this.start();
   }
   selectRole(index) { this.doorItems.forEach((item, i) => item.marker.setAttribute('aria-pressed', String(i === index))); }
+  reflow() {
+    this.layout = layoutFor(innerWidth);
+    this.structure.style.transform = this.markers.style.transform = houseTransform(this.layout);
+    this.fg.querySelector('.playground-layer').remove(); this.fg.insertAdjacentHTML('afterbegin', seesawMarkup(this.layout));
+    this.beam = this.fg.querySelector('[data-prop="seesaw-beam"]');
+    this.frozen = leisureState(this.idleTime, this.reduce.matches, this.layout);
+    this.beam.setAttribute('transform', `translate(1440 1450) rotate(${this.frozen.angle})`);
+    if (this.active) this.drawProgress(Math.min(1,(performance.now()-this.active.started)/this.active.duration));
+    else if (this.mode === 'result' && this.lastModel) {
+      this.active = {model:this.lastModel,onPhase:()=>{}}; this.drawProgress(1); this.active = null;
+    } else { this.frozen.actors.forEach((a,i)=>this.setActor(i,a)); }
+  }
   start() {
     if (!this.raf && !document.hidden && ['idle', 'playing'].includes(this.mode) && !this.reduce.matches) this.raf = requestAnimationFrame(now => this.tick(now));
   }
@@ -118,22 +141,23 @@ export class Scene {
     if (this.mode !== 'prepared') this.prepare();
     this.mode = 'playing'; this.fg.classList.remove('playground-paused');
     this.hero.classList.add('is-running'); this.hero.dataset.tone = 'checking';
-    this.active = { model, started: performance.now(), duration: 11500, onPhase, onFinish };
+    this.lastModel = model;
+    this.active = { model, started: performance.now(), duration: 14200, onPhase, onFinish };
     this.selectRole(model.rank);
     if (this.reduce.matches || model.outcome === 'unavailable') this.skip();
     else { this.drawProgress(0); this.start(); }
   }
   drawProgress(p) {
     const a = this.active; if (!a) return;
-    const m = a.model, frame = simulationFrame(m, p, this.frozen);
+    const m = a.model, frame = simulationFrame(m, p, this.frozen, this.layout);
     this.hero.dataset.sceneStage = frame.stage;
-    this.doorItems.forEach((_, i) => this.setDoor(i, Boolean(frame.openDoor && i === m.rank), p >= .70 && i === m.rank && frame.winner === null && m.outcome !== 'unavailable' ? m.outcome === 'unknown' ? '?' : 'lock' : ''));
-    this.setEntries(frame, p > .18 && m.outcome !== 'unavailable');
+    this.doorItems.forEach((_, i) => this.setDoor(i, Boolean(frame.openDoor && i === m.rank), p >= .76 && i === m.rank && frame.winner === null && m.outcome !== 'unavailable' ? m.outcome === 'unknown' ? '?' : 'lock' : ''));
+    this.setEntries(frame, p > .18 && m.outcome !== 'unavailable', p);
     frame.actors.forEach((actor, i) => this.setActor(i, actor));
     const messages = {
       'leaving-play': 'Playtime pauses. The three guides split up…',
       'separate-routes': 'Claude checks the doors; GPT the window; Gemini the roof…',
-      'checking-entries': 'Waiting for the permission check to confirm an entry…',
+      'trying-entries': 'Claude knocks. GPT tugs at the window. Gemini peers into the roof…',
       'route-confirmed': `${labels[frame.winner]} signals a confirmed route. The others follow…`,
       entering: 'Following the confirmed route inside…', inside: 'The checked permissions allow a route to a credential.',
       approval: 'The credential route stops at another person’s approval.',

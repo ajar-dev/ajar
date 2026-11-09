@@ -1,6 +1,7 @@
 const r = (x, y, w, h, fill) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"/>`;
-export function seesawMarkup() {
+export function seesawMarkup(layout) {
   return `<svg class="playground-layer" viewBox="0 0 2880 1800" aria-hidden="true">
+    <g transform="translate(${layout.playground.x-1440} ${layout.playground.y-1450})">
     <g data-prop="seesaw-base" shape-rendering="crispEdges">
       ${r(1380,1534,120,5,'#547C6940')}
       <path d="M1404 1535H1476L1448 1458H1432Z" fill="#547C69"/>
@@ -12,6 +13,7 @@ export function seesawMarkup() {
       ${r(-160,-39,5,31,'#355749')}${r(155,-39,5,31,'#355749')}
       ${r(-166,-43,17,5,'#355749')}${r(149,-43,17,5,'#355749')}
       ${r(-9,-9,18,18,'#D3A85B')}${r(-3,-3,6,6,'#F4ECD9')}
+    </g>
     </g>
   </svg>`;
 }
