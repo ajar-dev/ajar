@@ -22,6 +22,7 @@ from fastapi.staticfiles import StaticFiles
 
 from ..core import check_repository
 from ..recommend import INTENTS
+from ..review.keyfile import DEFAULT_ENV_FILE, KeyFileError, load_value
 from .github_http import QueryTimeout, TokenGet, public_only
 
 log = logging.getLogger("ajar.server")
@@ -36,7 +37,8 @@ NAME_RE = re.compile(r"^[A-Za-z0-9._-]{1,100}$")
 CACHE_SECONDS = 600
 CACHE_MAX = 500
 PER_IP_LIMIT, PER_IP_WINDOW = 10, 60
-GLOBAL_LIMIT, GLOBAL_WINDOW = 300, 3600
+GLOBAL_LIMIT, GLOBAL_WINDOW = 200, 3600  # default; AJAR_HOURLY_LIMIT changes the limit
+GLOBAL_LIMIT_ENV = "AJAR_HOURLY_LIMIT"
 QUERY_TIMEOUT = 20
 MAX_PARALLEL = 4
 
@@ -89,6 +91,38 @@ def valid_repo(value: str | None) -> str | None:
     return value
 
 
+def hourly_limit(value: str | None) -> int:
+    """Checks per hour that read GitHub. Unset, empty or not a positive integer: the default."""
+    text = (value or "").strip()
+    if not text:
+        return GLOBAL_LIMIT
+    if text.isascii() and text.isdigit() and int(text) > 0:
+        return int(text)
+    log.warning("%s=%r is not a positive integer: using %d", GLOBAL_LIMIT_ENV, text[:20], GLOBAL_LIMIT)
+    return GLOBAL_LIMIT
+
+
+TOKEN_ENV = "AJAR_GITHUB_TOKEN"
+
+
+def server_token(environ=os.environ, env_file: Path = DEFAULT_ENV_FILE) -> str | None:
+    """The GitHub token: AJAR_GITHUB_TOKEN from the environment (the deploy), or else the same name
+    from ~/.config/genhacks/env (local runs; chmod 600). Never exported, printed or logged."""
+    value = (environ.get(TOKEN_ENV) or "").strip()
+    if value:
+        return value
+    if not Path(env_file).exists():
+        return None
+    try:
+        return load_value(TOKEN_ENV, env_file).reveal().strip() or None
+    except KeyFileError as error:  # the message never holds the value
+        log.warning("%s", error)
+        return None
+    except (OSError, UnicodeDecodeError):
+        log.warning("could not read %s", env_file)
+        return None
+
+
 def error_body(kind: str) -> dict:
     return {"schema_version": 1, "ok": False, "error": {"kind": kind, "message": MESSAGES[kind]}}
 
@@ -116,11 +150,11 @@ class Window:
 
 
 class Limits:
-    def __init__(self, clock: Callable[[], float]):
+    def __init__(self, clock: Callable[[], float], global_limit: int = GLOBAL_LIMIT):
         self.clock = clock
         self.lock = threading.Lock()
         self.per_ip: dict[str, Window] = {}
-        self.total = Window(GLOBAL_LIMIT, GLOBAL_WINDOW)
+        self.total = Window(global_limit, GLOBAL_WINDOW)
 
     def allow_ip(self, ip: str) -> bool:
         now = self.clock()
@@ -165,11 +199,13 @@ def default_check(repo: str, intent: str, token: str, deadline: float) -> dict:
 
 def create_app(token: str | None = None, check: Callable[[str, str, str, float], dict] = default_check,
                clock: Callable[[], float] = time.monotonic, site_dir: Path = SITE_DIR,
-               query_timeout: float = QUERY_TIMEOUT) -> FastAPI:
+               query_timeout: float = QUERY_TIMEOUT, global_limit: int | None = None) -> FastAPI:
     if token is None:
-        token = os.environ.get("AJAR_GITHUB_TOKEN", "").strip() or None
+        token = os.environ.get(TOKEN_ENV, "").strip() or None
+    if global_limit is None:
+        global_limit = hourly_limit(os.environ.get(GLOBAL_LIMIT_ENV))
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
-    limits, cache = Limits(clock), Cache(clock)
+    limits, cache = Limits(clock, global_limit), Cache(clock)
     parallel = asyncio.Semaphore(MAX_PARALLEL)
 
     def reply(kind: str | None, body: dict | None = None, headers: dict | None = None) -> JSONResponse:

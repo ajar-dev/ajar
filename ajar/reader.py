@@ -14,7 +14,8 @@ from urllib.parse import quote
 from .api import FATAL_KINDS, ApiResult, ReadStopped, gh_get
 from .workflow_parser import parse_workflow
 
-REPO_RE = re.compile(r"^(?!\.\.?/)[A-Za-z0-9_.-]+/(?!\.\.?$)[A-Za-z0-9_.-]+$")
+# Always used with fullmatch, and \Z instead of $: "$" would also accept a newline at the end.
+REPO_RE = re.compile(r"\A(?!\.\.?/)[A-Za-z0-9_.-]+/(?!\.\.?\Z)[A-Za-z0-9_.-]+\Z")
 
 
 class InvalidRepo(ValueError):
@@ -200,7 +201,7 @@ class _Reader:
 
 
 def read_repository(full_name: str, get=gh_get) -> dict:
-    if not REPO_RE.match(full_name):
+    if not isinstance(full_name, str) or not REPO_RE.fullmatch(full_name):
         raise InvalidRepo(f"invalid repository: {full_name!r} (use OWNER/REPO)")
     reader = _Reader(full_name, get)
     snapshot = {

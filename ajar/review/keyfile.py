@@ -40,11 +40,16 @@ class Secret:
 
 
 def load_key(path: Path | None = None) -> Secret:
+    return load_value(KEY_NAME, path)
+
+
+def load_value(key_name: str, path: Path | None = None) -> Secret:
+    """`key_name` from the env file (chmod 600). Errors never contain the value."""
     path = Path(path or DEFAULT_ENV_FILE)
     try:
         info = path.stat()
     except FileNotFoundError:
-        raise KeyFileError(f"Key file not found: {path}. Put {KEY_NAME}=... in it (chmod 600).") from None
+        raise KeyFileError(f"Key file not found: {path}. Put {key_name}=... in it (chmod 600).") from None
     if info.st_mode & (stat.S_IRWXG | stat.S_IRWXO):
         raise KeyFileError(f"Key file {path} can be read by other users. Run: chmod 600 {path}")
     value = None
@@ -53,10 +58,10 @@ def load_key(path: Path | None = None) -> Secret:
         if line.startswith("export "):
             line = line[len("export "):].strip()
         name, sep, rest = line.partition("=")
-        if sep and name.strip() == KEY_NAME:
+        if sep and name.strip() == key_name:
             value = rest.strip().strip("'\"")
     if not value:
-        raise KeyFileError(f"{KEY_NAME} is not set in {path}.")
+        raise KeyFileError(f"{key_name} is not set in {path}.")
     return Secret(value)
 
 

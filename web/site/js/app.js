@@ -1,5 +1,5 @@
 import { config } from './config.js';
-import { parseRepo, validateResult, modelFor, pathText, roles } from './analysis.js';
+import { parseRepo, validateResult, modelFor, pathText, roles, sourceLine } from './analysis.js';
 import { Scene } from './scene.js';
 import { renderReport } from './report.js';
 import { openExamples } from './examples.js';
@@ -18,6 +18,7 @@ function setBusy(value) {
 }
 function updateSource() {
   $('source-label').textContent = source === 'mock' ? 'Saved demo' : 'Live API';
+  $('honesty-source').textContent = sourceLine(source);
   $('source-toggle').setAttribute('aria-label', source === 'mock' ? 'Use the live API instead of saved demo data' : 'Use saved demo data instead of the live API');
   const note = $('source-note'); note.replaceChildren();
   if (source === 'mock') {

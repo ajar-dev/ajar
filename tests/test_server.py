@@ -6,8 +6,10 @@ Needs the `server` extra (FastAPI). Without it these tests are skipped: run the 
 import io
 import json
 import logging
+import os
 import time
 import unittest
+from unittest import mock
 import urllib.error
 from email.message import Message
 
@@ -182,8 +184,10 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(len(self.check.calls), 11)
 
     def test_global_limit_counts_only_reads_from_github(self):
-        app = self.make()
-        for n in range(300):
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("AJAR_HOURLY_LIMIT", None)
+            app = self.make()
+        for n in range(200):
             client = self.client(app, f"10.0.{n // 10}.1")
             self.assertEqual(self.get(client, f"/api/check?repo=a/r{n}&intent=prepare-release").status_code, 200)
         client = self.client(app, "10.9.9.9")
@@ -191,9 +195,48 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(blocked.status_code, 429)
         self.assertEqual(blocked.json()["error"]["kind"], "busy")
         self.assertEqual(self.get(client, "/api/check?repo=a/r5&intent=prepare-release").status_code, 200)  # cached
-        self.assertEqual(len(self.check.calls), 300)
+        self.assertEqual(len(self.check.calls), 200)
         self.clock.now += 3601
         self.assertEqual(self.get(client, "/api/check?repo=a/new&intent=prepare-release").status_code, 200)
+
+    def test_global_limit_comes_from_the_environment(self):
+        with mock.patch.dict(os.environ, {"AJAR_HOURLY_LIMIT": "3"}):
+            app = self.make()
+        for n in range(3):
+            client = self.client(app, f"10.1.{n}.1")
+            self.assertEqual(self.get(client, f"/api/check?repo=a/e{n}&intent=prepare-release").status_code, 200)
+        blocked = self.get(self.client(app, "10.1.9.1"), "/api/check?repo=a/e9&intent=prepare-release")
+        self.assertEqual((blocked.status_code, blocked.json()["error"]["kind"]), (429, "busy"))
+        self.assertEqual(len(self.check.calls), 3)
+
+    def test_token_comes_from_the_environment_or_the_local_env_file(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as tmp:
+            env_file = Path(tmp) / "env"
+            self.assertIsNone(server.server_token({}, env_file))  # no file: no token
+            env_file.write_text(f"GENHACKS_ANTHROPIC_KEY=other\nexport AJAR_GITHUB_TOKEN='{FAKE_TOKEN}'\n")
+            env_file.chmod(0o600)
+            self.assertEqual(server.server_token({}, env_file), FAKE_TOKEN)
+            self.assertEqual(server.server_token({"AJAR_GITHUB_TOKEN": " from-env "}, env_file), "from-env")
+            self.assertEqual(server.server_token({"AJAR_GITHUB_TOKEN": "  "}, env_file), FAKE_TOKEN)
+            env_file.chmod(0o644)  # readable by others: refused, and the log never shows the value
+            with self.assertLogs("ajar.server", level="WARNING") as logs:
+                self.assertIsNone(server.server_token({}, env_file))
+            self.assertNotIn(FAKE_TOKEN, "\n".join(logs.output))
+            env_file.write_text("GENHACKS_ANTHROPIC_KEY=other\n")
+            env_file.chmod(0o600)
+            with self.assertLogs("ajar.server", level="WARNING"):
+                self.assertIsNone(server.server_token({}, env_file))
+
+    def test_hourly_limit_default_and_bad_values(self):
+        self.assertEqual(server.GLOBAL_LIMIT, 200)
+        self.assertEqual(server.hourly_limit(None), 200)
+        self.assertEqual(server.hourly_limit(""), 200)
+        self.assertEqual(server.hourly_limit(" 50 "), 50)
+        with self.assertLogs("ajar.server", level="WARNING"):
+            for bad in ("0", "-5", "abc", "1.5", "1e9", "²"):
+                self.assertEqual(server.hourly_limit(bad), 200, bad)
 
     # Error mapping
     def test_core_errors_become_short_public_errors(self):

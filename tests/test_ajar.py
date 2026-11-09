@@ -572,6 +572,16 @@ class ReaderTests(unittest.TestCase):
             with self.assertRaises(InvalidRepo):
                 read_repository(bad, get=FakeApi())
 
+    def test_repo_name_with_a_line_break_is_rejected_before_any_request(self):
+        def no_request(*args, **kwargs):
+            raise AssertionError("no request should be made for an invalid name")
+
+        for bad in ("o/r\n", "o/r\r\n", "o/r\n\n", "o\n/r", "\no/r", "o/..\n", "o/r\x00"):
+            with self.assertRaises(InvalidRepo, msg=repr(bad)):
+                read_repository(bad, get=no_request)
+        for good in ("o/r", "acme-demo/my.repo_1", "o/.github", "o/...x"):
+            self.assertEqual(read_repository(good, get=FakeApi())["unread"][0]["what"], "repository data", good)
+
     def test_unreadable_repository_does_not_crash(self):
         snapshot = read_repository("o/r", get=FakeApi())
         self.assertIsNone(snapshot["repo"])

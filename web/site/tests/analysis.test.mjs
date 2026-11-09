@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseRepo, validateResult, modelFor, capabilities, pathText, credentialIds } from '../js/analysis.js';
+import { parseRepo, validateResult, modelFor, capabilities, pathText, credentialIds, sourceLine } from '../js/analysis.js';
 const read = path => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 const auto = read('../mock/demo-autorelease.json');
 const manual = read('../mock/demo-manual-release.json');
@@ -84,4 +84,14 @@ test('saved reviews reproduce actual precomputed analyses and do not invent mode
       assert.doesNotMatch(JSON.stringify(item.analysis), /mental health|personal address|burnout/i);
     }
   }
+});
+test('the honesty line says "live" only in Live API mode, and the page starts in saved demo wording', () => {
+  assert.equal(sourceLine('api'), 'Permission analysis runs live on any public repo.');
+  assert.equal(sourceLine('mock'), 'Saved demo data. No live request is made in this mode.');
+  assert.doesNotMatch(sourceLine('mock'), /live on any/);
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const line = html.match(/<p class="honesty-line">([\s\S]*?)<\/p>/)[1];
+  assert.match(line, /<span id="honesty-source">Saved demo data\. No live request is made in this mode\.<\/span>/);
+  assert.match(line, /AI reviews here are pre-computed examples, marked as such\./);
+  assert.doesNotMatch(html, /runs live on any public repo/);
 });
