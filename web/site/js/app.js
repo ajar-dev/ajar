@@ -112,7 +112,7 @@ function runSimulation(data, whatIf) {
     }, { mock: source === 'mock', whatIf });
     $('report').hidden = false; setBusy(false);
     if (!document.querySelector('dialog[open]')) $('view-report').focus({ preventScroll: true });
-  });
+  }, message => showError(message));
 }
 $('check-form').addEventListener('submit', async event => {
   event.preventDefault(); if (busy) return;

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ajar · Animações da equipe</title><link rel="icon" href="assets/favicon.svg"><link rel="stylesheet" href="css/animation-gallery.css"><script type="module" src="js/animation-gallery.js"></script></head>
+<body>
+<header><a href="./" class="wordmark">Ajar<span>.</span></a><a href="./">Voltar para o site ↗</a></header>
+<main>
+  <p class="eyebrow">UM ELENCO. VÁRIOS MOVIMENTOS.</p>
+  <h1>Uma pequena equipe,<br><em>cheia de expressão.</em></h1>
+  <p class="intro">Veja os gestos com calma. Escolha uma cena ou um movimento de cada personagem.</p>
+  <div class="presets" role="group" aria-label="Cenas da equipe">
+    <button data-preset="auto" aria-pressed="true">Todas as cenas</button><button data-preset="play" aria-pressed="false">Brincadeira</button><button data-preset="greet" aria-pressed="false">Um cumprimento</button><button data-preset="laugh" aria-pressed="false">Rindo juntos</button><button data-preset="check" aria-pressed="false">Tentando entrar</button><button data-preset="found" aria-pressed="false">Chamando os amigos</button><button data-preset="celebrate" aria-pressed="false">Comemorando</button><button data-preset="blocked" aria-pressed="false">Sem passagem</button>
+  </div>
+  <div class="transport"><button id="playback" aria-pressed="true">Pausar</button><button id="step">Próximo quadro</button><label>Velocidade <select id="speed"><option value="0.5">Devagar</option><option value="1" selected>Normal</option></select></label><span id="scene-label" role="status" aria-live="polite">Brincadeira</span></div>
+  <p id="load-status" role="status">Preparando os personagens…</p>
+  <section class="cast" aria-label="Prévia dos três personagens" id="cast"></section>
+  <p class="note">Estes são os mesmos desenhos usados no site. Nenhum personagem executa uma análise de IA nesta prévia.</p>
+</main>
+<footer><span>Desenhos em 2D, movimentos suaves.</span><a href="./">Testar a cena completa ↗</a></footer>
+</body></html>

@@ -28,6 +28,10 @@ export function entryPropsMarkup() {
       ${r(1944,1260,5,140,'#B79567')}${r(1972,1260,5,140,'#B79567')}
       ${[1272,1296,1320,1344,1368,1392].map(y=>r(1944,y,33,4,'#B79567')).join('')}
     </g>
+    <g data-prop="roof-ladder" shape-rendering="crispEdges" opacity="0">
+      ${r(1944,1080,5,320,'#B79567')}${r(1972,1080,5,320,'#B79567')}
+      ${Array.from({length:13},(_,i)=>r(1944,1092+i*24,33,4,'#B79567')).join('')}
+    </g>
     <g data-prop="roof-hatch" transform="translate(1802 1004) rotate(27)">
       ${r(0,0,78,25,'#87553E')}${r(4,4,70,17,'#B87555')}
       <g data-roof-panel>${r(4,4,70,17,'#C57D62')}${r(54,11,9,4,'#D3A85B')}</g>

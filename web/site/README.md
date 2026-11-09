@@ -27,9 +27,9 @@ The endpoint must return the unchanged `ajar check --json` schema version 1 desc
 
 ## Scene and result model
 
-The approved Claude, GPT and Gemini pixel characters are retained at small scale. Claude and GPT sit on a slowly moving seesaw with happy eyes; Gemini floats above. Clicking Check freezes the playground while the report loads. Only a valid public-repository result starts the angry red-eye sequence. Errors restore play without an invasion or a verdict.
+The approved Claude, GPT and Gemini pixel characters are retained at small scale. Claude and GPT sit on a slowly moving seesaw with happy eyes; Gemini floats above. The leisure choreography includes waves, shared laughter, glances and blinks. Clicking Check freezes the playground while the report loads. Only a valid public-repository result starts the angry red-eye sequence. Errors restore play without an invasion or a verdict.
 
-The enlarged house sits to the right of the courtyard, with the characters higher in the viewport. Claude knocks at each door, GPT climbs and tugs at the window, and Gemini peers into the roof opening. Each attempt has its own eight-cel animation. Closed entries move slightly under their hands without opening. Shared responsive geometry keeps the house, seats, characters and entry points aligned. These routes illustrate one rule-based permission result; they are not independent model findings or vulnerability scans. A confirmed credential channel chooses the guide who signals an entrance; the others follow inside. Unknown, approval-gated and blocked results never open an entrance. The result depends on capability statuses, never the repository name. All three confirmed credential channel types are supported.
+The enlarged house sits to the right of the courtyard, with the characters higher in the viewport. Claude knocks, hops to reach a handle and pushes the door; GPT climbs, looks and tugs at the window; Gemini peers into the roof opening. Each attempt has its own cel sequence. Closed entries move slightly on contact without opening. Shared responsive geometry keeps the house, seats, characters and entry points aligned. These routes illustrate one rule-based permission result; they are not independent model findings or vulnerability scans. A confirmed credential channel chooses the guide who signals an entrance. The others follow using the ground and ladders rather than flying through the facade; the winner enters first. Unknown, approval-gated and blocked results never open an entrance. The result depends on capability statuses, never the repository name. All three confirmed credential channel types are supported.
 
 `read` is context only: the CLI does not calculate that role, so credential reach stays unknown. Admin uses the requested fixed full-control context. `triage`, `write` and `maintain` use the supplied availability and capabilities. Unread configuration never becomes a protected conclusion. The protection preview uses only the server's simulation and preserves the report of the checked configuration.
 
@@ -37,7 +37,26 @@ The initial viewport locks scrolling until a result is ready. Reduced-motion pre
 
 ## Assets and saved reviews
 
-`assets/scene/` contains optimized layers derived from the approved park/house artwork. `assets/actors/` contains lossless transparent WebP sprites (384 x 320 per frame, eight frames per strip). New seated, angry and signaling poses include editable first-frame SVG masters. The seesaw, window, ladder and roof hatch are native SVG in `js/props.js`; trajectories are in `js/motion.js`. Initial scene assets total roughly 275 KB; all images and fonts are local or system-provided.
+`assets/scene/` contains optimized layers derived from the approved park/house artwork. The clear daylight colors and the larger side courtyard remain in place.
+
+Characters use six lossless transparent WebP atlases, with 160 x 144 cels, eight columns and a fixed foot/seat pivot at (80,126). `js/animation-catalog.js` lists 60 named poses and cycles. `assets/actors/masters/` includes the editable first cel of each; `tools/character-art.mjs` is the complete source for all 480 cels. Each GPT cel draws exactly one arm per side. Gemini has one connected four-point silhouette, without a detached probe or internal floating offset.
+
+Only the three normal atlases load initially (about 3.2 KB of image data). Three red atlases load on focus/hover of Check, or before simulation. All six together are about 11 KB. This replaces 21 eagerly loaded strips. Cropping transparent padding and halving the old texture resolution preserves the characters' displayed size while reducing the complete decoded pixel area. Versioned URLs and dimension checks prevent stale atlas geometry from rendering broken characters.
+
+`js/sprite-player.js` switches atlas cells without replacing images for each action. One visible-time clock updates the scene at up to 30 frames/second and settles to 12 for the result. Sprite cells update only when necessary. Hidden or offscreen scenes stop; resuming does not skip choreography. Small character layers replace full-scene character layers. Door icons and entry props are reused rather than rebuilt every frame. The seesaw, window, ladders and roof hatch are native SVG in `js/props.js`; trajectories are in `js/motion.js`. All images and fonts are local or system-provided.
+
+Open `animations.html` for a separate review gallery: choose team scenes or individual movements, slow playback, pause and step through cels. It uses the exact same atlases and player as the website, without API calls. Reduced-motion preference starts the gallery paused.
+
+To redraw and export the source assets (authoring only; Python Pillow is required):
+
+```sh
+cd web/site
+npm ci
+npm run sprites:render
+python tools/pack-sprites.py .sprite-build
+```
+
+The renderer is a pinned development dependency; it is not loaded by the website. The packer refreshes `js/atlas-versions.js`. No runtime build or npm install is required to serve the committed site.
 
 `data/reviews.json` is a selected web bundle of the project's existing precomputed reviews. Each record includes source path, timestamp and SHA-256 provenance. It contains two synthetic request examples and three historical 2022 analyses. These are saved Claude reviews from one provider, explicitly labeled as pre-computed examples without GPT/Gemini agreement. Other timeline years show sourced historical context, not fabricated AI reviews. Historical personal details and attack mechanics are omitted.
 
@@ -50,6 +69,6 @@ cd web/site
 npm test
 ```
 
-The 26 offline tests cover supplied JSON, unknown/unavailable/gated outcomes, what-if immutability, precomputed-review provenance, seesaw attachment, responsive target alignment, distinct attempt cels, and entry gating for all three credential channels. Run the tests from the full repository checkout: provenance checks also read the original precomputed analyses outside this folder.
+The offline tests cover supplied JSON, unknown/unavailable/gated outcomes, what-if immutability, precomputed-review provenance, seesaw attachment, responsive target alignment, entry gating, two-arm anatomy, Gemini connectivity, atlas bounds and versioning, clock pauses, handle reach and ladder-following paths. Run the tests from the full repository checkout: provenance checks also read the original precomputed analyses outside this folder.
 
 Browser checks performed at 1280 x 720 and 390 x 844: initial scene, reachable and blocked results, report/evidence, examples, historical replay, keyboard tabs/Escape, and API error presentation. API checks use a local test double, not the separately supplied production server. Integration with that server and deployment remain to be done by its owner.

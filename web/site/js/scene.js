@@ -1,182 +1,153 @@
-import { leisureState, simulationFrame, doorCenters as doors } from './motion.js';
-import { seesawMarkup, entryPropsMarkup } from './props.js';
-import { layoutFor, houseTransform } from './geometry.js';
-const names = ['claude', 'chatgpt', 'gemini'];
-const labels = ['Claude', 'GPT', 'Gemini'];
-const colors = ['#D37A58', '#7E91E8', '#7299E8'];
-const roleNames = ['Read', 'Triage', 'Write', 'Maintain'];
-const lockSVG = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="9" width="12" height="8" rx="1"/><path d="M6 9V6a4 4 0 0 1 8 0v3m-4 3v2"/></svg>';
-
+import { leisureState,simulationFrame,resultFrame,SIMULATION_MS,doorCenters } from './motion.js';
+import { seesawMarkup,entryPropsMarkup } from './props.js';
+import { layoutFor,houseTransform } from './geometry.js';
+import { SpritePlayer,loadBank } from './sprite-player.js';
+import { AnimationClock } from './animation-clock.js';
+const names=['claude','chatgpt','gemini'],labels=['Claude','GPT','Gemini'];
+const colors=['#D37A58','#7E91E8','#7299E8'],roles=['Read','Triage','Write','Maintain'];
+const lockSVG='<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="9" width="12" height="8" rx="1"/><path d="M6 9V6a4 4 0 0 1 8 0v3m-4 3v2"/></svg>';
+const style=(el,key,value)=>{if(el.style[key]!==value)el.style[key]=value;};
+const attr=(el,key,value)=>{if(el.getAttribute(key)!==value)el.setAttribute(key,value);};
+const data=(el,key,value)=>{if(el.dataset[key]!==value)el.dataset[key]=value;};
 export class Scene {
   constructor(hero) {
-    this.hero = hero; this.bg = document.querySelector('#world'); this.layout = layoutFor(innerWidth);
-    this.structure = document.createElement('div'); this.structure.className = 'house-structure';
-    this.structure.append(this.bg.querySelector('img[src$="house.webp"]')); this.bg.append(this.structure);
-    this.structure.style.transform = houseTransform(this.layout);
-    this.structure.insertAdjacentHTML('beforeend', entryPropsMarkup());
-    this.windowPanel = this.bg.querySelector('[data-window-panel]');
-    this.roofPanel = this.bg.querySelector('[data-roof-panel]');
-    this.ladder = this.bg.querySelector('[data-prop="ladder"]');
-    this.fg = document.createElement('div'); this.fg.className = 'world foreground-world';
-    this.fg.setAttribute('aria-hidden', 'true'); hero.append(this.fg);
-    this.fg.innerHTML = seesawMarkup(this.layout); this.beam = this.fg.querySelector('[data-prop="seesaw-beam"]');
-    this.markers = document.createElement('div'); this.markers.className = 'house-markers';
-    this.markers.style.transform = houseTransform(this.layout); this.fg.append(this.markers);
-    this.path = document.querySelector('#route-layer'); this.vault = document.querySelector('#vault-mark');
-    this.fg.append(this.path, this.vault);
-    this.reduce = matchMedia('(prefers-reduced-motion: reduce)');
-    this.reduce.addEventListener('change', () => {
-      if (this.reduce.matches && this.active) this.skip();
-      else if (this.mode === 'idle') { this.renderLeisure(); this.start(); }
+    this.hero=hero;this.bg=document.querySelector('#world');this.layout=layoutFor(innerWidth);
+    this.clock=new AnimationClock();this.lastPaint=0;this.idleMs=0;this.resultMs=0;this.generation=0;
+    this.ready=false;this.inView=true;this.scale=1;
+    this.structure=document.createElement('div');this.structure.className='house-structure';
+    this.structure.append(this.bg.querySelector('img[src$="house.webp"]'));this.bg.append(this.structure);
+    this.structure.style.transform=houseTransform(this.layout);this.structure.insertAdjacentHTML('beforeend',entryPropsMarkup());
+    this.windowPanel=this.structure.querySelector('[data-window-panel]');this.roofPanel=this.structure.querySelector('[data-roof-panel]');
+    this.ladder=this.structure.querySelector('[data-prop="ladder"]');this.roofLadder=this.structure.querySelector('[data-prop="roof-ladder"]');
+    this.fg=document.createElement('div');this.fg.className='world foreground-world';this.fg.setAttribute('aria-hidden','true');hero.append(this.fg);
+    this.fg.innerHTML=seesawMarkup(this.layout);this.beam=this.fg.querySelector('[data-prop="seesaw-beam"]');
+    this.markers=document.createElement('div');this.markers.className='house-markers';this.markers.style.transform=houseTransform(this.layout);this.fg.append(this.markers);
+    this.reduce=matchMedia('(prefers-reduced-motion:reduce)');
+    this.actors=names.map((name,i)=>{
+      const anchor=document.createElement('div');anchor.className='actor-anchor';anchor.dataset.actor=name;anchor.dataset.route=['door','window','roof'][i];
+      const body=document.createElement('div');body.className='actor';
+      const sprite=document.createElement('div');sprite.className='sprite';
+      const image=new Image();image.alt='';image.decoding='async';sprite.append(image);
+      const label=document.createElement('span');label.className='actor-label';label.style.setProperty('--actor-color',colors[i]);label.textContent=labels[i];
+      body.append(sprite,label);anchor.append(body);this.fg.append(anchor);
+      return{anchor,body,sprite,image,player:new SpritePlayer(image,name)};
     });
-    this.actors = names.map((name, i) => {
-      const anchor = document.createElement('div'); anchor.className = 'actor-anchor'; anchor.dataset.actor = name;
-      anchor.dataset.route = ['door', 'window', 'roof'][i];
-      const actor = document.createElement('div'); actor.className = 'actor';
-      const sprite = document.createElement('div'); sprite.className = 'sprite';
-      const img = new Image(); img.alt = ''; img.decoding = 'async'; sprite.append(img);
-      const label = document.createElement('span'); label.className = 'actor-label';
-      label.style.setProperty('--actor-color', colors[i]); label.textContent = labels[i];
-      actor.append(sprite, label); anchor.append(actor); this.fg.append(anchor);
-      const states = ['idle', 'walk', 'red-idle', 'red-walk', 'red-signal', ['red-knock','red-push','red-probe'][i], ...(i === 1 ? ['red-climb'] : []), ...(i < 2 ? ['happy-sit'] : [])];
-      for (const state of states) { const preload = new Image(); preload.src = `assets/actors/${name}-${state}.webp`; }
-      return { anchor, actor, img, state: '', name };
+    this.doorItems=doorCenters.map((center,i)=>{
+      const image=new Image();image.alt='';image.className='door-image';image.style.left=`${(center-65)/28.8}%`;image.style.width=`${130/28.8}%`;image.src='assets/scene/door-closed.webp';this.structure.append(image);
+      const marker=document.createElement('div');marker.className='door-button';marker.style.left=`${center/28.8}%`;
+      const caption=document.createElement('span');caption.textContent=roles[i];
+      const symbol=document.createElement('div');symbol.className='door-symbol';symbol.innerHTML=lockSVG+'<span hidden>?</span>';
+      marker.append(caption,symbol);this.markers.append(marker);
+      return{image,marker,symbol,lock:symbol.querySelector('svg'),question:symbol.querySelector('span'),open:false,sign:''};
     });
-    this.doorItems = doors.map((center, i) => {
-      const image = new Image(); image.alt = ''; image.className = 'door-image';
-      image.style.left = `${(center - 65) / 28.8}%`; image.style.width = `${130 / 28.8}%`; image.src = 'assets/scene/door-closed.webp'; this.structure.append(image);
-      const marker = document.createElement('div'); marker.className = 'door-button'; marker.style.left = `${center / 28.8}%`;
-      const caption = document.createElement('span'); caption.textContent = roleNames[i];
-      const symbol = document.createElement('div'); symbol.className = 'door-symbol'; symbol.innerHTML = lockSVG;
-      marker.append(caption, symbol); this.markers.append(marker);
-      return { image, marker, symbol, open: false };
+    this.reset();
+    this.normal=loadBank('normal').then(()=>{
+      this.ready=true;this.fg.classList.add('scene-ready');this.paintCurrent();this.start();
+    }).catch(error=>{this.ready=false;throw error;});this.normal.catch(()=>{});
+    this.reduce.addEventListener('change',()=>{
+      if(this.reduce.matches&&this.active)this.skip();
+      else{this.paintCurrent();this.start();}
     });
-    this.idleTime = 0; this.previousTime = null; this.reset();
-    this.viewport = matchMedia('(max-width:600px)'); this.viewport.addEventListener('change', () => this.reflow());
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) { cancelAnimationFrame(this.raf); this.raf = null; this.previousTime = null; }
-      else this.start();
-    });
+    this.viewport=matchMedia('(max-width:600px)');this.viewport.addEventListener('change',()=>this.reflow());
+    this.resize=new ResizeObserver(()=>{this.scale=this.fg.clientWidth/2880;this.paintCurrent();});this.resize.observe(this.fg);
+    this.intersection=new IntersectionObserver(([entry])=>{this.inView=entry.isIntersecting;if(this.inView)this.start();else this.stop();});this.intersection.observe(hero);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)this.stop();else this.start();});
+    const check=document.querySelector('#check-button');
+    for(const event of ['pointerenter','focus'])check.addEventListener(event,()=>this.warmRed(),{once:true});
   }
-  setActor(index, data) {
-    const actor = this.actors[index];
-    actor.anchor.style.transform = `translate3d(${data.x / 28.8}%,${data.y / 18}%,0)`;
-    actor.actor.style.opacity = data.opacity ?? 1;
-    actor.anchor.dataset.expression = data.red ? 'angry' : data.pose === 'happy-sit' ? 'happy' : 'neutral';
-    actor.anchor.dataset.action = data.pose;
-    const action = ['signal','knock','push','probe','climb'].includes(data.pose);
-    const state = data.pose === 'happy-sit' ? 'happy-sit' : action ? `red-${data.pose}` : `${data.red ? 'red-' : ''}${data.walking && !this.reduce.matches ? 'walk' : 'idle'}`;
-    if (actor.state !== state) {
-      actor.img.src = `assets/actors/${actor.name}-${state}.webp`;
-      actor.actor.classList.toggle('is-animated', state.endsWith('walk') || action || state === 'happy-sit');
-      actor.state = state;
+  warmRed(){
+    if(!this.red)this.red=loadBank('red').catch(error=>{this.red=null;throw error;});
+    if(!this.openDoorImage){this.openDoorImage=new Image();this.openDoorImage.src='assets/scene/door-ajar.webp';}
+    this.red.catch(()=>{});return this.red;
+  }
+  setActor(i,a) {
+    const item=this.actors[i],pixel=1/((this.scale||1)*(devicePixelRatio||1));
+    const x=Math.round(a.x/pixel)*pixel,y=Math.round(a.y/pixel)*pixel;
+    // Small anchors rather than three full-screen compositing surfaces.
+    style(item.anchor,'transform',`translate3d(${(x/160*100).toFixed(4)}%,${(y/144*100).toFixed(4)}%,0)`);
+    style(item.body,'opacity',String(a.opacity??1));
+    style(item.sprite,'transform',`scale(${a.scale??1})`);
+    data(item.anchor,'expression',a.red?'angry':['sit','laugh','wave'].includes(a.pose)?'happy':'neutral');data(item.anchor,'action',a.pose);
+    data(item.anchor,'inside',String(Boolean(a.inside)));
+    item.player.draw(a.red?'red':'normal',a.pose,this.clock.elapsed,this.reduce.matches);
+  }
+  setDoor(i,open,sign='') {
+    const d=this.doorItems[i];
+    if(open!==d.open){d.open=open;d.image.src=`assets/scene/door-${open?'ajar':'closed'}.webp`;d.image.style.width=`${(open?94:130)/28.8}%`;}
+    if(sign!==d.sign){
+      d.sign=sign;d.symbol.classList.toggle('is-shown',Boolean(sign));style(d.lock,'display',sign==='?'?'none':'');d.question.hidden=sign!=='?';
     }
   }
-  setDoor(index, open, symbol = '') {
-    const item = this.doorItems[index];
-    if (open !== item.open) {
-      item.open = open; item.image.src = `assets/scene/door-${open ? 'ajar' : 'closed'}.webp`;
-      item.image.style.width = `${(open ? 94 : 130) / 28.8}%`;
-    }
-    item.symbol.classList.toggle('is-shown', Boolean(symbol));
-    item.symbol.innerHTML = symbol === '?' ? '<span>?</span>' : lockSVG;
-  }
-  setEntries(frame, ladder = false, p = 0) {
-    const shake = this.reduce.matches ? 0 : Math.sin(p * 120) * 3;
-    this.windowPanel.setAttribute('transform', frame.openWindow ? 'translate(1407 0) scale(.25 1)' : frame.attempts?.[1] ? `translate(${shake} 0)` : '');
-    this.roofPanel.setAttribute('transform', frame.openRoof ? 'rotate(-65 4 4)' : frame.attempts?.[2] ? `translate(0 ${Math.abs(shake)*.4})` : '');
-    this.doorItems.forEach((door,i) => { door.image.style.transform = frame.attempts?.[0] && frame.attemptDoor === i ? `translateX(${shake*.45}px)` : ''; });
-    this.ladder.setAttribute('opacity', ladder ? '.9' : '0');
+  setEntries(f) {
+    const shake=this.reduce.matches?0:Math.sin(this.clock.elapsed/1200*Math.PI*2)*2;
+    attr(this.windowPanel,'transform',f.openWindow?'translate(1407 0) scale(.25 1)':f.attempts?.[1]?`translate(${shake.toFixed(2)} 0)`:'');
+    attr(this.roofPanel,'transform',f.openRoof?'rotate(-65 4 4)':f.attempts?.[2]?`translate(0 ${(Math.abs(shake)*.3).toFixed(2)})`:'');
+    for(const [i,d] of this.doorItems.entries())style(d.image,'transform',f.attempts?.[0]&&f.attemptDoor===i?`translateX(${(shake*.4).toFixed(2)}px)`:'');
+    attr(this.ladder,'opacity',f.ladder&&!f.roofLadder?'.9':'0');attr(this.roofLadder,'opacity',f.roofLadder?'.9':'0');
   }
   renderLeisure() {
-    this.frozen = leisureState(this.idleTime, this.reduce.matches, this.layout);
-    this.beam.setAttribute('transform', `translate(1440 1450) rotate(${this.frozen.angle})`);
-    this.frozen.actors.forEach((actor, i) => this.setActor(i, actor));
-    this.hero.dataset.sceneStage = 'playing-together';
+    this.frozen=leisureState(this.idleMs/1000,this.reduce.matches,this.layout);
+    attr(this.beam,'transform',`translate(1440 1450) rotate(${this.frozen.angle.toFixed(3)})`);
+    this.frozen.actors.forEach((a,i)=>this.setActor(i,a));data(this.hero,'sceneStage','playing-together');
   }
-  prepare() {
-    if (this.mode === 'idle') this.renderLeisure();
-    this.frozen = this.frozen || leisureState(0, this.reduce.matches, this.layout);
-    this.mode = 'prepared'; this.previousTime = null;
-    cancelAnimationFrame(this.raf); this.raf = null;
-    this.fg.classList.add('playground-paused'); this.hero.dataset.sceneStage = 'preparing';
-  }
+  prepare(){if(this.mode==='idle')this.renderLeisure();this.mode='prepared';this.stop();data(this.hero,'sceneStage','preparing');}
   reset() {
-    this.active = null; this.mode = 'idle'; this.lastMessage = ''; this.previousTime = null;
-    cancelAnimationFrame(this.raf); this.raf = null;
-    this.hero.dataset.tone = 'normal'; this.hero.classList.remove('is-running');
-    this.fg.classList.remove('playground-paused');
-    this.path.replaceChildren(); this.vault.classList.remove('is-shown');
-    this.setEntries({}); this.doorItems.forEach((d, i) => { this.setDoor(i, false); d.marker.removeAttribute('aria-pressed'); });
-    this.renderLeisure(); this.start();
+    this.generation++;this.active=null;this.mode='idle';this.resultMs=0;this.skipPending=false;this.lastMessage='';this.stop();
+    data(this.hero,'tone','normal');this.hero.classList.remove('is-running');
+    this.setEntries({});this.doorItems.forEach((d,i)=>{this.setDoor(i,false);d.marker.removeAttribute('aria-pressed');});this.renderLeisure();this.start();
   }
-  selectRole(index) { this.doorItems.forEach((item, i) => item.marker.setAttribute('aria-pressed', String(i === index))); }
+  selectRole(index){this.doorItems.forEach((d,i)=>attr(d.marker,'aria-pressed',String(i===index)));}
   reflow() {
-    this.layout = layoutFor(innerWidth);
-    this.structure.style.transform = this.markers.style.transform = houseTransform(this.layout);
-    this.fg.querySelector('.playground-layer').remove(); this.fg.insertAdjacentHTML('afterbegin', seesawMarkup(this.layout));
-    this.beam = this.fg.querySelector('[data-prop="seesaw-beam"]');
-    this.frozen = leisureState(this.idleTime, this.reduce.matches, this.layout);
-    this.beam.setAttribute('transform', `translate(1440 1450) rotate(${this.frozen.angle})`);
-    if (this.active) this.drawProgress(Math.min(1,(performance.now()-this.active.started)/this.active.duration));
-    else if (this.mode === 'result' && this.lastModel) {
-      this.active = {model:this.lastModel,onPhase:()=>{}}; this.drawProgress(1); this.active = null;
-    } else { this.frozen.actors.forEach((a,i)=>this.setActor(i,a)); }
+    this.layout=layoutFor(innerWidth);this.structure.style.transform=this.markers.style.transform=houseTransform(this.layout);
+    this.fg.querySelector('.playground-layer').remove();this.fg.insertAdjacentHTML('afterbegin',seesawMarkup(this.layout));this.beam=this.fg.querySelector('[data-prop="seesaw-beam"]');
+    this.frozen=leisureState(this.idleMs/1000,this.reduce.matches,this.layout);attr(this.beam,'transform',`translate(1440 1450) rotate(${this.frozen.angle.toFixed(3)})`);this.paintCurrent();
   }
-  start() {
-    if (!this.raf && !document.hidden && ['idle', 'playing'].includes(this.mode) && !this.reduce.matches) this.raf = requestAnimationFrame(now => this.tick(now));
+  paintCurrent() {
+    if(this.active)this.drawProgress(this.active.elapsed/SIMULATION_MS);
+    else if(this.mode==='result'&&this.lastModel)this.drawResult();
+    else if(this.mode==='idle')this.renderLeisure();
+    else if(this.frozen)this.frozen.actors.forEach((a,i)=>this.setActor(i,a));
   }
+  start(){if(!this.raf&&this.ready&&!document.hidden&&this.inView&&this.mode!=='prepared'&&!this.reduce.matches){this.clock.pause();this.lastPaint=this.clock.elapsed;this.raf=requestAnimationFrame(now=>this.tick(now));}}
+  stop(){cancelAnimationFrame(this.raf);this.raf=null;this.clock.pause();this.lastPaint=this.clock.elapsed;}
   tick(now) {
-    this.raf = null;
-    if (this.mode === 'idle') {
-      if (this.previousTime !== null) this.idleTime += Math.min(.1, (now - this.previousTime) / 1000);
-      this.previousTime = now; this.renderLeisure();
-    } else if (this.mode === 'playing' && this.active) {
-      const p = Math.min(1, (now - this.active.started) / this.active.duration);
-      this.drawProgress(p); if (p >= 1) this.finish();
+    this.raf=null;
+    if(!this.ready||document.hidden||!this.inView||this.reduce.matches||this.mode==='prepared')return;
+    if(this.clock.step(now,this.mode==='result'?12:30)) {
+      const delta=this.clock.elapsed-this.lastPaint;this.lastPaint=this.clock.elapsed;
+      if(this.mode==='idle'){this.idleMs+=delta;this.renderLeisure();}
+      else if(this.active){
+        this.active.elapsed+=delta;const p=this.active.elapsed/SIMULATION_MS;
+        this.drawProgress(Math.min(1,p));
+        if(p>=1||(this.active.model.outcome!=='reachable'&&p>=.78)){this.drawProgress(1);this.finish();}
+      }else if(this.mode==='result'){this.resultMs+=delta;this.drawResult();}
     }
-    this.start();
+    if(!this.raf&&this.mode!=='prepared')this.raf=requestAnimationFrame(next=>this.tick(next));
   }
-  play(model, onPhase, onFinish) {
-    if (this.mode !== 'prepared') this.prepare();
-    this.mode = 'playing'; this.fg.classList.remove('playground-paused');
-    this.hero.classList.add('is-running'); this.hero.dataset.tone = 'checking';
-    this.lastModel = model;
-    this.active = { model, started: performance.now(), duration: 14200, onPhase, onFinish };
-    this.selectRole(model.rank);
-    if (this.reduce.matches || model.outcome === 'unavailable') this.skip();
-    else { this.drawProgress(0); this.start(); }
+  play(model,onPhase,onFinish,onError=()=>{}) {
+    if(this.mode!=='prepared')this.prepare();const generation=++this.generation;this.lastModel=model;this.resultMs=0;this.skipPending=false;this.selectRole(model.rank);
+    onPhase('Preparing the three guides…');
+    Promise.all([this.normal,this.warmRed()]).then(()=>{
+      if(generation!==this.generation)return;
+      this.mode='playing';this.hero.classList.add('is-running');data(this.hero,'tone','checking');
+      this.active={model,elapsed:0,onPhase,onFinish};this.lastMessage='';this.drawProgress(0);
+      if(this.reduce.matches||model.outcome==='unavailable'||this.skipPending){this.skipPending=false;this.skip();}else this.start();
+    }).catch(()=>{if(generation===this.generation)onError('The animation assets could not load. Reload the page and try again.');});
+  }
+  applyFrame(f) {
+    data(this.hero,'sceneStage',f.stage);this.actors.forEach((_,i)=>this.setActor(i,{...f.actors[i],inside:f.inside}));
+    this.doorItems.forEach((_,i)=>this.setDoor(i,Boolean(f.openDoor&&i===this.lastModel.rank),['blocked','approval','unknown'].includes(f.stage)&&i===this.lastModel.rank?f.stage==='unknown'?'?':'lock':''));this.setEntries(f);
   }
   drawProgress(p) {
-    const a = this.active; if (!a) return;
-    const m = a.model, frame = simulationFrame(m, p, this.frozen, this.layout);
-    this.hero.dataset.sceneStage = frame.stage;
-    this.doorItems.forEach((_, i) => this.setDoor(i, Boolean(frame.openDoor && i === m.rank), p >= .76 && i === m.rank && frame.winner === null && m.outcome !== 'unavailable' ? m.outcome === 'unknown' ? '?' : 'lock' : ''));
-    this.setEntries(frame, p > .18 && m.outcome !== 'unavailable', p);
-    frame.actors.forEach((actor, i) => this.setActor(i, actor));
-    const messages = {
-      'leaving-play': 'Playtime pauses. The three guides split up…',
-      'separate-routes': 'Claude checks the doors; GPT the window; Gemini the roof…',
-      'trying-entries': 'Claude knocks. GPT tugs at the window. Gemini peers into the roof…',
-      'route-confirmed': `${labels[frame.winner]} signals a confirmed route. The others follow…`,
-      entering: 'Following the confirmed route inside…', inside: 'The checked permissions allow a route to a credential.',
-      approval: 'The credential route stops at another person’s approval.',
-      unknown: 'The route is unknown. That does not count as protection.',
-      blocked: 'No credential route was found in the checked configuration.',
-      unavailable: 'This role is not available on this repository.',
-    };
-    if (frame.inside) this.hero.dataset.tone = 'alert';
-    const message = messages[frame.stage];
-    if (message !== this.lastMessage) { this.lastMessage = message; a.onPhase(message); }
+    if(!this.active)return;const f=simulationFrame(this.active.model,p,this.frozen,this.layout);this.applyFrame(f);
+    const messages={reacting:'Playtime pauses. The three guides get ready…','leaving-play':'Claude and GPT hop off. Gemini heads for the house…','separate-routes':'Claude takes the doors, GPT the window, Gemini the roof…','trying-entries':'Claude tests the door. GPT checks the window. Gemini peeks into the roof…','route-confirmed':`${labels[f.winner]} signals a confirmed entry. The others notice…`,joining:'The others follow the confirmed route…',entering:'Following the checked permission route inside…',inside:'The checked permissions allow a route to a credential.',approval:'The credential route requires another person’s approval.',unknown:'The route is unknown. That does not count as protection.',blocked:'No credential route was found in this configuration.',unavailable:'This role is not available on this repository.'};
+    if(f.inside)data(this.hero,'tone','alert');const message=messages[f.stage];if(message!==this.lastMessage){this.lastMessage=message;this.active.onPhase(message);}
   }
-  skip() { if (this.active) { this.drawProgress(1); this.finish(); } }
+  drawResult(){this.applyFrame(resultFrame(this.lastModel,this.resultMs/1000,this.layout,this.frozen));}
+  skip(){if(this.active){this.drawProgress(1);this.finish();}else if(this.mode==='prepared'){this.skipPending=true;}}
   finish() {
-    const active = this.active; if (!active) return;
-    this.mode = 'result'; this.active = null; cancelAnimationFrame(this.raf); this.raf = null;
-    const m = active.model, reached = m.outcome === 'reachable';
-    this.hero.dataset.tone = reached ? 'alert' : m.outcome === 'unknown' ? 'unknown' : 'normal';
-    this.hero.classList.remove('is-running');
-    this.vault.textContent = reached ? 'Credential reachable' : m.outcome === 'approval' ? 'Approval required' : m.outcome === 'unknown' ? 'Not fully confirmed' : m.outcome === 'unavailable' ? 'Role unavailable' : 'No credential path found';
-    this.vault.classList.add('is-shown'); active.onFinish(m);
+    const a=this.active;if(!a)return;this.active=null;this.mode='result';this.resultMs=0;
+    const m=a.model;data(this.hero,'tone',m.outcome==='reachable'?'alert':m.outcome==='unknown'?'unknown':'normal');this.hero.classList.remove('is-running');
+    this.drawResult();a.onFinish(m);this.start();
   }
 }
