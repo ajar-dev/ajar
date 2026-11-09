@@ -1,0 +1,159 @@
+import { leisureState,simulationFrame,resultFrame,SIMULATION_MS,doorCenters } from './motion.js';
+import { seesawMarkup,entryPropsMarkup } from './props.js';
+import { layoutFor,houseTransform,inspectionSites } from './geometry.js';
+import { SpritePlayer,loadBank } from './sprite-player.js';
+import { AnimationClock } from './animation-clock.js';
+const names=['claude','chatgpt','gemini'],labels=['Claude','GPT','Gemini'];
+const colors=['#D37A58','#7E91E8','#7299E8'],roles=['Read','Triage','Write','Maintain'];
+const lockSVG='<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="9" width="12" height="8" rx="1"/><path d="M6 9V6a4 4 0 0 1 8 0v3m-4 3v2"/></svg>';
+const style=(el,key,value)=>{if(el.style[key]!==value)el.style[key]=value;};
+const attr=(el,key,value)=>{if(el.getAttribute(key)!==value)el.setAttribute(key,value);};
+const data=(el,key,value)=>{if(el.dataset[key]!==value)el.dataset[key]=value;};
+export class Scene {
+  constructor(hero) {
+    this.hero=hero;this.bg=document.querySelector('#world');this.layout=layoutFor(innerWidth);
+    this.clock=new AnimationClock();this.lastPaint=0;this.idleMs=0;this.resultMs=0;this.generation=0;
+    this.ready=false;this.inView=true;this.scale=1;
+    this.structure=document.createElement('div');this.structure.className='house-structure';
+    this.structure.append(this.bg.querySelector('img[src$="house.webp"]'));this.bg.append(this.structure);
+    this.structure.style.transform=houseTransform(this.layout);this.structure.insertAdjacentHTML('beforeend',entryPropsMarkup());
+    this.entries=[...this.structure.querySelectorAll('[data-entry-id]')].map(group=>({id:group.dataset.entryId,kind:group.dataset.entryKind,group,panel:group.querySelector('[data-entry-panel]')}));
+    this.leftLadder=this.structure.querySelector('[data-prop="left-ladder"]');this.ladder=this.structure.querySelector('[data-prop="ladder"]');this.roofLadder=this.structure.querySelector('[data-prop="roof-ladder"]');
+    this.fg=document.createElement('div');this.fg.className='world foreground-world';this.fg.setAttribute('aria-hidden','true');hero.append(this.fg);
+    this.fg.innerHTML=seesawMarkup(this.layout);this.beam=this.fg.querySelector('[data-prop="seesaw-beam"]');
+    this.markers=document.createElement('div');this.markers.className='house-markers';this.markers.style.transform=houseTransform(this.layout);this.fg.append(this.markers);
+    this.reduce=matchMedia('(prefers-reduced-motion:reduce)');
+    this.actors=names.map((name,i)=>{
+      const anchor=document.createElement('div');anchor.className='actor-anchor';anchor.dataset.actor=name;anchor.dataset.route=['door','window','roof'][i];
+      const body=document.createElement('div');body.className='actor';
+      const sprite=document.createElement('div');sprite.className='sprite';
+      const image=new Image();image.alt='';image.decoding='async';sprite.append(image);
+      const label=document.createElement('span');label.className='actor-label';label.style.setProperty('--actor-color',colors[i]);label.textContent=labels[i];
+      body.append(sprite,label);anchor.append(body);this.fg.append(anchor);
+      return{anchor,body,sprite,image,player:new SpritePlayer(image,name)};
+    });
+    this.doorItems=doorCenters.map((center,i)=>{
+      const image=new Image();image.alt='';image.className='door-image';image.style.left=`${(center-65)/28.8}%`;image.style.width=`${130/28.8}%`;image.src='assets/scene/door-closed.webp';this.structure.append(image);
+      const marker=document.createElement('div');marker.className='door-button';marker.style.left=`${center/28.8}%`;
+      const caption=document.createElement('span');caption.textContent=roles[i];
+      const symbol=document.createElement('div');symbol.className='door-symbol';symbol.innerHTML=lockSVG+'<span hidden>?</span>';
+      marker.append(caption,symbol);this.markers.append(marker);
+      return{image,marker,symbol,lock:symbol.querySelector('svg'),question:symbol.querySelector('span'),open:false,sign:''};
+    });
+    this.reset();
+    this.normal=loadBank('normal').then(()=>{
+      this.ready=true;this.fg.classList.add('scene-ready');this.paintCurrent();this.start();
+    }).catch(error=>{this.ready=false;throw error;});this.normal.catch(()=>{});
+    this.reduce.addEventListener('change',()=>{
+      if(this.reduce.matches&&this.active)this.skip();
+      else{this.paintCurrent();this.start();}
+    });
+    this.viewport=matchMedia('(max-width:600px)');this.viewport.addEventListener('change',()=>this.reflow());
+    this.resize=new ResizeObserver(()=>{this.scale=this.fg.clientWidth/2880;this.paintCurrent();});this.resize.observe(this.fg);
+    this.intersection=new IntersectionObserver(([entry])=>{this.inView=entry.isIntersecting;if(this.inView)this.start();else this.stop();});this.intersection.observe(hero);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)this.stop();else this.start();});
+    const check=document.querySelector('#check-button');
+    for(const event of ['pointerenter','focus'])check.addEventListener(event,()=>this.warmRed(),{once:true});
+  }
+  warmRed(){
+    if(!this.red)this.red=loadBank('red').catch(error=>{this.red=null;throw error;});
+    if(!this.openDoorImage){this.openDoorImage=new Image();this.openDoorImage.src='assets/scene/door-ajar.webp';}
+    this.red.catch(()=>{});return this.red;
+  }
+  setActor(i,a) {
+    const item=this.actors[i],pixel=1/((this.scale||1)*(devicePixelRatio||1));
+    const x=Math.round(a.x/pixel)*pixel,y=Math.round(a.y/pixel)*pixel;
+    // Small anchors rather than three full-screen compositing surfaces.
+    style(item.anchor,'transform',`translate3d(${(x/160*100).toFixed(4)}%,${(y/144*100).toFixed(4)}%,0)`);
+    style(item.body,'opacity',String(a.opacity??1));
+    style(item.sprite,'transform',`scale(${a.scale??1})`);
+    data(item.anchor,'expression',a.red?'angry':['sit','laugh','wave'].includes(a.pose)?'happy':'neutral');data(item.anchor,'action',a.pose);
+    data(item.anchor,'inside',String(Boolean(a.inside)));
+    data(item.anchor,'target',a.target||'');
+    item.player.draw(a.red?'red':'normal',a.pose,this.clock.elapsed,this.reduce.matches);
+  }
+  setDoor(i,open,sign='') {
+    const d=this.doorItems[i];
+    if(open!==d.open){d.open=open;d.image.src=`assets/scene/door-${open?'ajar':'closed'}.webp`;d.image.style.width=`${(open?94:130)/28.8}%`;}
+    if(sign!==d.sign){
+      d.sign=sign;d.symbol.classList.toggle('is-shown',Boolean(sign));style(d.lock,'display',sign==='?'?'none':'');d.question.hidden=sign!=='?';
+    }
+  }
+  setEntries(f) {
+    const shake=this.reduce.matches?0:Math.sin(this.clock.elapsed/1200*Math.PI*2)*2;
+    for(const entry of this.entries){
+      const open=f.openSites?.includes(entry.id)||false;
+      const who=inspectionSites[entry.id].actor;
+      const trying=Boolean(f.attempts?.[who]&&f.locations?.[who]===entry.id);
+      const transform=open?(entry.kind==='window'?'translate(9 0) scale(.25 1)':'rotate(-65 4 4)'):trying?(who===1?`translate(${shake.toFixed(2)} 0)`:`translate(0 ${(Math.abs(shake)*.3).toFixed(2)})`):'';
+      attr(entry.panel,'transform',transform);data(entry.group,'active',String(trying));data(entry.group,'open',String(open));
+    }
+    for(const [i,d] of this.doorItems.entries())style(d.image,'transform',f.attempts?.[0]&&f.attemptDoor===i?`translateX(${(shake*.4).toFixed(2)}px)`:'');
+    attr(this.leftLadder,'opacity',f.ladderSide==='left'?'.9':'0');attr(this.ladder,'opacity',f.ladderSide==='right'&&!f.roofLadder?'.9':'0');attr(this.roofLadder,'opacity',f.roofLadder?'.9':'0');
+  }
+  renderLeisure() {
+    this.frozen=leisureState(this.idleMs/1000,this.reduce.matches,this.layout);
+    attr(this.beam,'transform',`translate(1440 1450) rotate(${this.frozen.angle.toFixed(3)})`);
+    this.frozen.actors.forEach((a,i)=>this.setActor(i,a));data(this.hero,'sceneStage','playing-together');
+  }
+  prepare(){if(this.mode==='idle')this.renderLeisure();this.mode='prepared';this.stop();data(this.hero,'sceneStage','preparing');}
+  reset() {
+    this.generation++;this.active=null;this.mode='idle';this.resultMs=0;this.skipPending=false;this.lastMessage='';this.stop();
+    data(this.hero,'tone','normal');this.hero.classList.remove('is-running');
+    this.setEntries({});this.doorItems.forEach((d,i)=>{this.setDoor(i,false);d.marker.removeAttribute('aria-pressed');});this.renderLeisure();this.start();
+  }
+  selectRole(index){this.doorItems.forEach((d,i)=>attr(d.marker,'aria-pressed',String(i===index)));}
+  reflow() {
+    this.layout=layoutFor(innerWidth);this.structure.style.transform=this.markers.style.transform=houseTransform(this.layout);
+    this.fg.querySelector('.playground-layer').remove();this.fg.insertAdjacentHTML('afterbegin',seesawMarkup(this.layout));this.beam=this.fg.querySelector('[data-prop="seesaw-beam"]');
+    this.frozen=leisureState(this.idleMs/1000,this.reduce.matches,this.layout);attr(this.beam,'transform',`translate(1440 1450) rotate(${this.frozen.angle.toFixed(3)})`);this.paintCurrent();
+  }
+  paintCurrent() {
+    if(this.active)this.drawProgress(this.active.elapsed/SIMULATION_MS);
+    else if(this.mode==='result'&&this.lastModel)this.drawResult();
+    else if(this.mode==='idle')this.renderLeisure();
+    else if(this.frozen)this.frozen.actors.forEach((a,i)=>this.setActor(i,a));
+  }
+  start(){if(!this.raf&&this.ready&&!document.hidden&&this.inView&&this.mode!=='prepared'&&!this.reduce.matches){this.clock.pause();this.lastPaint=this.clock.elapsed;this.raf=requestAnimationFrame(now=>this.tick(now));}}
+  stop(){cancelAnimationFrame(this.raf);this.raf=null;this.clock.pause();this.lastPaint=this.clock.elapsed;}
+  tick(now) {
+    this.raf=null;
+    if(!this.ready||document.hidden||!this.inView||this.reduce.matches||this.mode==='prepared')return;
+    if(this.clock.step(now,this.mode==='result'?12:30)) {
+      const delta=this.clock.elapsed-this.lastPaint;this.lastPaint=this.clock.elapsed;
+      if(this.mode==='idle'){this.idleMs+=delta;this.renderLeisure();}
+      else if(this.active){
+        this.active.elapsed+=delta;const p=this.active.elapsed/SIMULATION_MS;
+        this.drawProgress(Math.min(1,p));
+        if(p>=1||(this.active.model.outcome!=='reachable'&&p>=.78)){this.drawProgress(1);this.finish();}
+      }else if(this.mode==='result'){this.resultMs+=delta;this.drawResult();}
+    }
+    if(!this.raf&&this.mode!=='prepared')this.raf=requestAnimationFrame(next=>this.tick(next));
+  }
+  play(model,onPhase,onFinish,onError=()=>{}) {
+    if(this.mode!=='prepared')this.prepare();const generation=++this.generation;this.lastModel=model;this.resultMs=0;this.skipPending=false;this.selectRole(model.rank);
+    onPhase('Preparing the three guides…');
+    Promise.all([this.normal,this.warmRed()]).then(()=>{
+      if(generation!==this.generation)return;
+      this.mode='playing';this.hero.classList.add('is-running');data(this.hero,'tone','checking');
+      this.active={model,elapsed:0,onPhase,onFinish};this.lastMessage='';this.drawProgress(0);
+      if(this.reduce.matches||model.outcome==='unavailable'||this.skipPending){this.skipPending=false;this.skip();}else this.start();
+    }).catch(()=>{if(generation===this.generation)onError('The animation assets could not load. Reload the page and try again.');});
+  }
+  applyFrame(f) {
+    data(this.hero,'sceneStage',f.stage);this.actors.forEach((_,i)=>this.setActor(i,{...f.actors[i],inside:f.inside,target:f.locations?.[i]}));
+    this.doorItems.forEach((_,i)=>this.setDoor(i,Boolean(f.openDoor&&i===this.lastModel.rank),['blocked','approval','unknown'].includes(f.stage)&&i===this.lastModel.rank?f.stage==='unknown'?'?':'lock':''));this.setEntries(f);
+  }
+  drawProgress(p) {
+    if(!this.active)return;const f=simulationFrame(this.active.model,p,this.frozen,this.layout);this.applyFrame(f);
+    const messages={reacting:'Playtime pauses. The three guides get ready…','leaving-play':'Claude and GPT hop off. Gemini heads for the house…','separate-routes':'Claude takes the doors. GPT explores the side of the house; Gemini the roof…','trying-entries':`GPT explores ${inspectionSites[f.locations?.[1]]?.label}; Gemini explores ${inspectionSites[f.locations?.[2]]?.label}…`,'route-confirmed':`${labels[f.winner]} signals a confirmed entry. The others notice…`,joining:'The others follow the confirmed route…',entering:'Following the checked permission route inside…',inside:'The checked permissions allow a route to a credential.',approval:'The credential route requires another person’s approval.',unknown:'The route is unknown. That does not count as protection.',blocked:'No credential route was found in this configuration.',unavailable:'This role is not available on this repository.'};
+    if(f.inside)data(this.hero,'tone','alert');const message=messages[f.stage];if(message!==this.lastMessage){this.lastMessage=message;this.active.onPhase(message);}
+  }
+  drawResult(){this.applyFrame(resultFrame(this.lastModel,this.resultMs/1000,this.layout,this.frozen));}
+  skip(){if(this.active){this.drawProgress(1);this.finish();}else if(this.mode==='prepared'){this.skipPending=true;}}
+  finish() {
+    const a=this.active;if(!a)return;this.active=null;this.mode='result';this.resultMs=0;
+    const m=a.model;data(this.hero,'tone',m.outcome==='reachable'?'alert':m.outcome==='unknown'?'unknown':'normal');this.hero.classList.remove('is-running');
+    this.drawResult();a.onFinish(m);this.start();
+  }
+}

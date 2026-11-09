@@ -12,13 +12,15 @@ dynamic = ["version"]
 # Only for `review --live` (calls the Claude API). Replay and tests run without it.
 [project.optional-dependencies]
 ai = ["anthropic>=2.6"]
+# Only for the web server (python -m ajar.server).
+server = ["fastapi>=0.110", "uvicorn>=0.29"]
 
 # The name of the command lives only here. To rename it, change the key below.
 [project.scripts]
 ajar = "ajar.cli:main"
 
 [tool.setuptools]
-packages = ["ajar", "ajar.review"]
+packages = ["ajar", "ajar.review", "ajar.server"]
 
 [tool.setuptools.dynamic]
 version = { attr = "ajar.__version__" }

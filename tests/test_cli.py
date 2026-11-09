@@ -487,6 +487,7 @@ class FailureTests(unittest.TestCase):
         self.assert_clean_failure(["check", "not-a-repo"], ReplayGh(), 2, "invalid repository")
         self.assert_clean_failure(["check", "../x"], ReplayGh(), 2, "invalid repository")
         self.assert_clean_failure(["check", "a/.."], ReplayGh(), 2, "invalid repository")
+        self.assert_clean_failure(["check", "a/b\n"], ReplayGh(), 2, "invalid repository")
 
     def test_missing_arguments_are_a_usage_error(self):
         code, _, err = run_cli(["check"])

@@ -96,8 +96,8 @@ Scorecard gives a repository an overall security score. Ajar answers a narrower 
 ## Built with
 
 - AI tools used in development: Claude Code (writing and testing the code), Claude Opus (`claude-opus-5-5`) via the Anthropic API for the access request analysis.
-- Libraries and tools: Python, PyYAML, the Anthropic Python SDK (optional, for `review --live`), GitHub CLI (`gh`).
+- Libraries and tools: Python, PyYAML, the Anthropic Python SDK (optional, for `review --live`), GitHub CLI (`gh`), FastAPI and uvicorn (optional, for the website's server).
 
 ## License
 
-[LICENSE]
+MIT, see [LICENSE](LICENSE). The fonts in `web/site/assets/fonts/` keep their own SIL Open Font License (the `OFL-*.txt` files next to them).

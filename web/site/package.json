@@ -1,0 +1,7 @@
+{
+  "name": "ajar-site",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test", "sprites:render": "node tools/generate-sprites.mjs" },
+  "devDependencies": { "@resvg/resvg-js": "2.6.2" }
+}
