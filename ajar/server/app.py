@@ -193,6 +193,16 @@ class Cache:
                 self.items.popitem(last=False)
 
 
+def create_app_from_env() -> FastAPI:
+    """The app as the deploy runs it: token from server_token(), limit from AJAR_HOURLY_LIMIT.
+    Used by `python -m ajar.server` and by the root app.py (`uvicorn app:app`)."""
+    token = server_token()
+    if not token:
+        log.warning("AJAR_GITHUB_TOKEN is not set (environment or ~/.config/genhacks/env): "
+                    "/api/check will answer 503")
+    return create_app(token=token)
+
+
 def default_check(repo: str, intent: str, token: str, deadline: float) -> dict:
     return check_repository(repo, intent, get=public_only(TokenGet(token, deadline), repo))
 

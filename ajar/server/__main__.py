@@ -12,7 +12,7 @@ import os
 
 import uvicorn
 
-from .app import create_app, server_token
+from .app import create_app_from_env
 
 
 def main() -> None:
@@ -20,11 +20,7 @@ def main() -> None:
     port = int(os.environ.get("PORT", "8000"))
     host = os.environ.get("HOST", "127.0.0.1")
     proxies = os.environ.get("AJAR_TRUSTED_PROXIES", "").strip()
-    token = server_token()
-    if not token:
-        logging.getLogger("ajar.server").warning(
-            "AJAR_GITHUB_TOKEN is not set (environment or ~/.config/genhacks/env): /api/check will answer 503")
-    uvicorn.run(create_app(token=token), host=host, port=port, proxy_headers=bool(proxies),
+    uvicorn.run(create_app_from_env(), host=host, port=port, proxy_headers=bool(proxies),
                 forwarded_allow_ips=proxies or None, server_header=False, log_level="info")
 
 

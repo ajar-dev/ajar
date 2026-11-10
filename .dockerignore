@@ -1,0 +1,35 @@
+# The server needs only ajar/, web/site/ (without its tests and tools) and pyproject.toml.
+.git
+.gitignore
+.venv
+**/__pycache__
+**/*.pyc
+.pytest_cache
+*.egg-info
+build
+dist
+
+# Never in the image: env files and keys.
+.env
+.env.*
+**/*.env
+**/*.pem
+**/*.key
+
+# Not used by the server (root data/ is only for `ajar review`; the site reads web/site/data).
+data
+results
+docs
+tests
+tools
+web/prototypes
+web/site/tests
+web/site/tools
+web/site/node_modules
+web/site/package.json
+web/site/package-lock.json
+web/site/.gitignore
+web/site/README.md
+CLAUDE.md
+Dockerfile
+.dockerignore

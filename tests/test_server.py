@@ -229,6 +229,34 @@ class ServerTests(unittest.TestCase):
             with self.assertLogs("ajar.server", level="WARNING"):
                 self.assertIsNone(server.server_token({}, env_file))
 
+    def test_root_app_py_is_built_like_python_m_ajar_server(self):
+        # `uvicorn app:app` (root app.py) and `python -m ajar.server` both use create_app_from_env:
+        # token from server_token(), hourly limit from AJAR_HOURLY_LIMIT, same limits and cache.
+        import importlib
+        import sys
+        recorder, real_create = Recorder(), server.create_app
+
+        def spy(**kwargs):
+            return real_create(check=recorder, clock=self.clock, **kwargs)
+
+        sys.modules.pop("app", None)
+        with mock.patch.object(server, "server_token", return_value=FAKE_TOKEN), \
+                mock.patch.object(server, "create_app", side_effect=spy), \
+                mock.patch.dict(os.environ, {"AJAR_HOURLY_LIMIT": "2"}):
+            root = importlib.import_module("app")
+        sys.modules.pop("app", None)
+        client = self.client(root.app)
+        for n in range(2):
+            self.assertEqual(self.get(client, f"/api/check?repo=a/f{n}&intent=prepare-release").status_code, 200)
+        blocked = self.get(self.client(root.app, "10.2.0.1"), "/api/check?repo=a/f9&intent=prepare-release")
+        self.assertEqual((blocked.status_code, blocked.json()["error"]["kind"]), (429, "busy"))
+        self.assertEqual([call[2] for call in recorder.calls], [FAKE_TOKEN, FAKE_TOKEN])
+        with mock.patch.object(server, "server_token", return_value=None), \
+                mock.patch.dict(os.environ, {"AJAR_GITHUB_TOKEN": ""}), \
+                self.assertLogs("ajar.server", level="WARNING"):
+            app = server.create_app_from_env()
+        self.assertEqual(self.get(self.client(app), "/api/check?repo=a/b&intent=prepare-release").status_code, 503)
+
     def test_hourly_limit_default_and_bad_values(self):
         self.assertEqual(server.GLOBAL_LIMIT, 200)
         self.assertEqual(server.hourly_limit(None), 200)
