@@ -1,7 +1,7 @@
-"""Reads the Claude API key from ~/.config/genhacks/env, and keeps it out of everything else.
+"""Reads the API keys (Claude, OpenAI, OpenRouter) from ~/.config/genhacks/env, and keeps them out of everything else.
 
-The key never goes into an environment variable, a log, an error message, a recording or the ledger.
-ANTHROPIC_API_KEY is never read: the key comes only from this file.
+A key never goes into an environment variable, a log, an error message, a recording or the ledger.
+ANTHROPIC_API_KEY, OPENAI_API_KEY and the like are never read: keys come only from this file.
 """
 from __future__ import annotations
 
@@ -11,9 +11,12 @@ import stat
 from pathlib import Path
 
 KEY_NAME = "GENHACKS_ANTHROPIC_KEY"
+OPENAI_KEY_NAME = "GENHACKS_OPENAI_KEY"          # GPT, called directly at OpenAI
+OPENROUTER_KEY_NAME = "GENHACKS_OPENROUTER_KEY"  # Gemini, called through OpenRouter
 CONFIG_DIR = Path.home() / ".config" / "genhacks"
 DEFAULT_ENV_FILE = CONFIG_DIR / "env"
-_KEY_LIKE = re.compile(r"sk-ant-[A-Za-z0-9_\-]{8,}")
+# Anthropic (sk-ant-...), OpenAI (sk-proj-..., sk-...) and OpenRouter (sk-or-v1-...) key shapes.
+_KEY_LIKE = re.compile(r"(?<![A-Za-z0-9])sk-(?:ant-[A-Za-z0-9_\-]{8,}|[A-Za-z0-9_\-]{20,})")
 
 
 class KeyFileError(Exception):

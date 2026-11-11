@@ -22,9 +22,11 @@ from ajar.review.cases import PRECOMPUTED_DIR, check_expectations, load_cases
 from ajar.review.inputs import InputError, from_github, from_text, load_input
 from ajar.review.keyfile import KeyFileError, Secret, load_key, scrub
 from ajar.review.prompts import SYSTEM_PROMPT
-from ajar.review.providers import ClaudeProvider, PlaceholderProvider, ProviderReply, Task, gemini_provider, gpt_provider
+from ajar.review import providers as providers_mod
+from ajar.review.providers import (ClaudeProvider, OpenAIProvider, OpenRouterGeminiProvider, PlaceholderProvider,
+                                   ProviderReply, Task)
 from ajar.review.recordings import RecordStore
-from ajar.review.spend import Ledger, call_cost, worst_case_cost
+from ajar.review.spend import Ledger, call_cost, ledger_for, worst_case_cost
 from tests.test_core import TERMINAL_CALLS, TERMINAL_MODULES
 from tests.test_ajar import FakeApi
 
@@ -332,12 +334,11 @@ class LiveAndReplayTests(unittest.TestCase):
         self.assertEqual(result["error"]["kind"], "bad_answer")
 
     def test_placeholders_never_call_anything(self):
-        for provider in (gpt_provider(), gemini_provider()):
-            reply = provider.complete(Task("conversation", "s", "u", {}))
-            self.assertEqual((reply.ok, reply.error_kind, reply.billed), (False, "not_configured", False))
-            result = core.review_request(from_text(REQUEST), provider, store=self.ws.store, live=True,
-                                         ledger=self.ws.ledger)
-            self.assertEqual(result["error"]["kind"], "budget")  # no known price: refused before any call
+        provider = PlaceholderProvider("other")
+        reply = provider.complete(Task("conversation", "s", "u", {}))
+        self.assertEqual((reply.ok, reply.error_kind, reply.billed), (False, "not_configured", False))
+        result = core.review_request(from_text(REQUEST), provider, store=self.ws.store, live=True, ledger=self.ws.ledger)
+        self.assertEqual(result["error"]["kind"], "budget")  # no known price: refused before any call
 
 
 class SpendingTests(unittest.TestCase):
@@ -732,6 +733,160 @@ class RenderTests(unittest.TestCase):
         weak = {"attention": "low", "signals": [{"type": "urgency_or_deadline_pressure"}]}
         self.assertNotIn("Nothing", render.attention_text(weak))
         self.assertIn("Nothing", render.attention_text({"attention": "low", "signals": []}))
+
+
+OPENAI_FAKE = "sk-proj-FAKEopenaiKEYfortests0123456789abcdef"
+OPENROUTER_FAKE = "sk-or-v1-FAKEopenrouterKEY0123456789abcdef0123"
+
+
+def openai_answer(payload, *, model="gpt-5.6-sol", refusal=None, status="completed", reason=None, usage=(1200, 300, 0)):
+    content = [{"type": "refusal", "refusal": refusal}] if refusal else \
+        [{"type": "output_text", "text": payload if isinstance(payload, str) else json.dumps(payload)}]
+    return {"id": "resp_1", "model": model, "status": status,
+            "incomplete_details": {"reason": reason} if reason else None,
+            "output": [{"type": "reasoning", "summary": []}, {"type": "message", "content": content}],
+            "usage": {"input_tokens": usage[0], "input_tokens_details": {"cached_tokens": usage[2]},
+                      "output_tokens": usage[1], "output_tokens_details": {"reasoning_tokens": 100}}}
+
+
+def openrouter_answer(payload, *, model="google/gemini-4-argon", served="Google AI Studio", finish="stop",
+                      native="STOP", refusal=None, cost=0.0123):
+    return {"id": "gen-1", "model": model, "provider": served,
+            "choices": [{"finish_reason": finish, "native_finish_reason": native,
+                         "message": {"role": "assistant", "refusal": refusal,
+                                     "content": payload if isinstance(payload, str) else json.dumps(payload)}}],
+            "usage": {"prompt_tokens": 1500, "completion_tokens": 400, "prompt_tokens_details": {"cached_tokens": 0},
+                      "completion_tokens_details": {"reasoning_tokens": 200}, "cost": cost}}
+
+
+class FakePost:
+    """Stands in for the HTTPS POST: records each call, answers with (status, json) pairs or raises."""
+
+    def __init__(self, *answers):
+        self.answers, self.calls = list(answers), []
+
+    def __call__(self, url, *, headers, body, timeout):
+        self.calls.append({"url": url, "headers": headers, "body": body})
+        answer = self.answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer[0], answer[1], {"x-request-id": "req_fake"}
+
+
+class NewProviderTests(unittest.TestCase):
+    """GPT (OpenAI) and Gemini (OpenRouter): same task text, pinned model and upstream, fixed errors, no key anywhere."""
+
+    def setUp(self):
+        self.ws = Workspace()
+        self.addCleanup(self.ws.close)
+        with open(self.ws.key_path, "a") as handle:
+            handle.write(f"GENHACKS_OPENAI_KEY={OPENAI_FAKE}\nGENHACKS_OPENROUTER_KEY=\"{OPENROUTER_FAKE}\"\n")
+        self.task = core.conversation_task(from_text(REQUEST))
+
+    def gpt(self, *answers):
+        post = FakePost(*answers)
+        return OpenAIProvider(key_path=self.ws.key_path, post=post), post
+
+    def gemini(self, *answers):
+        post = FakePost(*answers)
+        return OpenRouterGeminiProvider(key_path=self.ws.key_path, post=post), post
+
+    def test_same_text_goes_to_every_provider_only_the_envelope_changes(self):
+        gpt, gpt_post = self.gpt((200, openai_answer(GOOD)))
+        gem, gem_post = self.gemini((200, openrouter_answer(GOOD)))
+        gpt.complete(self.task)
+        gem.complete(self.task)
+        sent_gpt, sent_gem = gpt_post.calls[0], gem_post.calls[0]
+        self.assertEqual(sent_gpt["url"], "https://api.openai.com/v1/responses")
+        self.assertEqual(sent_gpt["body"]["instructions"], SYSTEM_PROMPT)
+        self.assertEqual(sent_gpt["body"]["input"], [{"role": "user", "content": self.task.user}])
+        self.assertEqual(sent_gpt["body"]["text"]["format"]["schema"], signals.ANALYSIS_SCHEMA)
+        self.assertEqual(sent_gpt["body"]["model"], "gpt-5.6-sol")
+        self.assertEqual(sent_gem["url"], "https://openrouter.ai/api/v1/chat/completions")
+        self.assertEqual(sent_gem["body"]["messages"], [{"role": "system", "content": SYSTEM_PROMPT},
+                                                        {"role": "user", "content": self.task.user}])
+        self.assertEqual(sent_gem["body"]["response_format"]["json_schema"]["schema"], signals.ANALYSIS_SCHEMA)
+        self.assertEqual(sent_gem["body"]["model"], "google/gemini-4-argon")
+        self.assertNotIn("models", sent_gem["body"])  # no list of alternative models
+        routing = sent_gem["body"]["provider"]
+        self.assertEqual((routing["only"], routing["allow_fallbacks"]), (["google-ai-studio", "google-vertex"], False))
+        self.assertEqual(sent_gpt["headers"]["Authorization"], f"Bearer {OPENAI_FAKE}")
+        self.assertEqual(sent_gem["headers"]["Authorization"], f"Bearer {OPENROUTER_FAKE}")
+
+    def test_answers_are_parsed_with_usage_upstream_and_reported_cost(self):
+        gem, _ = self.gemini((200, openrouter_answer(GOOD, served="Google")))
+        result = core.review_request(from_text(REQUEST), gem, store=self.ws.store, live=True,
+                                     ledger=Ledger(self.ws.base / "or.json", 4.0))
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(result["cost_usd"], 0.0123)  # the cost OpenRouter reported, not our table
+        record = json.loads(next((self.ws.base / "recordings" / "gemini").glob("*.json")).read_text())
+        self.assertEqual((record["reply"]["served_by"], record["reply"]["model"]), ("Google", "google/gemini-4-argon"))
+        gpt, _ = self.gpt((200, openai_answer(GOOD, usage=(1200, 300, 200))))
+        reply = gpt.complete(self.task)
+        self.assertEqual((reply.ok, reply.usage["input_tokens"], reply.usage["cache_read_input_tokens"]), (True, 1000, 200))
+        self.assertEqual(call_cost("gpt-5.6-sol", reply.usage), round((1000 * 4 + 300 * 20 + 200 * 0.4) / 1e6, 6))
+
+    def test_another_model_or_upstream_is_not_analyzed(self):
+        for provider, _ in (self.gpt((200, openai_answer(GOOD, model="gpt-5.6-mini"))),
+                            self.gemini((200, openrouter_answer(GOOD, model="google/gemini-4-argon-lite"))),
+                            self.gemini((200, openrouter_answer(GOOD, served="SomeOtherHost")))):
+            reply = provider.complete(self.task)
+            self.assertEqual((reply.ok, reply.error_kind, reply.billed), (False, "model_mismatch", True))
+        ok = self.gpt((200, openai_answer(GOOD, model="gpt-5.6-sol-2026-10-01")))[0].complete(self.task)
+        self.assertTrue(ok.ok)
+
+    def test_refusal_and_bad_format_are_results_not_retried(self):
+        cases = [(self.gpt((200, openai_answer(None, refusal="I can't help with that."))), "refusal"),
+                 (self.gemini((200, openrouter_answer("", finish="content_filter", native="SAFETY"))), "refusal"),
+                 (self.gpt((200, openai_answer("not json"))), "bad_answer"),
+                 (self.gemini((200, openrouter_answer("{}", finish="length", native="MAX_TOKENS"))), "truncated")]
+        for n, ((provider, post), kind) in enumerate(cases):
+            result = core.review_request(from_text(f"{REQUEST} ({n})"), provider, store=self.ws.store, live=True,
+                                         ledger=Ledger(self.ws.base / f"{provider.name}.json", 4.0))
+            self.assertEqual(result["error"]["kind"], kind)
+            self.assertEqual(len(post.calls), 1)
+
+    def test_one_retry_only_on_network_or_server_error(self):
+        provider, post = self.gpt((503, None), (200, openai_answer(GOOD)))
+        reply = provider.complete(self.task)
+        self.assertEqual((reply.ok, reply.attempts, len(post.calls)), (True, 2, 2))
+        provider, post = self.gemini(providers_mod.HttpFailure("timeout"), providers_mod.HttpFailure("network"),
+                                     (200, openrouter_answer(GOOD)))
+        reply = provider.complete(self.task)
+        self.assertEqual((reply.ok, reply.error_kind, len(post.calls)), (False, "network", 2))
+        provider, post = self.gpt((429, {"error": {"message": f"bad key {OPENAI_FAKE}"}}))
+        reply = provider.complete(self.task)
+        self.assertEqual((reply.error_kind, reply.billed, len(post.calls)), ("rate_limited", False, 1))
+        self.assertNotIn(OPENAI_FAKE, reply.error_message)
+
+    def test_keys_never_reach_recordings_ledger_or_results(self):
+        echo = {**GOOD, "looks_normal": [f"keys {OPENAI_FAKE} {OPENROUTER_FAKE}"]}
+        for provider, _ in (self.gpt((200, openai_answer(echo))), self.gemini((200, openrouter_answer(echo)))):
+            result = core.review_request(from_text(REQUEST), provider, store=self.ws.store, live=True,
+                                         ledger=Ledger(self.ws.base / f"{provider.name}.json", 4.0))
+            text = json.dumps(result)
+            for key in (OPENAI_FAKE, OPENROUTER_FAKE):
+                self.assertNotIn(key, text)
+                self.assertNotIn(key, self.ws.all_written_text())
+                self.assertNotIn(key[10:30], self.ws.all_written_text())
+
+    def test_missing_key_stops_before_any_call(self):
+        self.ws.key_path.write_text("GENHACKS_ANTHROPIC_KEY=x\n")
+        provider, post = self.gpt()
+        reply = provider.complete(self.task)
+        self.assertEqual((reply.error_kind, post.calls), ("no_key", []))
+
+    def test_each_account_has_its_own_ledger_and_limit(self):
+        with mock.patch("ajar.review.spend.LEDGER_DIR", self.ws.base):
+            gpt_ledger, gem_ledger = ledger_for("gpt"), ledger_for("gemini")
+        self.assertEqual((gpt_ledger.path.name, gpt_ledger.limit_usd), ("gastos-openai.json", 4.0))
+        self.assertEqual((gem_ledger.path.name, gem_ledger.limit_usd), ("gastos-openrouter.json", 4.0))
+        gpt_ledger.add(provider="gpt", model="gpt-5.6-sol", purpose="t", request_hash="h", usage={}, cost=3.9)
+        provider, post = self.gpt((200, openai_answer(GOOD)))
+        result = core.review_request(from_text(REQUEST), provider, store=self.ws.store, live=True, ledger=gpt_ledger)
+        self.assertEqual((result["error"]["kind"], post.calls), ("budget", []))
+        self.assertEqual(gem_ledger.total(), 0.0)
+
 
 if __name__ == "__main__":
     unittest.main()

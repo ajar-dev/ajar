@@ -50,7 +50,7 @@ def _parser() -> argparse.ArgumentParser:
                         help="call the AI provider when there is no recorded answer (costs money; refused once "
                         "the spending ledger reaches its limit)")
     review.add_argument("--provider", choices=["claude", "gpt", "gemini"], default="claude",
-                        help="which AI answers (only claude is set up for now)")
+                        help="which AI answers: claude (Anthropic), gpt (OpenAI) or gemini (through OpenRouter)")
     review.add_argument("--json", action="store_true", help="print the complete result as JSON")
     return parser
 
@@ -71,9 +71,9 @@ def _progress(repo: str) -> None:
     print(f"Reading {repo} (read-only)...", file=sys.stderr)
 
 
-def _spent_line() -> str:
-    from .review.spend import Ledger, SpendError
-    ledger = Ledger()
+def _spent_line(provider: str = "claude") -> str:
+    from .review.spend import SpendError, ledger_for
+    ledger = ledger_for(provider)
     try:
         return f"Spent so far: US$ {ledger.total():.4f} of US$ {ledger.limit_usd:.2f}."
     except SpendError as exc:
@@ -84,10 +84,10 @@ def _run_review(args) -> int:
     from .review.core import review_source
     from .review.providers import PROVIDERS
     from .review.render import render_review
-    from .review.spend import Ledger
+    from .review.spend import ledger_for
     provider = PROVIDERS[args.provider]()
     stdin_text = sys.stdin.read() if args.source == "-" else None
-    result = review_source(args.source, provider, stdin_text=stdin_text, live=args.live, ledger=Ledger(),
+    result = review_source(args.source, provider, stdin_text=stdin_text, live=args.live, ledger=ledger_for(args.provider),
                            purpose=f"cli:{args.provider}")
     if args.json:
         print(json.dumps(result, indent=2, ensure_ascii=False))
@@ -95,7 +95,7 @@ def _run_review(args) -> int:
         print(sanitize(result["error"]["message"]), file=sys.stderr)
     elif not args.json:
         print(render_review(result))
-    print(_spent_line(), file=sys.stderr if args.json or not result["ok"] else sys.stdout)
+    print(_spent_line(args.provider), file=sys.stderr if args.json or not result["ok"] else sys.stdout)
     return result["error"]["exit_code"] if not result["ok"] else EXIT_OK
 
 

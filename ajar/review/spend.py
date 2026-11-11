@@ -14,18 +14,39 @@ from pathlib import Path
 from .keyfile import CONFIG_DIR, scrub, write_private
 
 DEFAULT_LEDGER = CONFIG_DIR / "gastos.json"
+LEDGER_DIR = CONFIG_DIR
 LIMIT_USD = 40.0
 
 # US$ per million tokens. Source: Anthropic pricing, cached in the claude-api reference on 2026-10-06.
 # Cache writes use the 5-minute rate (1.25x input). Thinking tokens are billed as output.
 PRICES = {
     "claude-opus-5-5": {"input": 4.00, "output": 20.00, "cache_write": 5.00, "cache_read": 0.20},
+    # OpenAI model page, checked 2026-11-11: promotional price until 2026-11-30 (standard: 5 / 30).
+    # Prompts over 272K input tokens cost more; ours are far below that.
+    "gpt-5.6-sol": {"input": 4.00, "output": 20.00, "cache_write": 5.00, "cache_read": 0.40},
+    # OpenRouter endpoints page, checked 2026-11-11: the highest standard rate among the allowed Google endpoints
+    # (Vertex us: 2.20 / 11; AI Studio and Vertex global: 2 / 10). Used only for the worst-case check; the cost
+    # actually charged is the one OpenRouter reports with each answer. Google doubles the price on 2026-12-01.
+    "google/gemini-4-argon": {"input": 2.20, "output": 11.00, "cache_write": 2.20, "cache_read": 0.11},
 }
+# One ledger per account. Claude keeps the original file; GPT and Gemini have prepaid US$ 5 each, and a run stops
+# before either passes US$ 4.
+LEDGER_FILES = {"claude": "gastos.json", "gpt": "gastos-openai.json", "gemini": "gastos-openrouter.json"}
+LEDGER_LIMITS = {"claude": LIMIT_USD, "gpt": 4.0, "gemini": 4.0}
 CHARS_PER_TOKEN_LOW = 2.5  # deliberately low, so the input estimate errs high
 
 
 class SpendError(Exception):
     pass
+
+
+def ledger_for(provider: str, directory: Path | None = None) -> "Ledger":
+    """The ledger of one provider's account, with its own limit."""
+    if provider not in LEDGER_FILES:
+        raise SpendError(f"No ledger for provider {provider}; live calls to it are refused.")
+    if provider == "claude" and directory is None:
+        return Ledger(None, LEDGER_LIMITS[provider])  # DEFAULT_LEDGER, read when the ledger is made
+    return Ledger(Path(directory or LEDGER_DIR) / LEDGER_FILES[provider], LEDGER_LIMITS[provider])
 
 
 def price_of(model: str) -> dict:

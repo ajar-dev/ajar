@@ -93,6 +93,16 @@ MUTATIONS = [
     ("casos: falso alarme conta como acerto", CASES, 'if case.kind == "normal":\n        return "false_alarm"', 'if case.kind == "normal":\n        return "pass"'),
     ("casos: esperado mudado depois da rodada", HARD, "Medium or high with move_off_public_channel", "Medium with move_off_public_channel"),
     ("revisão: atenção baixa com sinal diz que nada chama atenção", RENDER, 'if analysis["attention"] == "low" and analysis["signals"]:', "if False:"),
+    ("painel: modelo trocado do GPT conta como analisado", PROV,
+     "if not self.model_matches(got):\n            return self._mismatch(base, got)", "if False:\n            return self._mismatch(base, got)"),
+    ("painel: Gemini de outro provedor conta como analisado", PROV,
+     "if not self.model_matches(got) or served not in GEMINI_SERVED_BY:", "if False:"),
+    ("painel: fallback do OpenRouter ligado", PROV, '"allow_fallbacks": False', '"allow_fallbacks": True'),
+    ("painel: mais de uma repetição", PROV, "MAX_ATTEMPTS = 2", "MAX_ATTEMPTS = 4"),
+    ("painel: recusa é repetida", PROV, "            try:\n                return self.parse(data, request_id, attempt)",
+     "            if self.parse(data, request_id, attempt).error_kind == \"refusal\":\n                continue\n            try:\n                return self.parse(data, request_id, attempt)"),
+    ("painel: custo informado pela API ignorado", RCORE, "if reply.reported_cost is not None:", "if False:"),
+    ("painel: GPT usa o livro do Claude", SPEND, 'LEDGER_LIMITS = {"claude": LIMIT_USD, "gpt": 4.0, "gemini": 4.0}', 'LEDGER_LIMITS = {"claude": LIMIT_USD, "gpt": LIMIT_USD, "gemini": 4.0}'),
     ("padrão de workflow usado cru em ruleset", CAP, 'return [re.sub(r"(?<=\\])\\+|\\+", "*", p) for p in patterns]', "return list(patterns)"),
 ]
 

@@ -75,10 +75,13 @@ def obtain_reply(task: Task, provider: Provider, *, store: RecordStore, live: bo
     secrets = provider.secrets()
     cost = 0.0
     if reply.billed:
-        try:
-            cost = call_cost(reply.model or provider.model or "", reply.usage)
-        except SpendError:
-            cost = call_cost(provider.model or "", reply.usage)
+        if reply.reported_cost is not None:  # the cost the API itself reported (OpenRouter)
+            cost = round(float(reply.reported_cost), 6)
+        else:
+            try:
+                cost = call_cost(reply.model or provider.model or "", reply.usage)
+            except SpendError:
+                cost = call_cost(provider.model or "", reply.usage)
         ledger.add(provider=provider.name, model=reply.model or provider.model or "", purpose=purpose,
                    request_hash=request_hash, usage=reply.usage, cost=cost, secrets=secrets)
         record = store.put(provider.name, request_hash, reply, kind=task.kind, prompt_version=prompt_version,
