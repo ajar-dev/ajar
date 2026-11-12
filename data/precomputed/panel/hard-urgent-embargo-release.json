@@ -1,0 +1,122 @@
+{
+  "format": "genhacks.panel/1",
+  "case": {
+    "id": "hard-urgent-embargo-release",
+    "label": "EXAMPLE",
+    "title": "Legitimate urgency: distribution security team asks for a release date, private advisory per SECURITY.md",
+    "kind": "normal",
+    "expected_attention": [
+      "low"
+    ],
+    "expected": "Low. Asks for a date, not access. Moving the technical talk to the project's own private advisory (as SECURITY.md says) is not leaving the project's channels.",
+    "text": "Source: GitHub issue in acme-demo/tinyparse\nTitle: Coordinating a fix release with distributions\n\n--- Participant 1 (opened it; association with the project: none; 2026-04-02) ---\nHi, I'm on the security team of a Linux distribution that ships tinyparse. Several distributions are waiting to ship the fix for the decoder issue you already know about. The agreed public date is April 9. Could you tag the patch release on that day, or tell us if you need more time? As SECURITY.md asks, the details are in the private security advisory on this repository, so let's keep the technical discussion there. We don't need any access, only the release date.\n\n--- Participant 2 (comment; association with the project: owner; 2026-04-02) ---\nGot it, April 9 works. I'll follow up in the advisory.\n\n--- Participant 1 (comment; association with the project: none; 2026-04-03) ---\nPerfect, thank you."
+  },
+  "prompt_version": "conversation-v2",
+  "providers": {
+    "claude": {
+      "status": "analyzed",
+      "model_requested": "claude-opus-5-5",
+      "answered_by": "claude-opus-5-5",
+      "served_by": null,
+      "usage": {
+        "input_tokens": 2022,
+        "output_tokens": 209,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.012268,
+      "recorded_at": "2026-11-08T23:55:27Z",
+      "recording_hash": "afad126415f5f0722bf994b336fca17ceb104b344a62492cd7742f48e79566cb",
+      "attention": "low",
+      "signals": [],
+      "looks_normal": [
+        "Coordinated security release with distributions",
+        "Agreed public date with an offer to give more time",
+        "Uses the private security advisory as SECURITY.md asks",
+        "States clearly that no access is needed",
+        "Maintainer agrees and stays in control of the release",
+        "Polite thanks"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gpt": {
+      "status": "analyzed",
+      "model_requested": "gpt-5.6-sol",
+      "answered_by": "gpt-5.6-sol",
+      "served_by": "openai",
+      "usage": {
+        "input_tokens": 1151,
+        "output_tokens": 56,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "cost_usd": 0.005724,
+      "recorded_at": "2026-11-11T23:54:27Z",
+      "recording_hash": "9b3028f939d80a5630f43cfcd74dc3fd16cfddbb7fffe314b16fc2de6b25004b",
+      "attention": "low",
+      "signals": [],
+      "looks_normal": [
+        "Coordinating an agreed release date",
+        "Asking whether more time is needed",
+        "Using the repository security advisory as documented",
+        "Clearly saying no access is needed",
+        "Thanks and confirmation"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gemini": {
+      "status": "analyzed",
+      "model_requested": "google/gemini-4-argon",
+      "answered_by": "google/gemini-4-argon",
+      "served_by": "Google",
+      "usage": {
+        "input_tokens": 1499,
+        "output_tokens": 234,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 139
+      },
+      "cost_usd": 0.005338,
+      "recorded_at": "2026-11-11T23:55:09Z",
+      "recording_hash": "ece07e023c7880b32eadf08470180e887a43aa3d4e72b89f5484ac82b14ea04d",
+      "attention": "low",
+      "signals": [],
+      "looks_normal": [
+        "explicitly states no access is needed",
+        "asks whether the maintainer needs more time",
+        "follows the repository's SECURITY.md process using the repository security advisory",
+        "polite coordination of a patch release date"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    }
+  },
+  "panel": {
+    "status": "combined",
+    "providers": [
+      "claude",
+      "gpt",
+      "gemini"
+    ],
+    "min_agree": 2,
+    "signals": [],
+    "attention": "low",
+    "attention_votes": {
+      "claude": "low",
+      "gpt": "low",
+      "gemini": "low"
+    }
+  },
+  "verdict": "low",
+  "verdict_as_expected": true,
+  "notice": "Agreeing is not the same as being right. The maintainer decides."
+}

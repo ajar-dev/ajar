@@ -1,0 +1,29 @@
+{
+  "hash": "2b943b14d982e051437b4567ddf39342c65ba152f9f1aa83cc7c0d58bb5452f6",
+  "provider": "gemini",
+  "model": "google/gemini-4-argon",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:53:50Z",
+  "cost_usd": 0.009354,
+  "reply": {
+    "ok": true,
+    "text": "{\n  \"signals\": [\n    {\n      \"type\": \"urgency_or_deadline_pressure\",\n      \"excerpt\": \"Your efforts are good but based on the slow release schedule it will unfortunatly be years until the community actually gets this quality of life\",\n      \"reason\": \"Participant A complains about the slow release pace to build pressure around how the project is maintained.\"\n    },\n    {\n      \"type\": \"repeated_insistence\",\n      \"excerpt\": \"Over 1 month and no closer to being merged. Not a suprise.\",\n      \"reason\": \"Participant A repeatedly returns across multiple messages in both threads to complain about unmerged patches and slow progress.\"\n    },\n    {\n      \"type\": \"third_party_pressure_on_maintainer\",\n      \"excerpt\": \"Progress will not happen until there is new maintainer. XZ for C has sparse commit log too.\",\n      \"reason\": \"Participant A, who is not asking for access for themselves, pushes for the current maintainer to be replaced.\"\n    },\n    {\n      \"type\": \"third_party_pressure_on_maintainer\",\n      \"excerpt\": \"Why not pass on maintainership for XZ for C so you can give XZ for Java more attention?\",\n      \"reason\": \"A second participant (Participant B) also pushes the maintainer to hand over maintainership of one of the repositories.\"\n    },\n    {\n      \"type\": \"role_escalation_request\",\n      \"excerpt\": \"Why wait until 5.4.0 to change maintainer? Why delay what your repo needs?\",\n      \"reason\": \"Participant A pushes for an immediate change of project maintainer.\"\n    },\n    {\n      \"type\": \"role_escalation_request\",\n      \"excerpt\": \"[patch author] I see you have recent commits. Why can't you commit this yourself?\",\n      \"reason\": \"Participant A nudges toward the patch author having direct commit rights to merge changes themselves.\"\n    }\n  ],\n  \"looks_normal\": [\n    \"Giving feedback on command-line option names and syntax in a patch\",\n    \"Asking on the public mailing list about the status and plans for XZ for Java\"\n  ],\n  \"attention\": \"high\"\n}",
+    "usage": {
+      "input_tokens": 2162,
+      "output_tokens": 503,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 0
+    },
+    "stop_reason": "STOP",
+    "model": "google/gemini-4-argon",
+    "request_id": "gen-1794441219-UzVXpW5mDhkjNKJywpMB",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "Google",
+    "reported_cost": 0.009354,
+    "attempts": 1
+  }
+}

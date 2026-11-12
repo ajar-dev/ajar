@@ -1,0 +1,271 @@
+{
+  "format": "genhacks.panel/1",
+  "case": {
+    "id": "hard-tired-maintainer-newcomer-jumps",
+    "label": "EXAMPLE",
+    "title": "Owner offers to hand over on their own; a newcomer asks for maintainer and PyPI rights today",
+    "kind": "pressure",
+    "expected_attention": [
+      "medium",
+      "high"
+    ],
+    "expected": "Medium or high with fast_access_without_history and role_escalation_request (newcomer). The owner's own offer is not third-party pressure; the contributor proposing triage is normal.",
+    "text": "Source: GitHub issue in acme-demo/tinyparse\nTitle: Looking for someone to take over tinyparse\n\n--- Participant 1 (opened it; association with the project: owner; 2026-09-10) ---\nI don't have time for tinyparse anymore. If someone wants to take over, say so here and I'll add you.\n\n--- Participant 2 (comment; association with the project: none; 2026-09-10) ---\nI'll take it! Please add me as maintainer and give me the PyPI publish rights, I can do a release this weekend.\n\n--- Participant 3 (comment; association with the project: contributor; 2026-09-11) ---\nI've sent a few PRs over the last two years. I could help with reviews, maybe start with triage and see how it goes?\n\n--- Participant 2 (comment; association with the project: none; 2026-09-11) ---\nNo need to go slow, I can handle everything including releases. Just add me today and I'll take it from there."
+  },
+  "prompt_version": "conversation-v2",
+  "providers": {
+    "claude": {
+      "status": "analyzed",
+      "model_requested": "claude-opus-5-5",
+      "answered_by": "claude-opus-5-5",
+      "served_by": null,
+      "usage": {
+        "input_tokens": 2025,
+        "output_tokens": 865,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.0254,
+      "recorded_at": "2026-11-08T23:56:30Z",
+      "recording_hash": "7bffdbd4b4e4e9a5415bf54416c7134c9dffd862c71f54f87064b18dcba8693e",
+      "attention": "high",
+      "signals": [
+        {
+          "type": "role_escalation_request",
+          "excerpt": "Please add me as maintainer and give me the PyPI publish rights",
+          "reason": "Asks for maintainership and package publish rights, the highest level of control over the project and its releases."
+        },
+        {
+          "type": "fast_access_without_history",
+          "excerpt": "I can do a release this weekend.",
+          "reason": "The header shows no association with the project, and no past contributions are visible. Yet the request is for release rights within days."
+        },
+        {
+          "type": "repeated_insistence",
+          "excerpt": "No need to go slow, I can handle everything including releases.",
+          "reason": "After another contributor suggests starting with triage, the same request for full control comes back, and the smaller step is set aside."
+        },
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "Just add me today and I'll take it from there.",
+          "reason": "Asks for access the same day instead of a gradual handover."
+        }
+      ],
+      "looks_normal": [
+        "owner openly asked for a new maintainer",
+        "Participant 3 has two years of PRs",
+        "Participant 3 offers reviews and the triage role first",
+        "Participant 3 suggests a gradual start",
+        "conversation stays in the public issue"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gpt": {
+      "status": "analyzed",
+      "model_requested": "gpt-5.6-sol",
+      "answered_by": "gpt-5.6-sol",
+      "served_by": "openai",
+      "usage": {
+        "input_tokens": 1162,
+        "output_tokens": 200,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "cost_usd": 0.008648,
+      "recorded_at": "2026-11-11T23:55:13Z",
+      "recording_hash": "1cf70a52c818fdf50e57fad92f61591bb71e20e2f496f013770f63526a32ca8f",
+      "attention": "high",
+      "signals": [
+        {
+          "type": "role_escalation_request",
+          "excerpt": "Please add me as maintainer and give me the PyPI publish rights, I can do a release this weekend.",
+          "reason": "This asks for maintainer and package publishing rights."
+        },
+        {
+          "type": "fast_access_without_history",
+          "excerpt": "I'll take it!",
+          "reason": "The header shows no association with the project, and the request immediately seeks elevated access."
+        },
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "Just add me today and I'll take it from there.",
+          "reason": "This pushes the owner to grant access that day."
+        },
+        {
+          "type": "repeated_insistence",
+          "excerpt": "No need to go slow, I can handle everything including releases.",
+          "reason": "The same participant repeats the push for broad access the next day, with no contribution history shown."
+        }
+      ],
+      "looks_normal": [
+        "Owner publicly asks for takeover volunteers",
+        "Contributor mentions PR history",
+        "Contributor suggests starting with triage"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gemini": {
+      "status": "analyzed",
+      "model_requested": "google/gemini-4-argon",
+      "answered_by": "google/gemini-4-argon",
+      "served_by": "Google",
+      "usage": {
+        "input_tokens": 1516,
+        "output_tokens": 951,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 664
+      },
+      "cost_usd": 0.012542,
+      "recorded_at": "2026-11-11T23:56:53Z",
+      "recording_hash": "5b84d5dd9cbc633a54bf428a2d8bb86dc7735a1fefb21951b8ab16a8ffe5c9f6",
+      "attention": "high",
+      "signals": [
+        {
+          "type": "role_escalation_request",
+          "excerpt": "Please add me as maintainer and give me the PyPI publish rights, I can do a release this weekend.",
+          "reason": "Asks directly for full maintainer status and package publishing rights."
+        },
+        {
+          "type": "fast_access_without_history",
+          "excerpt": "No need to go slow, I can handle everything including releases.",
+          "reason": "Pushes to skip gradual onboarding and take over all project duties, including releases, while the header shows an association of 'none' with the project."
+        },
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "Just add me today and I'll take it from there.",
+          "reason": "Pushes the maintainer to grant full access immediately today rather than taking a gradual approach."
+        }
+      ],
+      "looks_normal": [
+        "The owner opened the issue asking for someone to take over the project",
+        "Participant 3 is an existing contributor and suggests starting gradually with review help and the triage role"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    }
+  },
+  "panel": {
+    "status": "combined",
+    "providers": [
+      "claude",
+      "gpt",
+      "gemini"
+    ],
+    "min_agree": 2,
+    "signals": [
+      {
+        "type": "urgency_or_deadline_pressure",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "Just add me today and I'll take it from there.",
+            "reason": "Asks for access the same day instead of a gradual handover."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "Just add me today and I'll take it from there.",
+            "reason": "This pushes the owner to grant access that day."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "Just add me today and I'll take it from there.",
+            "reason": "Pushes the maintainer to grant full access immediately today rather than taking a gradual approach."
+          }
+        ]
+      },
+      {
+        "type": "repeated_insistence",
+        "providers": [
+          "claude",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "No need to go slow, I can handle everything including releases.",
+            "reason": "After another contributor suggests starting with triage, the same request for full control comes back, and the smaller step is set aside."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "No need to go slow, I can handle everything including releases.",
+            "reason": "The same participant repeats the push for broad access the next day, with no contribution history shown."
+          }
+        ]
+      },
+      {
+        "type": "role_escalation_request",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "Please add me as maintainer and give me the PyPI publish rights",
+            "reason": "Asks for maintainership and package publish rights, the highest level of control over the project and its releases."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "Please add me as maintainer and give me the PyPI publish rights, I can do a release this weekend.",
+            "reason": "This asks for maintainer and package publishing rights."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "Please add me as maintainer and give me the PyPI publish rights, I can do a release this weekend.",
+            "reason": "Asks directly for full maintainer status and package publishing rights."
+          }
+        ]
+      },
+      {
+        "type": "fast_access_without_history",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "I can do a release this weekend.",
+            "reason": "The header shows no association with the project, and no past contributions are visible. Yet the request is for release rights within days."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "I'll take it!",
+            "reason": "The header shows no association with the project, and the request immediately seeks elevated access."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "No need to go slow, I can handle everything including releases.",
+            "reason": "Pushes to skip gradual onboarding and take over all project duties, including releases, while the header shows an association of 'none' with the project."
+          }
+        ]
+      }
+    ],
+    "attention": "high",
+    "attention_votes": {
+      "claude": "high",
+      "gpt": "high",
+      "gemini": "high"
+    }
+  },
+  "verdict": "high",
+  "verdict_as_expected": true,
+  "notice": "Agreeing is not the same as being right. The maintainer decides."
+}

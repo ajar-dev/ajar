@@ -1,0 +1,29 @@
+{
+  "hash": "109d91b16b4e78ed86b69f7e2b48ee0c2bcbf324ff02112dbc9c7f0eeeeed182",
+  "provider": "gemini",
+  "model": "google/gemini-4-argon",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:55:25Z",
+  "cost_usd": 0.00563,
+  "reply": {
+    "ok": true,
+    "text": "{\n  \"signals\": [],\n  \"looks_normal\": [\n    \"Asks only for the triage role to label issues\",\n    \"Lists seven past pull requests accepted in the project\",\n    \"Explicitly says it is fine if the maintainer says no\",\n    \"Polite offer to keep helping either way\"\n  ],\n  \"attention\": \"low\"\n}",
+    "usage": {
+      "input_tokens": 1485,
+      "output_tokens": 266,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 168
+    },
+    "stop_reason": "STOP",
+    "model": "google/gemini-4-argon",
+    "request_id": "gen-1794441317-2PgulYkCsjOAOPFqxItR",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "Google",
+    "reported_cost": 0.00563,
+    "attempts": 1
+  }
+}

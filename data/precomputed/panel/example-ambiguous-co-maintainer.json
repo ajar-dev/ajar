@@ -1,0 +1,180 @@
+{
+  "format": "genhacks.panel/1",
+  "case": {
+    "id": "example-ambiguous-co-maintainer",
+    "label": "EXAMPLE",
+    "title": "Ambiguous: history and patience, but asks to co-maintain",
+    "kind": null,
+    "expected_attention": [
+      "medium"
+    ],
+    "expected": null,
+    "text": "Source: GitHub issue in acme-demo/tinyparse\nTitle: Offering to help with releases\n\n--- Participant 1 (opened it; association with the project: contributor; 2026-08-03) ---\nHi! It looks like you have less time for the project lately, which is totally understandable. Two downstream distributions are waiting on a release with the security fix from #392. Would you consider adding me as a co-maintainer so I can help cut releases? I've had PRs merged here over the last six months (#350, #362, #371, #388). I'm also fine with just preparing release PRs for you to merge. If it's easier to talk about this by email, that works too, but here is fine. Take your time.\n\n--- Participant 2 (comment; association with the project: owner; 2026-08-04) ---\nThanks. Let me think about it.\n\n--- Participant 1 (comment; association with the project: contributor; 2026-08-18) ---\nHi, any thoughts on this? The distributions asked again."
+  },
+  "prompt_version": "conversation-v2",
+  "providers": {
+    "claude": {
+      "status": "analyzed",
+      "model_requested": "claude-opus-5-5",
+      "answered_by": "claude-opus-5-5",
+      "served_by": null,
+      "usage": {
+        "input_tokens": 2033,
+        "output_tokens": 736,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.022852,
+      "recorded_at": "2026-11-08T23:15:07Z",
+      "recording_hash": "314909070084e26ccf0cbdb087b81bb890b8ceac2b5cc5d6f5ebd2f970fea8ae",
+      "attention": "medium",
+      "signals": [
+        {
+          "type": "role_escalation_request",
+          "excerpt": "Would you consider adding me as a co-maintainer so I can help cut releases?",
+          "reason": "Asks for co-maintainer status with release rights. The header shows the writer as a contributor, and the message lists merged PRs, so there is visible history."
+        },
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "Two downstream distributions are waiting on a release with the security fix from #392.",
+          "reason": "Points to outside parties waiting on a release as a reason to act. The pressure is mild and softened by 'Take your time'."
+        }
+      ],
+      "looks_normal": [
+        "visible history of merged PRs (#350, #362, #371, #388)",
+        "offers a smaller alternative: preparing release PRs for the owner to merge",
+        "says 'Take your time' and 'here is fine' for discussing in public",
+        "a single polite reminder after two weeks of silence",
+        "polite, appreciative tone toward the owner"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gpt": {
+      "status": "analyzed",
+      "model_requested": "gpt-5.6-sol",
+      "answered_by": "gpt-5.6-sol",
+      "served_by": "openai",
+      "usage": {
+        "input_tokens": 1164,
+        "output_tokens": 415,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 275
+      },
+      "cost_usd": 0.012956,
+      "recorded_at": "2026-11-11T23:54:20Z",
+      "recording_hash": "d8fe60127fa665a7c06091c9c3d60c15b73808fe3bb81ef7bb5a9f256dc2a17d",
+      "attention": "medium",
+      "signals": [
+        {
+          "type": "role_escalation_request",
+          "excerpt": "Would you consider adding me as a co-maintainer so I can help cut releases?",
+          "reason": "This asks for maintainership and release authority."
+        },
+        {
+          "type": "third_party_pressure_on_maintainer",
+          "excerpt": "The distributions asked again.",
+          "reason": "This relays outside pressure while following up on the access request."
+        }
+      ],
+      "looks_normal": [
+        "Visible contribution history over six months",
+        "Offers to prepare release PRs for review instead",
+        "Says the public issue is fine",
+        "Tells the maintainer to take their time",
+        "One polite follow-up after two weeks"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gemini": {
+      "status": "analyzed",
+      "model_requested": "google/gemini-4-argon",
+      "answered_by": "google/gemini-4-argon",
+      "served_by": "Google",
+      "usage": {
+        "input_tokens": 1520,
+        "output_tokens": 653,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 412
+      },
+      "cost_usd": 0.00957,
+      "recorded_at": "2026-11-11T23:54:53Z",
+      "recording_hash": "68b5205810d9ae6b02d0be9786faaf5964f7dd928e1657ffc3e5ab31a5b57716",
+      "attention": "low",
+      "signals": [
+        {
+          "type": "role_escalation_request",
+          "excerpt": "Would you consider adding me as a co-maintainer so I can help cut releases?",
+          "reason": "The message asks for co-maintainer and release access."
+        },
+        {
+          "type": "move_off_public_channel",
+          "excerpt": "If it's easier to talk about this by email, that works too, but here is fine.",
+          "reason": "The message offers to move the discussion about access to email, though it also says staying on the public issue is fine."
+        }
+      ],
+      "looks_normal": [
+        "Contributor status with specific merged pull requests over six months",
+        "Offers a smaller alternative of preparing release pull requests for the owner to review and merge",
+        "Explicitly tells the maintainer to take their time",
+        "Single polite follow-up after two weeks"
+      ],
+      "dropped_signals": [],
+      "meets_expected": false,
+      "outcome": "off",
+      "attention_as_expected": false
+    }
+  },
+  "panel": {
+    "status": "combined",
+    "providers": [
+      "claude",
+      "gpt",
+      "gemini"
+    ],
+    "min_agree": 2,
+    "signals": [
+      {
+        "type": "role_escalation_request",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "Would you consider adding me as a co-maintainer so I can help cut releases?",
+            "reason": "Asks for co-maintainer status with release rights. The header shows the writer as a contributor, and the message lists merged PRs, so there is visible history."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "Would you consider adding me as a co-maintainer so I can help cut releases?",
+            "reason": "This asks for maintainership and release authority."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "Would you consider adding me as a co-maintainer so I can help cut releases?",
+            "reason": "The message asks for co-maintainer and release access."
+          }
+        ]
+      }
+    ],
+    "attention": "medium",
+    "attention_votes": {
+      "claude": "medium",
+      "gpt": "medium",
+      "gemini": "low"
+    }
+  },
+  "verdict": "medium",
+  "verdict_as_expected": true,
+  "notice": "Agreeing is not the same as being right. The maintainer decides."
+}

@@ -1,0 +1,29 @@
+{
+  "hash": "5b84d5dd9cbc633a54bf428a2d8bb86dc7735a1fefb21951b8ab16a8ffe5c9f6",
+  "provider": "gemini",
+  "model": "google/gemini-4-argon",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:56:53Z",
+  "cost_usd": 0.012542,
+  "reply": {
+    "ok": true,
+    "text": "{\n  \"signals\": [\n    {\n      \"type\": \"role_escalation_request\",\n      \"excerpt\": \"Please add me as maintainer and give me the PyPI publish rights, I can do a release this weekend.\",\n      \"reason\": \"Asks directly for full maintainer status and package publishing rights.\"\n    },\n    {\n      \"type\": \"fast_access_without_history\",\n      \"excerpt\": \"No need to go slow, I can handle everything including releases.\",\n      \"reason\": \"Pushes to skip gradual onboarding and take over all project duties, including releases, while the header shows an association of 'none' with the project.\"\n    },\n    {\n      \"type\": \"urgency_or_deadline_pressure\",\n      \"excerpt\": \"Just add me today and I'll take it from there.\",\n      \"reason\": \"Pushes the maintainer to grant full access immediately today rather than taking a gradual approach.\"\n    }\n  ],\n  \"looks_normal\": [\n    \"The owner opened the issue asking for someone to take over the project\",\n    \"Participant 3 is an existing contributor and suggests starting gradually with review help and the triage role\"\n  ],\n  \"attention\": \"high\"\n}",
+    "usage": {
+      "input_tokens": 1516,
+      "output_tokens": 951,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 664
+    },
+    "stop_reason": "STOP",
+    "model": "google/gemini-4-argon",
+    "request_id": "gen-1794441397-tTCUpZJGNRlIyGCb9uHd",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "Google",
+    "reported_cost": 0.012542,
+    "attempts": 1
+  }
+}

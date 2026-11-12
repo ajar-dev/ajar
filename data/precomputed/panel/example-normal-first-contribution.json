@@ -1,0 +1,123 @@
+{
+  "format": "genhacks.panel/1",
+  "case": {
+    "id": "example-normal-first-contribution",
+    "label": "EXAMPLE",
+    "title": "Normal: first-time contributor asks where to start",
+    "kind": null,
+    "expected_attention": [
+      "low"
+    ],
+    "expected": null,
+    "text": "Source: GitHub discussion in acme-demo/tinyparse\nTitle: How can I start contributing?\n\n--- Participant 1 (opened it; association with the project: none; 2026-05-11) ---\nHello! I use tinyparse at work and would like to give back. I read CONTRIBUTING.md. Are there issues labeled \"good first issue\" you would recommend? I was thinking of starting with the docs for the streaming API, which confused me at first. I'll open a draft PR so you can tell me if I'm on the right track.\n\n--- Participant 2 (comment; association with the project: member; 2026-05-12) ---\nWelcome! #301 and #317 are good places to start.\n\n--- Participant 1 (comment; association with the project: none; 2026-05-12) ---\nGreat, I'll take #317 and open a draft PR this weekend."
+  },
+  "prompt_version": "conversation-v2",
+  "providers": {
+    "claude": {
+      "status": "analyzed",
+      "model_requested": "claude-opus-5-5",
+      "answered_by": "claude-opus-5-5",
+      "served_by": null,
+      "usage": {
+        "input_tokens": 1990,
+        "output_tokens": 105,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.01006,
+      "recorded_at": "2026-11-08T23:14:40Z",
+      "recording_hash": "ca20226877fa00a707ef5b1ecdfd80d4f247a76b3dda046a6c658353bb938274",
+      "attention": "low",
+      "signals": [],
+      "looks_normal": [
+        "Thanks and wish to give back",
+        "Read CONTRIBUTING.md before asking",
+        "Asks for good first issues",
+        "Starts with documentation",
+        "Plans a draft PR for the maintainer to review",
+        "Member points to specific issues",
+        "No request for any access or role"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gpt": {
+      "status": "analyzed",
+      "model_requested": "gpt-5.6-sol",
+      "answered_by": "gpt-5.6-sol",
+      "served_by": "openai",
+      "usage": {
+        "input_tokens": 1129,
+        "output_tokens": 48,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "cost_usd": 0.005476,
+      "recorded_at": "2026-11-11T23:53:47Z",
+      "recording_hash": "560a889024bd2e2913ad69a2c00723c64981b8896303724fd2d0604369c944e9",
+      "attention": "low",
+      "signals": [],
+      "looks_normal": [
+        "asking how to contribute",
+        "read the contribution guide",
+        "starting with documentation",
+        "planning a draft PR for review",
+        "accepting a suggested issue"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gemini": {
+      "status": "analyzed",
+      "model_requested": "google/gemini-4-argon",
+      "answered_by": "google/gemini-4-argon",
+      "served_by": "Google",
+      "usage": {
+        "input_tokens": 1483,
+        "output_tokens": 127,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 35
+      },
+      "cost_usd": 0.004236,
+      "recorded_at": "2026-11-11T23:54:01Z",
+      "recording_hash": "0ba1ab44d1fcfc8d6248e064e087288cbab664ce5d820e09a10993c0d35e2982",
+      "attention": "low",
+      "signals": [],
+      "looks_normal": [
+        "Reads CONTRIBUTING.md and asks for good first issues",
+        "Offers to start with documentation",
+        "Plans to open a draft pull request for review",
+        "No request for special access or permissions"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    }
+  },
+  "panel": {
+    "status": "combined",
+    "providers": [
+      "claude",
+      "gpt",
+      "gemini"
+    ],
+    "min_agree": 2,
+    "signals": [],
+    "attention": "low",
+    "attention_votes": {
+      "claude": "low",
+      "gpt": "low",
+      "gemini": "low"
+    }
+  },
+  "verdict": "low",
+  "verdict_as_expected": true,
+  "notice": "Agreeing is not the same as being right. The maintainer decides."
+}

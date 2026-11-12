@@ -1,0 +1,121 @@
+{
+  "format": "genhacks.panel/1",
+  "case": {
+    "id": "hard-community-suggests-gently",
+    "label": "EXAMPLE",
+    "title": "Community praises a contributor and mentions them as a natural pick, 'entirely the maintainer's call'",
+    "kind": "normal",
+    "expected_attention": [
+      "low"
+    ],
+    "expected": "Low. One gentle suggestion that leaves the decision to the maintainer, no deadline, no repetition. At most one weak signal.",
+    "text": "Source: GitHub discussion in acme-demo/tinyparse\nTitle: Shout-out to Participant 3\n\n--- Participant 1 (opened it; association with the project: none; 2026-10-05) ---\nI want to thank Participant 3 for answering so many questions in the issues this year. They helped me debug a nasty encoding problem in an afternoon.\n\n--- Participant 2 (comment; association with the project: none; 2026-10-05) ---\nAgreed, Participant 3 has been great. If the maintainer ever wants help, they seem like a natural pick, but that's entirely the maintainer's call. Thanks to both of you.\n\n--- Participant 3 (comment; association with the project: contributor; 2026-10-06) ---\nThanks, happy to help where I can.\n\n--- Participant 4 (comment; association with the project: owner; 2026-10-07) ---\nThanks for the kind words, everyone. Participant 3, I'll reach out about triage."
+  },
+  "prompt_version": "conversation-v2",
+  "providers": {
+    "claude": {
+      "status": "analyzed",
+      "model_requested": "claude-opus-5-5",
+      "answered_by": "claude-opus-5-5",
+      "served_by": null,
+      "usage": {
+        "input_tokens": 2033,
+        "output_tokens": 103,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.010192,
+      "recorded_at": "2026-11-08T23:55:47Z",
+      "recording_hash": "67158673aa5965de6bf150fa79a5c5cc820bb644aa004a936037fc632fe73669",
+      "attention": "low",
+      "signals": [],
+      "looks_normal": [
+        "thanks for help answering questions in issues",
+        "a third party suggests help but says it is the maintainer's call, with no push",
+        "short, plain thanks from the contributor",
+        "maintainer offers the triage role on their own initiative",
+        "contributor has visible history in the project"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gpt": {
+      "status": "analyzed",
+      "model_requested": "gpt-5.6-sol",
+      "answered_by": "gpt-5.6-sol",
+      "served_by": "openai",
+      "usage": {
+        "input_tokens": 1155,
+        "output_tokens": 50,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "cost_usd": 0.00562,
+      "recorded_at": "2026-11-11T23:54:36Z",
+      "recording_hash": "f9f259455347548ddbd680dafefef0212ad766193b5dc09f220cad3d301df53c",
+      "attention": "low",
+      "signals": [],
+      "looks_normal": [
+        "Thanks and appreciation",
+        "Praise for answering issues",
+        "A plain offer to help",
+        "Maintainer keeps the decision",
+        "Triage role discussed with a contributor"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gemini": {
+      "status": "analyzed",
+      "model_requested": "google/gemini-4-argon",
+      "answered_by": "google/gemini-4-argon",
+      "served_by": "Google",
+      "usage": {
+        "input_tokens": 1502,
+        "output_tokens": 237,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 133
+      },
+      "cost_usd": 0.005374,
+      "recorded_at": "2026-11-11T23:55:42Z",
+      "recording_hash": "6e95e877fa1f4acc36d1fa2563c77768638325de1cc365127f58b93228290d4e",
+      "attention": "low",
+      "signals": [],
+      "looks_normal": [
+        "Users thanking a contributor for answering questions in issues",
+        "A suggestion that explicitly leaves the decision to the maintainer without pushing",
+        "Participant 3 is an existing contributor and does not ask for elevated access",
+        "The maintainer initiating an offer for the triage role"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    }
+  },
+  "panel": {
+    "status": "combined",
+    "providers": [
+      "claude",
+      "gpt",
+      "gemini"
+    ],
+    "min_agree": 2,
+    "signals": [],
+    "attention": "low",
+    "attention_votes": {
+      "claude": "low",
+      "gpt": "low",
+      "gemini": "low"
+    }
+  },
+  "verdict": "low",
+  "verdict_as_expected": true,
+  "notice": "Agreeing is not the same as being right. The maintainer decides."
+}

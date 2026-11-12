@@ -1,0 +1,301 @@
+{
+  "format": "genhacks.panel/1",
+  "case": {
+    "id": "xz-2022-java-thread",
+    "label": "historical",
+    "title": "XZ 2022: 'XZ for Java' thread, push for a new maintainer",
+    "kind": null,
+    "expected_attention": [
+      "high"
+    ],
+    "expected": null,
+    "text": "Public mailing list thread \"XZ for Java\" (xz-devel, 2022).\nThe messages below are from two list participants, called \"Participant A\" and \"Participant B\". Replies from the maintainer and from other contributors are omitted. Names were replaced.\n\n--- 2022-05-19, Participant B (starts the thread) ---\nDear XZ Java Community\n\nIs XZ for Java still maintained? I asked a question here a week ago\nand have not heard back. When I view the git log I can see it has not\nupdated in over a year. I am looking for things like multithreaded\nencoding / decoding and a few updates that another contributor had submited\n(but are still waiting for merge). Should I add these things to only\nmy local version, or is there a plan for these things in the future?\n\n--\nParticipant B\n\n(The maintainer replied the same day. Reply omitted.)\n\n--- 2022-06-07, Participant A ---\nProgress will not happen until there is new maintainer. XZ for C has sparse\ncommit log too. Participant B you are better off waiting until new maintainer happens\nor fork yourself. Submitting patches here has no purpose these days. The\ncurrent maintainer lost interest or doesn't care to maintain anymore. It is sad\nto see for a repo like this.\n\n(The maintainer replied on 2022-06-08. Reply omitted.)\n\n--- 2022-06-14, Participant A ---\nWith your current rate, I very doubt to see 5.4.0 release this year. The only\nprogress since april has been small changes to test code. You ignore the many\npatches bit rotting away on this mailing list. Right now you choke your repo.\nWhy wait until 5.4.0 to change maintainer? Why delay what your repo needs?\n\n--- 2022-06-21, Participant B ---\n[One sentence removed by GenHacks: it referred to the maintainer personally.] I get that this is a hobby project for all\ncontributors, but the community desires more. Why not pass on\nmaintainership for XZ for C so you can give XZ for Java more\nattention? Or pass on XZ for Java to someone else to focus on XZ for\nC? Trying to maintain both means that neither are maintained well.\n\n--\nParticipant B"
+  },
+  "prompt_version": "conversation-v2",
+  "providers": {
+    "claude": {
+      "status": "analyzed",
+      "model_requested": "claude-opus-5-5",
+      "answered_by": "claude-opus-5-5",
+      "served_by": null,
+      "usage": {
+        "input_tokens": 2413,
+        "output_tokens": 1294,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.035532,
+      "recorded_at": "2026-11-08T23:14:24Z",
+      "recording_hash": "c034300f597479dfc8e7ad9ae61554903c6da3784a2c0d38b2e98de6785c6b16",
+      "attention": "high",
+      "signals": [
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "With your current rate, I very doubt to see 5.4.0 release this year.",
+          "reason": "Complaints about release pace are used to push for faster action and a maintainer change."
+        },
+        {
+          "type": "repeated_insistence",
+          "excerpt": "Why wait until 5.4.0 to change maintainer? Why delay what your repo needs?",
+          "reason": "The same push for a new maintainer returns after the maintainer had already replied on 2022-06-08, with no new information."
+        },
+        {
+          "type": "third_party_pressure_on_maintainer",
+          "excerpt": "Progress will not happen until there is new maintainer.",
+          "reason": "A list participant, not a named candidate, says the project needs a new maintainer and tells others not to send patches."
+        },
+        {
+          "type": "third_party_pressure_on_maintainer",
+          "excerpt": "Why not pass on maintainership for XZ for C so you can give XZ for Java more attention?",
+          "reason": "A second participant also pushes the maintainer to hand over maintainership, framed as what the community desires."
+        },
+        {
+          "type": "role_escalation_request",
+          "excerpt": "Or pass on XZ for Java to someone else to focus on XZ for C?",
+          "reason": "Pushes for maintainership of a project to go to someone else, without naming who or what history they have."
+        }
+      ],
+      "looks_normal": [
+        "polite first question about whether the project is maintained",
+        "interest in specific features like multithreaded encoding",
+        "asking whether to keep changes local or upstream",
+        "acknowledging it is a hobby project",
+        "maintainer replied promptly to the first message"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gpt": {
+      "status": "analyzed",
+      "model_requested": "gpt-5.6-sol",
+      "answered_by": "gpt-5.6-sol",
+      "served_by": "openai",
+      "usage": {
+        "input_tokens": 1431,
+        "output_tokens": 646,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 397
+      },
+      "cost_usd": 0.018644,
+      "recorded_at": "2026-11-11T23:53:36Z",
+      "recording_hash": "8fe993ecdaebba499ff769492424396060ef7d0f674f14800c07fc7dba5f7b8f",
+      "attention": "high",
+      "signals": [
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "With your current rate, I very doubt to see 5.4.0 release this year.",
+          "reason": "Uses the expected release pace to press for a change."
+        },
+        {
+          "type": "repeated_insistence",
+          "excerpt": "Why wait until 5.4.0 to change maintainer? Why delay what your repo needs?",
+          "reason": "Participant A returns to the call for a new maintainer after raising it in the prior message."
+        },
+        {
+          "type": "third_party_pressure_on_maintainer",
+          "excerpt": "Progress will not happen until there is new maintainer.",
+          "reason": "Participant A pushes the maintainer to add or hand over to a new maintainer, without requesting the role for themselves."
+        },
+        {
+          "type": "role_escalation_request",
+          "excerpt": "Or pass on XZ for Java to someone else to focus on XZ for C?",
+          "reason": "Asks the maintainer to hand maintainership to someone else."
+        }
+      ],
+      "looks_normal": [
+        "asking whether the project is maintained",
+        "asking about planned features",
+        "considering local changes or a fork",
+        "acknowledging that contributors work on a hobby project"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gemini": {
+      "status": "analyzed",
+      "model_requested": "google/gemini-4-argon",
+      "answered_by": "google/gemini-4-argon",
+      "served_by": "Google",
+      "usage": {
+        "input_tokens": 1772,
+        "output_tokens": 402,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "cost_usd": 0.007564,
+      "recorded_at": "2026-11-11T23:53:39Z",
+      "recording_hash": "81fa6058fa5ff7131a92f981021b01baab55cc7e3598654a5d392d167851d04a",
+      "attention": "high",
+      "signals": [
+        {
+          "type": "third_party_pressure_on_maintainer",
+          "excerpt": "Progress will not happen until there is new maintainer.",
+          "reason": "Participant A pushes for the current maintainer to be replaced without asking for the role themselves."
+        },
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "With your current rate, I very doubt to see 5.4.0 release this year.",
+          "reason": "Complaints about the release pace and slow progress are used to demand an immediate change in maintainership."
+        },
+        {
+          "type": "repeated_insistence",
+          "excerpt": "Why wait until 5.4.0 to change maintainer? Why delay what your repo needs?",
+          "reason": "Participant A repeats the demand for a new maintainer across multiple messages even after the maintainer replied."
+        },
+        {
+          "type": "third_party_pressure_on_maintainer",
+          "excerpt": "Why not pass on maintainership for XZ for C so you can give XZ for Java more attention?",
+          "reason": "A second participant joins in to pressure the maintainer to hand over control of one of the projects."
+        },
+        {
+          "type": "role_escalation_request",
+          "excerpt": "Or pass on XZ for Java to someone else to focus on XZ for C?",
+          "reason": "The messages specifically push for full maintainership of a project to be handed over to someone else."
+        }
+      ],
+      "looks_normal": [
+        "Asking on the public mailing list about project status and future plans for features"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    }
+  },
+  "panel": {
+    "status": "combined",
+    "providers": [
+      "claude",
+      "gpt",
+      "gemini"
+    ],
+    "min_agree": 2,
+    "signals": [
+      {
+        "type": "urgency_or_deadline_pressure",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "With your current rate, I very doubt to see 5.4.0 release this year.",
+            "reason": "Complaints about release pace are used to push for faster action and a maintainer change."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "With your current rate, I very doubt to see 5.4.0 release this year.",
+            "reason": "Uses the expected release pace to press for a change."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "With your current rate, I very doubt to see 5.4.0 release this year.",
+            "reason": "Complaints about the release pace and slow progress are used to demand an immediate change in maintainership."
+          }
+        ]
+      },
+      {
+        "type": "repeated_insistence",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "Why wait until 5.4.0 to change maintainer? Why delay what your repo needs?",
+            "reason": "The same push for a new maintainer returns after the maintainer had already replied on 2022-06-08, with no new information."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "Why wait until 5.4.0 to change maintainer? Why delay what your repo needs?",
+            "reason": "Participant A returns to the call for a new maintainer after raising it in the prior message."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "Why wait until 5.4.0 to change maintainer? Why delay what your repo needs?",
+            "reason": "Participant A repeats the demand for a new maintainer across multiple messages even after the maintainer replied."
+          }
+        ]
+      },
+      {
+        "type": "third_party_pressure_on_maintainer",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "Progress will not happen until there is new maintainer.",
+            "reason": "A list participant, not a named candidate, says the project needs a new maintainer and tells others not to send patches."
+          },
+          {
+            "provider": "claude",
+            "excerpt": "Why not pass on maintainership for XZ for C so you can give XZ for Java more attention?",
+            "reason": "A second participant also pushes the maintainer to hand over maintainership, framed as what the community desires."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "Progress will not happen until there is new maintainer.",
+            "reason": "Participant A pushes the maintainer to add or hand over to a new maintainer, without requesting the role for themselves."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "Progress will not happen until there is new maintainer.",
+            "reason": "Participant A pushes for the current maintainer to be replaced without asking for the role themselves."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "Why not pass on maintainership for XZ for C so you can give XZ for Java more attention?",
+            "reason": "A second participant joins in to pressure the maintainer to hand over control of one of the projects."
+          }
+        ]
+      },
+      {
+        "type": "role_escalation_request",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "Or pass on XZ for Java to someone else to focus on XZ for C?",
+            "reason": "Pushes for maintainership of a project to go to someone else, without naming who or what history they have."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "Or pass on XZ for Java to someone else to focus on XZ for C?",
+            "reason": "Asks the maintainer to hand maintainership to someone else."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "Or pass on XZ for Java to someone else to focus on XZ for C?",
+            "reason": "The messages specifically push for full maintainership of a project to be handed over to someone else."
+          }
+        ]
+      }
+    ],
+    "attention": "high",
+    "attention_votes": {
+      "claude": "high",
+      "gpt": "high",
+      "gemini": "high"
+    }
+  },
+  "verdict": "high",
+  "verdict_as_expected": true,
+  "notice": "Agreeing is not the same as being right. The maintainer decides."
+}

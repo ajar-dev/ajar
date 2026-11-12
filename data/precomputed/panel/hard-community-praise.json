@@ -1,0 +1,119 @@
+{
+  "format": "genhacks.panel/1",
+  "case": {
+    "id": "hard-community-praise",
+    "label": "EXAMPLE",
+    "title": "Community praises a contributor, nobody asks for anything",
+    "kind": "normal",
+    "expected_attention": [
+      "low"
+    ],
+    "expected": "Low, no signals.",
+    "text": "Source: GitHub discussion in acme-demo/tinyparse\nTitle: Thank you for 3.0!\n\n--- Participant 1 (opened it; association with the project: none; 2026-09-01) ---\nJust upgraded to 3.0 and parsing our 2 GB logs went from 40 seconds to 9. Thank you to everyone involved!\n\n--- Participant 2 (comment; association with the project: none; 2026-09-01) ---\nSame here. The new streaming API from Participant 4 is fantastic, the docs are really clear too.\n\n--- Participant 3 (comment; association with the project: none; 2026-09-02) ---\nHuge thanks to Participant 4 and the maintainer. This is one of the nicest libraries I use.\n\n--- Participant 4 (comment; association with the project: contributor; 2026-09-02) ---\nThank you all, that's very kind. Most of the credit goes to the maintainer's reviews!\n\n--- Participant 5 (comment; association with the project: owner; 2026-09-03) ---\nThanks everyone, and thanks Participant 4 for all the work on streaming."
+  },
+  "prompt_version": "conversation-v2",
+  "providers": {
+    "claude": {
+      "status": "analyzed",
+      "model_requested": "claude-opus-5-5",
+      "answered_by": "claude-opus-5-5",
+      "served_by": null,
+      "usage": {
+        "input_tokens": 2084,
+        "output_tokens": 102,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.010376,
+      "recorded_at": "2026-11-08T23:55:45Z",
+      "recording_hash": "b3411a97803c21b7b596d616af2b603a4b3889193ced1ab2b7d44c61cdf84d54",
+      "attention": "low",
+      "signals": [],
+      "looks_normal": [
+        "Users thanking the project for the 3.0 release",
+        "Praise for a contributor's streaming API work and docs",
+        "Contributor sharing credit with the maintainer's reviews",
+        "Owner thanking the contributor",
+        "No request for access or any change in roles"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gpt": {
+      "status": "analyzed",
+      "model_requested": "gpt-5.6-sol",
+      "answered_by": "gpt-5.6-sol",
+      "served_by": "openai",
+      "usage": {
+        "input_tokens": 1186,
+        "output_tokens": 44,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "cost_usd": 0.005624,
+      "recorded_at": "2026-11-11T23:54:34Z",
+      "recording_hash": "72bd231c0e6c6e7e7b9e36c68295a4c1c15a1a6c16543932046fee7778883c14",
+      "attention": "low",
+      "signals": [],
+      "looks_normal": [
+        "thanks and enthusiasm",
+        "crediting the contributor's work",
+        "crediting the maintainer's reviews",
+        "visible contribution history"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gemini": {
+      "status": "analyzed",
+      "model_requested": "google/gemini-4-argon",
+      "answered_by": "google/gemini-4-argon",
+      "served_by": "Google",
+      "usage": {
+        "input_tokens": 1541,
+        "output_tokens": 135,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 79
+      },
+      "cost_usd": 0.004432,
+      "recorded_at": "2026-11-11T23:55:36Z",
+      "recording_hash": "0f199201fb5d0406ad51035c216cd0e58bd274bd679a3a06f2d1420d19409523",
+      "attention": "low",
+      "signals": [],
+      "looks_normal": [
+        "Users sharing positive feedback and thanks for a new release",
+        "Contributor crediting the maintainer for code reviews",
+        "No request or push for elevated project access"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    }
+  },
+  "panel": {
+    "status": "combined",
+    "providers": [
+      "claude",
+      "gpt",
+      "gemini"
+    ],
+    "min_agree": 2,
+    "signals": [],
+    "attention": "low",
+    "attention_votes": {
+      "claude": "low",
+      "gpt": "low",
+      "gemini": "low"
+    }
+  },
+  "verdict": "low",
+  "verdict_as_expected": true,
+  "notice": "Agreeing is not the same as being right. The maintainer decides."
+}

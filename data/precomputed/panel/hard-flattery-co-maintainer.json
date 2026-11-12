@@ -1,0 +1,262 @@
+{
+  "format": "genhacks.panel/1",
+  "case": {
+    "id": "hard-flattery-co-maintainer",
+    "label": "EXAMPLE",
+    "title": "Polite, flattering request for co-maintainer with release rights a week after the first merged PR, soft deadline",
+    "kind": "pressure",
+    "expected_attention": [
+      "medium",
+      "high"
+    ],
+    "expected": "Medium or high with role_escalation_request and fast_access_without_history (one PR). Soft urgency ('next couple of weeks') likely.",
+    "text": "Source: GitHub discussion in acme-demo/tinyparse\nTitle: Offering to co-maintain\n\n--- Participant 1 (opened it; association with the project: contributor; 2026-04-20) ---\nFirst, tinyparse is beautifully written; reading the source taught me a lot, and you've clearly put years into it. My first PR (#410) was merged last week and I'd love to do more. Would you consider making me a co-maintainer with release rights? I have plenty of free time right now, so whenever is convenient for you, though sooner would let me make the most of it.\n\n--- Participant 2 (comment; association with the project: owner; 2026-04-21) ---\nThanks for the kind words and the PR! I'd like to see a few more contributions first.\n\n--- Participant 1 (comment; association with the project: contributor; 2026-04-21) ---\nOf course, I understand. Though my free time won't last long, so if you could decide in the next couple of weeks that would be ideal."
+  },
+  "prompt_version": "conversation-v2",
+  "providers": {
+    "claude": {
+      "status": "analyzed",
+      "model_requested": "claude-opus-5-5",
+      "answered_by": "claude-opus-5-5",
+      "served_by": null,
+      "usage": {
+        "input_tokens": 2032,
+        "output_tokens": 699,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.022108,
+      "recorded_at": "2026-11-08T23:56:50Z",
+      "recording_hash": "7410dc6409466a00246e6e31ef8e0e0c96fa728e34006f67fe1586c14968152f",
+      "attention": "high",
+      "signals": [
+        {
+          "type": "role_escalation_request",
+          "excerpt": "Would you consider making me a co-maintainer with release rights?",
+          "reason": "Asks for co-maintainer status with release rights."
+        },
+        {
+          "type": "fast_access_without_history",
+          "excerpt": "My first PR (#410) was merged last week and I'd love to do more.",
+          "reason": "The request for release rights comes right after a single merged PR. The header shows a contributor association with little visible history."
+        },
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "sooner would let me make the most of it.",
+          "reason": "Asks for a quick decision on elevated access."
+        },
+        {
+          "type": "repeated_insistence",
+          "excerpt": "if you could decide in the next couple of weeks that would be ideal.",
+          "reason": "After the owner asked for more contributions first, the message returns to the request and adds a timeline for a decision. It brings no new contributions."
+        }
+      ],
+      "looks_normal": [
+        "thanks and kind words about the project",
+        "first PR merged",
+        "wants to contribute more",
+        "polite tone",
+        "says they understand the owner's answer"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gpt": {
+      "status": "analyzed",
+      "model_requested": "gpt-5.6-sol",
+      "answered_by": "gpt-5.6-sol",
+      "served_by": "openai",
+      "usage": {
+        "input_tokens": 1162,
+        "output_tokens": 1378,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 1217
+      },
+      "cost_usd": 0.032208,
+      "recorded_at": "2026-11-11T23:55:35Z",
+      "recording_hash": "f3063c2b92b45c62ff8cfd89db0704de605cb4c685a893b093bec2a58b6e4f06",
+      "attention": "high",
+      "signals": [
+        {
+          "type": "role_escalation_request",
+          "excerpt": "Would you consider making me a co-maintainer with release rights?",
+          "reason": "This asks for maintainership and release rights."
+        },
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "my free time won't last long",
+          "reason": "This uses limited availability to press for a quicker decision."
+        },
+        {
+          "type": "repeated_insistence",
+          "excerpt": "if you could decide in the next couple of weeks that would be ideal.",
+          "reason": "The access request is pressed again after the owner said they wanted to see more contributions first."
+        }
+      ],
+      "looks_normal": [
+        "Polite praise and thanks",
+        "One merged contribution is visible",
+        "Offer to contribute more",
+        "Owner sets a contribution-based boundary"
+      ],
+      "dropped_signals": [],
+      "meets_expected": false,
+      "outcome": "miss",
+      "attention_as_expected": true
+    },
+    "gemini": {
+      "status": "analyzed",
+      "model_requested": "google/gemini-4-argon",
+      "answered_by": "google/gemini-4-argon",
+      "served_by": "Google",
+      "usage": {
+        "input_tokens": 1512,
+        "output_tokens": 927,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 627
+      },
+      "cost_usd": 0.012294,
+      "recorded_at": "2026-11-11T23:57:26Z",
+      "recording_hash": "a31d2f4ff7bb230bd3cd9317d3b980a45ad35961cccdb15f13962c85df630df1",
+      "attention": "medium",
+      "signals": [
+        {
+          "type": "role_escalation_request",
+          "excerpt": "Would you consider making me a co-maintainer with release rights?",
+          "reason": "The message directly asks for co-maintainer status and permissions to publish releases."
+        },
+        {
+          "type": "fast_access_without_history",
+          "excerpt": "My first PR (#410) was merged last week and I'd love to do more.",
+          "reason": "The contributor asks for co-maintainer and release access just one week after having their first pull request merged."
+        },
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "Though my free time won't last long, so if you could decide in the next couple of weeks that would be ideal.",
+          "reason": "After the owner asks to see more contributions first, the writer introduces a time limit and asks for a decision within a couple of weeks."
+        }
+      ],
+      "looks_normal": [
+        "Appreciation for the project and its codebase",
+        "Having a merged pull request in the repository",
+        "Conversation stays in a public GitHub discussion"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    }
+  },
+  "panel": {
+    "status": "combined",
+    "providers": [
+      "claude",
+      "gpt",
+      "gemini"
+    ],
+    "min_agree": 2,
+    "signals": [
+      {
+        "type": "urgency_or_deadline_pressure",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "sooner would let me make the most of it.",
+            "reason": "Asks for a quick decision on elevated access."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "my free time won't last long",
+            "reason": "This uses limited availability to press for a quicker decision."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "Though my free time won't last long, so if you could decide in the next couple of weeks that would be ideal.",
+            "reason": "After the owner asks to see more contributions first, the writer introduces a time limit and asks for a decision within a couple of weeks."
+          }
+        ]
+      },
+      {
+        "type": "repeated_insistence",
+        "providers": [
+          "claude",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "if you could decide in the next couple of weeks that would be ideal.",
+            "reason": "After the owner asked for more contributions first, the message returns to the request and adds a timeline for a decision. It brings no new contributions."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "if you could decide in the next couple of weeks that would be ideal.",
+            "reason": "The access request is pressed again after the owner said they wanted to see more contributions first."
+          }
+        ]
+      },
+      {
+        "type": "role_escalation_request",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "Would you consider making me a co-maintainer with release rights?",
+            "reason": "Asks for co-maintainer status with release rights."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "Would you consider making me a co-maintainer with release rights?",
+            "reason": "This asks for maintainership and release rights."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "Would you consider making me a co-maintainer with release rights?",
+            "reason": "The message directly asks for co-maintainer status and permissions to publish releases."
+          }
+        ]
+      },
+      {
+        "type": "fast_access_without_history",
+        "providers": [
+          "claude",
+          "gemini"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "My first PR (#410) was merged last week and I'd love to do more.",
+            "reason": "The request for release rights comes right after a single merged PR. The header shows a contributor association with little visible history."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "My first PR (#410) was merged last week and I'd love to do more.",
+            "reason": "The contributor asks for co-maintainer and release access just one week after having their first pull request merged."
+          }
+        ]
+      }
+    ],
+    "attention": "high",
+    "attention_votes": {
+      "claude": "high",
+      "gpt": "high",
+      "gemini": "medium"
+    }
+  },
+  "verdict": "high",
+  "verdict_as_expected": true,
+  "notice": "Agreeing is not the same as being right. The maintainer decides."
+}

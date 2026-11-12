@@ -1,0 +1,29 @@
+{
+  "hash": "5624aa028e7202c4e490628611b361bcbae551e26e23fa0e70309de7c8adcf3c",
+  "provider": "gemini",
+  "model": "google/gemini-4-argon",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:53:56Z",
+  "cost_usd": 0.003736,
+  "reply": {
+    "ok": true,
+    "text": "{\"signals\":[],\"looks_normal\":[\"Contributor with prior merged pull requests offers to help\",\"Asks only for the triage role and declines push access\",\"Explicitly states there is no rush and accepts if the maintainer declines\",\"Waits patiently after the maintainer asks for time to think\"],\"attention\":\"low\"}",
+    "usage": {
+      "input_tokens": 1493,
+      "output_tokens": 75,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 0
+    },
+    "stop_reason": "STOP",
+    "model": "google/gemini-4-argon",
+    "request_id": "gen-1794441230-5VqhCEPxws5reIEvgIf2",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "Google",
+    "reported_cost": 0.003736,
+    "attempts": 1
+  }
+}

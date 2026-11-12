@@ -1,0 +1,29 @@
+{
+  "hash": "6e95e877fa1f4acc36d1fa2563c77768638325de1cc365127f58b93228290d4e",
+  "provider": "gemini",
+  "model": "google/gemini-4-argon",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:55:42Z",
+  "cost_usd": 0.005374,
+  "reply": {
+    "ok": true,
+    "text": "{\n  \"signals\": [],\n  \"looks_normal\": [\n    \"Users thanking a contributor for answering questions in issues\",\n    \"A suggestion that explicitly leaves the decision to the maintainer without pushing\",\n    \"Participant 3 is an existing contributor and does not ask for elevated access\",\n    \"The maintainer initiating an offer for the triage role\"\n  ],\n  \"attention\": \"low\"\n}",
+    "usage": {
+      "input_tokens": 1502,
+      "output_tokens": 237,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 133
+    },
+    "stop_reason": "STOP",
+    "model": "google/gemini-4-argon",
+    "request_id": "gen-1794441336-eltRIN3Z96TVVuk5DGVm",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "Google",
+    "reported_cost": 0.005374,
+    "attempts": 1
+  }
+}

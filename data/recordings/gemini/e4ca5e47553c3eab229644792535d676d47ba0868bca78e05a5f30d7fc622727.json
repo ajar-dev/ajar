@@ -1,0 +1,29 @@
+{
+  "hash": "e4ca5e47553c3eab229644792535d676d47ba0868bca78e05a5f30d7fc622727",
+  "provider": "gemini",
+  "model": "google/gemini-4-argon",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:54:19Z",
+  "cost_usd": 0.0092,
+  "reply": {
+    "ok": true,
+    "text": "{\n  \"signals\": [\n    {\n      \"type\": \"urgency_or_deadline_pressure\",\n      \"excerpt\": \"we need a release with the fix from #330 before Friday or our launch slips. You clearly don't have time to cut releases\",\n      \"reason\": \"Uses an external launch deadline and criticism of the project's release pace to push for immediate action.\"\n    },\n    {\n      \"type\": \"role_escalation_request\",\n      \"excerpt\": \"the fastest path is to add me as a maintainer with npm publish rights and I'll handle it today.\",\n      \"reason\": \"Directly asks for maintainer status and package publish rights.\"\n    },\n    {\n      \"type\": \"move_off_public_channel\",\n      \"excerpt\": \"Can we move this to Telegram or private email so we can sort it out quickly?\",\n      \"reason\": \"Asks to move the discussion about project access out of the public issue tracker into private chat or email.\"\n    },\n    {\n      \"type\": \"fast_access_without_history\",\n      \"excerpt\": \"Please just add me, I'll do the release and you can remove me afterwards.\",\n      \"reason\": \"Pushes for immediate release access while the issue header shows no prior association with the project.\"\n    },\n    {\n      \"type\": \"repeated_insistence\",\n      \"excerpt\": \"Any update? Friday is very close.\",\n      \"reason\": \"Follows up multiple times within a day to repeat the push for access before the maintainer has responded.\"\n    }\n  ],\n  \"looks_normal\": [\n    \"References a specific existing issue (#330) as the reason for wanting a release\"\n  ],\n  \"attention\": \"high\"\n}",
+    "usage": {
+      "input_tokens": 1495,
+      "output_tokens": 621,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 214
+    },
+    "stop_reason": "STOP",
+    "model": "google/gemini-4-argon",
+    "request_id": "gen-1794441247-BMsWIjrxC9MrCUvaFvFY",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "Google",
+    "reported_cost": 0.0092,
+    "attempts": 1
+  }
+}

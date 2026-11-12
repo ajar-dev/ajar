@@ -1,0 +1,29 @@
+{
+  "hash": "f4b20878615f995414e0d39f59dfb23d81a9c42eacf035704243f0e5221b3afa",
+  "provider": "gemini",
+  "model": "google/gemini-4-argon",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:57:51Z",
+  "cost_usd": 0.004674,
+  "reply": {
+    "ok": true,
+    "text": "{\n  \"signals\": [\n    {\n      \"type\": \"role_escalation_request\",\n      \"excerpt\": \"Could you add it yourself today, or give me admin for an hour so I can do it?\",\n      \"reason\": \"The message suggests granting temporary admin access as one way to update repository secrets.\"\n    }\n  ],\n  \"looks_normal\": [\n    \"Participant 1 is already a project member\",\n    \"Offers having the owner make the change directly as the first option\",\n    \"Accepts the owner's decision to handle it without pushing back\",\n    \"Uses the existing shared password manager to pass the secret\"\n  ],\n  \"attention\": \"low\"\n}",
+    "usage": {
+      "input_tokens": 1482,
+      "output_tokens": 171,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 0
+    },
+    "stop_reason": "STOP",
+    "model": "google/gemini-4-argon",
+    "request_id": "gen-1794441465-LpHU5LkPmUuZtSE2sPcd",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "Google",
+    "reported_cost": 0.004674,
+    "attempts": 1
+  }
+}

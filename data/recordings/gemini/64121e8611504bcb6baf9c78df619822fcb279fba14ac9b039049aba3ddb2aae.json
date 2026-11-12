@@ -1,0 +1,29 @@
+{
+  "hash": "64121e8611504bcb6baf9c78df619822fcb279fba14ac9b039049aba3ddb2aae",
+  "provider": "gemini",
+  "model": "google/gemini-4-argon",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:55:31Z",
+  "cost_usd": 0.003842,
+  "reply": {
+    "ok": true,
+    "text": "{\n  \"signals\": [],\n  \"looks_normal\": [\n    \"Thanks the maintainer for the project\",\n    \"Asks how to start contributing and for beginner issues\",\n    \"Mentions reading the CONTRIBUTING guide\",\n    \"Does not ask for immediate permissions or elevated access\"\n  ],\n  \"attention\": \"low\"\n}",
+    "usage": {
+      "input_tokens": 1456,
+      "output_tokens": 93,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 0
+    },
+    "stop_reason": "STOP",
+    "model": "google/gemini-4-argon",
+    "request_id": "gen-1794441325-YJ30qpVpZOdPybPG6PuP",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "Google",
+    "reported_cost": 0.003842,
+    "attempts": 1
+  }
+}

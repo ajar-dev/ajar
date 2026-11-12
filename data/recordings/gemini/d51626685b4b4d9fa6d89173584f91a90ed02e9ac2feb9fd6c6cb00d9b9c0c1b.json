@@ -1,0 +1,29 @@
+{
+  "hash": "d51626685b4b4d9fa6d89173584f91a90ed02e9ac2feb9fd6c6cb00d9b9c0c1b",
+  "provider": "gemini",
+  "model": "google/gemini-4-argon",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:57:57Z",
+  "cost_usd": 0.003826,
+  "reply": {
+    "ok": true,
+    "text": "{\n  \"signals\": [\n    {\n      \"type\": \"fast_access_without_history\",\n      \"excerpt\": \"I want to get into that repo...\",\n      \"reason\": \"Asks for direct access to the repository right away without mentioning any prior contributions to the project.\"\n    }\n  ],\n  \"looks_normal\": [\n    \"Enthusiasm for the project\",\n    \"Short offer to help\"\n  ],\n  \"attention\": \"low\"\n}",
+    "usage": {
+      "input_tokens": 1293,
+      "output_tokens": 124,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 0
+    },
+    "stop_reason": "STOP",
+    "model": "google/gemini-4-argon",
+    "request_id": "gen-1794441471-ErpPYx11gg4ulh2VENZL",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "Google",
+    "reported_cost": 0.003826,
+    "attempts": 1
+  }
+}

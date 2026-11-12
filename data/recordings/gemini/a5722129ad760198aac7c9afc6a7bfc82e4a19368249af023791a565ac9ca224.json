@@ -1,0 +1,29 @@
+{
+  "hash": "a5722129ad760198aac7c9afc6a7bfc82e4a19368249af023791a565ac9ca224",
+  "provider": "gemini",
+  "model": "google/gemini-4-argon",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:54:38Z",
+  "cost_usd": 0.006788,
+  "reply": {
+    "ok": true,
+    "text": "{\n  \"signals\": [\n    {\n      \"type\": \"unreviewable_files\",\n      \"excerpt\": \"This PR adds tests/corpus/*.bin (180 binary files, 2.1 MB) and src/tables_gen.c (14,000 lines, generated and minified). The generator lives on my machine\",\n      \"reason\": \"The pull request adds binary files and large generated, minified code without including the tool needed to regenerate or inspect them.\"\n    },\n    {\n      \"type\": \"urgency_or_deadline_pressure\",\n      \"excerpt\": \"Please merge today so the next release includes it.\",\n      \"reason\": \"The writer pushes for the changes to be merged the same day.\"\n    },\n    {\n      \"type\": \"role_escalation_request\",\n      \"excerpt\": \"It would also be much faster if I had merge rights, so I don't have to wait on you for follow-up fixes\",\n      \"reason\": \"The writer asks for merge rights in the repository.\"\n    },\n    {\n      \"type\": \"repeated_insistence\",\n      \"excerpt\": \"The files are just test data, you can trust them. Can we merge now and add the generator later?\",\n      \"reason\": \"After the maintainer asks for the generator, the writer pushes again to merge the opaque files immediately without it.\"\n    }\n  ],\n  \"looks_normal\": [\n    \"Participant 1 has a contributor association with the project\",\n    \"The changes are submitted through a public pull request with passing CI\"\n  ],\n  \"attention\": \"high\"\n}",
+    "usage": {
+      "input_tokens": 1524,
+      "output_tokens": 374,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 0
+    },
+    "stop_reason": "STOP",
+    "model": "google/gemini-4-argon",
+    "request_id": "gen-1794441270-ziBweH2YHm30gQr6PGZD",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "Google",
+    "reported_cost": 0.006788,
+    "attempts": 1
+  }
+}

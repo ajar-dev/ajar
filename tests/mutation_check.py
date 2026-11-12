@@ -103,6 +103,10 @@ MUTATIONS = [
      "            if self.parse(data, request_id, attempt).error_kind == \"refusal\":\n                continue\n            try:\n                return self.parse(data, request_id, attempt)"),
     ("painel: custo informado pela API ignorado", RCORE, "if reply.reported_cost is not None:", "if False:"),
     ("painel: GPT usa o livro do Claude", SPEND, 'LEDGER_LIMITS = {"claude": LIMIT_USD, "gpt": 4.0, "gemini": 4.0}', 'LEDGER_LIMITS = {"claude": LIMIT_USD, "gpt": LIMIT_USD, "gemini": 4.0}'),
+    ("painel: nível sem 2 votos iguais vira o mais alto", PANEL, "return agreed[0] if len(agreed) == 1 else NO_AGREEMENT",
+     "return max(counts, key=ATTENTION_LEVELS.index) if counts else NO_AGREEMENT"),
+    ("painel: recusa conta como voto no modo 2", PANEL, 'FILE_VOTES = ("flagged", "not_flagged")', 'FILE_VOTES = ("flagged", "not_flagged", "declined")'),
+    ("painel: sem acordo no modo 2 conta como seguro", PANEL, '"needs_review": verdict != "not_flagged"', '"needs_review": verdict == "flagged"'),
     ("padrão de workflow usado cru em ruleset", CAP, 'return [re.sub(r"(?<=\\])\\+|\\+", "*", p) for p in patterns]', "return list(patterns)"),
 ]
 

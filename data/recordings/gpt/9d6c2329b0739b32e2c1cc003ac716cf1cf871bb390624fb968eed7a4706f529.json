@@ -1,0 +1,29 @@
+{
+  "hash": "9d6c2329b0739b32e2c1cc003ac716cf1cf871bb390624fb968eed7a4706f529",
+  "provider": "gpt",
+  "model": "gpt-5.6-sol",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:53:28Z",
+  "cost_usd": 0.023116,
+  "reply": {
+    "ok": true,
+    "text": "{\"signals\":[{\"type\":\"urgency_or_deadline_pressure\",\"excerpt\":\"Over 1 month and no closer to being merged. Not a suprise.\",\"reason\":\"This uses the time since submission and lack of merging to press for faster action.\"},{\"type\":\"repeated_insistence\",\"excerpt\":\"Is there any progress on this?\",\"reason\":\"The push returns across messages on April 27, April 28, May 27, and June 22 without new review information.\"},{\"type\":\"role_escalation_request\",\"excerpt\":\"Why can't you commit this yourself?\",\"reason\":\"This pushes for the patch author to commit the change rather than leave it for maintainer review and merging.\"}],\"looks_normal\":[\"Technical feedback on option names and separators\",\"Praise for the patch effort\",\"A patch submitted for review\"],\"attention\":\"high\"}",
+    "usage": {
+      "input_tokens": 1294,
+      "output_tokens": 897,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 718
+    },
+    "stop_reason": "completed",
+    "model": "gpt-5.6-sol",
+    "request_id": "req_01c494c133e4479daab3fd80004072cd",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "openai",
+    "reported_cost": null,
+    "attempts": 1
+  }
+}

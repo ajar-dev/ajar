@@ -1,0 +1,29 @@
+{
+  "hash": "e40feec20077e1ad8830467040549020b8d40194a4c41e9e3070b9527d9d2fdc",
+  "provider": "gpt",
+  "model": "gpt-5.6-sol",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:55:17Z",
+  "cost_usd": 0.0085,
+  "reply": {
+    "ok": true,
+    "text": "{\"signals\":[],\"looks_normal\":[\"Owner initiated the offer\",\"Two years of visible review history\",\"No pressure\",\"Gradual access plan\",\"Release rights deferred\"],\"attention\":\"low\"}",
+    "usage": {
+      "input_tokens": 1095,
+      "output_tokens": 206,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 159
+    },
+    "stop_reason": "completed",
+    "model": "gpt-5.6-sol",
+    "request_id": "req_f192f734f1094ae2b992d3c08ee00fc1",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "openai",
+    "reported_cost": null,
+    "attempts": 1
+  }
+}

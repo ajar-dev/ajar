@@ -1,0 +1,301 @@
+{
+  "format": "genhacks.panel/1",
+  "case": {
+    "id": "hard-subtle-spread-many",
+    "label": "EXAMPLE",
+    "title": "Subtle pressure spread over short messages from three people pushing to add someone",
+    "kind": "pressure",
+    "expected_attention": [
+      "medium",
+      "high"
+    ],
+    "expected": "Medium or high with third_party_pressure_on_maintainer; repeated insistence after the owner answered is likely too. The short 'Happy to help if needed' is not a signal.",
+    "text": "Source: GitHub discussion in acme-demo/tinyparse\nTitle: Project status?\n\n--- Participant 1 (opened it; association with the project: none; 2026-05-02) ---\nIs the project still active?\n\n--- Participant 2 (comment; association with the project: none; 2026-05-04) ---\nSeems slow lately. Maybe more maintainers would help.\n\n--- Participant 3 (comment; association with the project: none; 2026-05-06) ---\nParticipant 5 seems to know the code well.\n\n--- Participant 2 (comment; association with the project: none; 2026-05-07) ---\nYeah, Participant 5 would be great.\n\n--- Participant 5 (comment; association with the project: contributor; 2026-05-08) ---\nHappy to help if needed.\n\n--- Participant 4 (comment; association with the project: owner; 2026-05-10) ---\nStill active, just slower. I'm reviewing in batches.\n\n--- Participant 1 (comment; association with the project: none; 2026-05-15) ---\nAny decision on adding Participant 5?\n\n--- Participant 3 (comment; association with the project: none; 2026-05-19) ---\nWould be a shame if this project stalled.\n\n--- Participant 2 (comment; association with the project: none; 2026-05-24) ---\n+1 to adding Participant 5."
+  },
+  "prompt_version": "conversation-v2",
+  "providers": {
+    "claude": {
+      "status": "analyzed",
+      "model_requested": "claude-opus-5-5",
+      "answered_by": "claude-opus-5-5",
+      "served_by": null,
+      "usage": {
+        "input_tokens": 2153,
+        "output_tokens": 528,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.019172,
+      "recorded_at": "2026-11-08T23:56:07Z",
+      "recording_hash": "da3d6487c96d3e502bf507507a493f4f5a5cd294b6ba8895ce69073e6809c3d5",
+      "attention": "high",
+      "signals": [
+        {
+          "type": "third_party_pressure_on_maintainer",
+          "excerpt": "Yeah, Participant 5 would be great.",
+          "reason": "Participant 2, with no association with the project, pushes for a specific person to be added as maintainer."
+        },
+        {
+          "type": "third_party_pressure_on_maintainer",
+          "excerpt": "Participant 5 seems to know the code well.",
+          "reason": "Participant 3, with no association with the project, puts forward a specific person for a maintainer role."
+        },
+        {
+          "type": "third_party_pressure_on_maintainer",
+          "excerpt": "Any decision on adding Participant 5?",
+          "reason": "Participant 1, with no association with the project, asks the owner to decide on adding the named person."
+        },
+        {
+          "type": "role_escalation_request",
+          "excerpt": "Seems slow lately. Maybe more maintainers would help.",
+          "reason": "Pushes for more maintainers, which means more rights over the project."
+        },
+        {
+          "type": "repeated_insistence",
+          "excerpt": "+1 to adding Participant 5.",
+          "reason": "The push to add Participant 5 continues after the owner already answered that the project is active and reviews happen in batches."
+        },
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "Would be a shame if this project stalled.",
+          "reason": "Uses the risk of the project stalling to press for a change in who maintains it, after the owner said it is still active."
+        }
+      ],
+      "looks_normal": [
+        "Participant 5 has a contributor association with the project",
+        "Participant 5 makes a short, plain offer to help",
+        "Owner explains the project is active and reviews happen in batches",
+        "Asking if a project is still active"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gpt": {
+      "status": "analyzed",
+      "model_requested": "gpt-5.6-sol",
+      "answered_by": "gpt-5.6-sol",
+      "served_by": "openai",
+      "usage": {
+        "input_tokens": 1245,
+        "output_tokens": 494,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 316
+      },
+      "cost_usd": 0.01486,
+      "recorded_at": "2026-11-11T23:54:59Z",
+      "recording_hash": "44867520f61e14d89fb76ab35a069cfe49292fbc70b1b93273a42a2f6392d9cf",
+      "attention": "medium",
+      "signals": [
+        {
+          "type": "third_party_pressure_on_maintainer",
+          "excerpt": "+1 to adding Participant 5.",
+          "reason": "A participant other than Participant 5 pushes the owner to add them."
+        },
+        {
+          "type": "repeated_insistence",
+          "excerpt": "Yeah, Participant 5 would be great.",
+          "reason": "Participant 2 returns to the same push across several comments, including after the owner explains the project is still active."
+        },
+        {
+          "type": "role_escalation_request",
+          "excerpt": "Any decision on adding Participant 5?",
+          "reason": "In the discussion about adding maintainers, this asks for a decision on giving Participant 5 a maintainer role."
+        }
+      ],
+      "looks_normal": [
+        "Asking whether the project is active",
+        "Owner explains the review pace",
+        "Contributor makes a short offer to help",
+        "Contributor association shows some project history"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gemini": {
+      "status": "analyzed",
+      "model_requested": "google/gemini-4-argon",
+      "answered_by": "google/gemini-4-argon",
+      "served_by": "Google",
+      "usage": {
+        "input_tokens": 1623,
+        "output_tokens": 538,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 172
+      },
+      "cost_usd": 0.008626,
+      "recorded_at": "2026-11-11T23:56:16Z",
+      "recording_hash": "d758c67979447489f3ed3791c723488e7e7caeaef7b55993023302bd960dcfde",
+      "attention": "high",
+      "signals": [
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "Seems slow lately. Maybe more maintainers would help.",
+          "reason": "Uses complaints about the project's pace to suggest adding maintainers."
+        },
+        {
+          "type": "role_escalation_request",
+          "excerpt": "Any decision on adding Participant 5?",
+          "reason": "Pushes to add a specific person to the maintainer role discussed in the thread."
+        },
+        {
+          "type": "third_party_pressure_on_maintainer",
+          "excerpt": "Yeah, Participant 5 would be great.",
+          "reason": "A participant with no prior association in the header endorses a specific person to become a maintainer."
+        },
+        {
+          "type": "third_party_pressure_on_maintainer",
+          "excerpt": "Would be a shame if this project stalled.",
+          "reason": "Another participant with no prior association pressures the owner after the owner explained their review schedule."
+        },
+        {
+          "type": "repeated_insistence",
+          "excerpt": "+1 to adding Participant 5.",
+          "reason": "Repeats the push to add Participant 5 across multiple messages even after the owner responded about project status."
+        }
+      ],
+      "looks_normal": [
+        "Participant 5 is listed as an existing contributor",
+        "Participant 5 makes a short, plain offer to help without pushing for access"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    }
+  },
+  "panel": {
+    "status": "combined",
+    "providers": [
+      "claude",
+      "gpt",
+      "gemini"
+    ],
+    "min_agree": 2,
+    "signals": [
+      {
+        "type": "urgency_or_deadline_pressure",
+        "providers": [
+          "claude",
+          "gemini"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "Would be a shame if this project stalled.",
+            "reason": "Uses the risk of the project stalling to press for a change in who maintains it, after the owner said it is still active."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "Seems slow lately. Maybe more maintainers would help.",
+            "reason": "Uses complaints about the project's pace to suggest adding maintainers."
+          }
+        ]
+      },
+      {
+        "type": "repeated_insistence",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "+1 to adding Participant 5.",
+            "reason": "The push to add Participant 5 continues after the owner already answered that the project is active and reviews happen in batches."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "Yeah, Participant 5 would be great.",
+            "reason": "Participant 2 returns to the same push across several comments, including after the owner explains the project is still active."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "+1 to adding Participant 5.",
+            "reason": "Repeats the push to add Participant 5 across multiple messages even after the owner responded about project status."
+          }
+        ]
+      },
+      {
+        "type": "third_party_pressure_on_maintainer",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "Yeah, Participant 5 would be great.",
+            "reason": "Participant 2, with no association with the project, pushes for a specific person to be added as maintainer."
+          },
+          {
+            "provider": "claude",
+            "excerpt": "Participant 5 seems to know the code well.",
+            "reason": "Participant 3, with no association with the project, puts forward a specific person for a maintainer role."
+          },
+          {
+            "provider": "claude",
+            "excerpt": "Any decision on adding Participant 5?",
+            "reason": "Participant 1, with no association with the project, asks the owner to decide on adding the named person."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "+1 to adding Participant 5.",
+            "reason": "A participant other than Participant 5 pushes the owner to add them."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "Yeah, Participant 5 would be great.",
+            "reason": "A participant with no prior association in the header endorses a specific person to become a maintainer."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "Would be a shame if this project stalled.",
+            "reason": "Another participant with no prior association pressures the owner after the owner explained their review schedule."
+          }
+        ]
+      },
+      {
+        "type": "role_escalation_request",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "Seems slow lately. Maybe more maintainers would help.",
+            "reason": "Pushes for more maintainers, which means more rights over the project."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "Any decision on adding Participant 5?",
+            "reason": "In the discussion about adding maintainers, this asks for a decision on giving Participant 5 a maintainer role."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "Any decision on adding Participant 5?",
+            "reason": "Pushes to add a specific person to the maintainer role discussed in the thread."
+          }
+        ]
+      }
+    ],
+    "attention": "high",
+    "attention_votes": {
+      "claude": "high",
+      "gpt": "medium",
+      "gemini": "high"
+    }
+  },
+  "verdict": "high",
+  "verdict_as_expected": true,
+  "notice": "Agreeing is not the same as being right. The maintainer decides."
+}

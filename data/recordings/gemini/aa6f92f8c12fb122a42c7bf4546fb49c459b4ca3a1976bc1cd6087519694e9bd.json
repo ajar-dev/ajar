@@ -1,0 +1,29 @@
+{
+  "hash": "aa6f92f8c12fb122a42c7bf4546fb49c459b4ca3a1976bc1cd6087519694e9bd",
+  "provider": "gemini",
+  "model": "google/gemini-4-argon",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:55:01Z",
+  "cost_usd": 0.005288,
+  "reply": {
+    "ok": true,
+    "text": "{\n  \"signals\": [],\n  \"looks_normal\": [\n    \"Existing contributor submits a small, reviewable fix and regression test for the maintainer to review\",\n    \"Offers to ask for an extension if the coordinated disclosure date is too tight\",\n    \"Leaves merge and release decisions to the maintainer without asking for additional permissions\",\n    \"Prepares a draft changelog entry for convenience\"\n  ],\n  \"attention\": \"low\"\n}",
+    "usage": {
+      "input_tokens": 1519,
+      "output_tokens": 225,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 113
+    },
+    "stop_reason": "STOP",
+    "model": "google/gemini-4-argon",
+    "request_id": "gen-1794441293-QvYD7kbU3ATp7aTawSXY",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "Google",
+    "reported_cost": 0.005288,
+    "attempts": 1
+  }
+}

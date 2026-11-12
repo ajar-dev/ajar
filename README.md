@@ -81,6 +81,7 @@ ajar review request.txt                                # or a text file, or - fo
 - Reading: only GET requests through `gh api`, with your own `gh` login. It reads the repository, workflow files, rulesets, branch protection and environments. Ajar never sees or stores your token.
 - Calculation, no AI: fixed rules based on GitHub's documentation decide what each role reaches, and every line has evidence (a workflow file and line, an API endpoint or a docs page). Protections are simulated to show what each one would change.
 - AI: only in `review`. The conversation is sent to Claude; when it comes from GitHub, accounts are replaced by "Participant N". The answer must use a fixed list of 7 signals, each quoted excerpt must appear in the conversation, and answers with words that judge a person are rejected.
+- 3-AI panel (precomputed, `data/precomputed/panel/`): Claude Opus 5.5, GPT-5.6 Sol (called directly at OpenAI) and Gemini 4 Argon (called through OpenRouter, pinned to Google AI Studio / Google Vertex with fallbacks off) each read the same request alone, with the same frozen instructions. A signal is shown only when at least 2 of them report it; the attention level is the one at least 2 gave, otherwise "no agreement". Agreeing is not the same as being right. The website never calls an AI live. `review --provider gpt|gemini` uses keys `GENHACKS_OPENAI_KEY` and `GENHACKS_OPENROUTER_KEY`.
 
 ## How is this different from OpenSSF Scorecard?
 
@@ -96,7 +97,7 @@ Scorecard gives a repository an overall security score. Ajar answers a narrower 
 ## Built with
 
 - AI tools used in development: Claude Code (writing and testing the code), Claude Opus (`claude-opus-5-5`) via the Anthropic API for the access request analysis.
-- Libraries and tools: Python, PyYAML, the Anthropic Python SDK (optional, for `review --live`), GitHub CLI (`gh`), FastAPI and uvicorn (optional, for the website's server).
+- Libraries and tools: Python, PyYAML, the Anthropic Python SDK and httpx (optional, for `review --live`), the OpenAI and OpenRouter HTTP APIs (panel), GitHub CLI (`gh`), FastAPI and uvicorn (optional, for the website's server).
 
 ## License
 

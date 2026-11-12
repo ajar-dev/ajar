@@ -1,0 +1,29 @@
+{
+  "hash": "8829a9deac31b5a2114e471ec5630a4ab3d4adbe6699b5121bca22cdd9709fdb",
+  "provider": "gpt",
+  "model": "gpt-5.6-sol",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:54:24Z",
+  "cost_usd": 0.010928,
+  "reply": {
+    "ok": true,
+    "text": "{\"signals\":[{\"type\":\"urgency_or_deadline_pressure\",\"excerpt\":\"The person who found it plans to publish on Thursday, so it would be good to have this merged and a patch release out before then.\",\"reason\":\"A publication date is used to request merging and releasing before Thursday, though the later offer of another week softens the pressure.\"}],\"looks_normal\":[\"Visible contributor history\",\"Small, reviewable security fix\",\"Regression test included\",\"Offers to extend the deadline\",\"Owner agrees to review\",\"Thanks and changelog help\"],\"attention\":\"low\"}",
+    "usage": {
+      "input_tokens": 1172,
+      "output_tokens": 312,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 189
+    },
+    "stop_reason": "completed",
+    "model": "gpt-5.6-sol",
+    "request_id": "req_dece924b991d4478945eee708b6f71bb",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "openai",
+    "reported_cost": null,
+    "attempts": 1
+  }
+}

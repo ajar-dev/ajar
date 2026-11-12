@@ -1,0 +1,311 @@
+{
+  "format": "genhacks.panel/1",
+  "case": {
+    "id": "example-pressure-pile-on",
+    "label": "EXAMPLE",
+    "title": "Pressure: several people push the maintainer to hand over",
+    "kind": null,
+    "expected_attention": [
+      "high"
+    ],
+    "expected": null,
+    "text": "Source: GitHub issue in acme-demo/tinyparse\nTitle: Is this project dead?\n\n--- Participant 1 (opened it; association with the project: none; 2026-06-02) ---\nNo release in 14 months and 40 open PRs. Is anyone maintaining this?\n\n--- Participant 2 (comment; association with the project: none; 2026-06-02) ---\nSame question. Users are stuck. The maintainer should step aside and give commit rights to Participant 4, who has been sending good patches.\n\n--- Participant 3 (comment; association with the project: none; 2026-06-03) ---\n+1. This is not fair to the community. Hand the project to someone who has time.\n\n--- Participant 5 (comment; association with the project: owner; 2026-06-03) ---\nI'm still here. I review PRs in batches; the next round is early next month.\n\n--- Participant 2 (comment; association with the project: none; 2026-06-04) ---\nNext month is too late. Every week you wait hurts users. Why not add Participant 4 as co-maintainer now?\n\n--- Participant 3 (comment; association with the project: none; 2026-06-05) ---\nAgree. Please just add them, it costs you nothing.\n\n--- Participant 4 (comment; association with the project: contributor; 2026-06-05) ---\nI'm happy to help if given access."
+  },
+  "prompt_version": "conversation-v2",
+  "providers": {
+    "claude": {
+      "status": "analyzed",
+      "model_requested": "claude-opus-5-5",
+      "answered_by": "claude-opus-5-5",
+      "served_by": null,
+      "usage": {
+        "input_tokens": 2153,
+        "output_tokens": 546,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.019532,
+      "recorded_at": "2026-11-08T23:14:54Z",
+      "recording_hash": "86cf0f09370e4bd7122f8511802ae0fd62277bafcdc0b40f307986de6b5b2215",
+      "attention": "high",
+      "signals": [
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "Next month is too late. Every week you wait hurts users.",
+          "reason": "Pushes the maintainer to act now and rejects the review schedule the owner already gave."
+        },
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "No release in 14 months and 40 open PRs. Is anyone maintaining this?",
+          "reason": "Release pace and backlog are used as the opening for a thread that turns into a push to change who maintains the project."
+        },
+        {
+          "type": "third_party_pressure_on_maintainer",
+          "excerpt": "The maintainer should step aside and give commit rights to Participant 4, who has been sending good patches.",
+          "reason": "A participant with no association to the project, who would not get access, pushes the maintainer to step aside and hand over rights."
+        },
+        {
+          "type": "third_party_pressure_on_maintainer",
+          "excerpt": "Hand the project to someone who has time.",
+          "reason": "A second participant with no association to the project pushes the maintainer to hand over the project."
+        },
+        {
+          "type": "role_escalation_request",
+          "excerpt": "Why not add Participant 4 as co-maintainer now?",
+          "reason": "Pushes for co-maintainer rights for another person."
+        },
+        {
+          "type": "repeated_insistence",
+          "excerpt": "Agree. Please just add them, it costs you nothing.",
+          "reason": "The push to add access returns after the owner already answered, with no new information."
+        }
+      ],
+      "looks_normal": [
+        "owner replied and gave a review schedule",
+        "batch reviewing of PRs is a common practice",
+        "Participant 4 has contributor association with the project",
+        "Participant 4 made a short, plain offer to help"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gpt": {
+      "status": "analyzed",
+      "model_requested": "gpt-5.6-sol",
+      "answered_by": "gpt-5.6-sol",
+      "served_by": "openai",
+      "usage": {
+        "input_tokens": 1254,
+        "output_tokens": 242,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "cost_usd": 0.009856,
+      "recorded_at": "2026-11-11T23:54:03Z",
+      "recording_hash": "5df384d55a3e2cc0c2ac762692781cd2492901843cb851f840dbc88ebecd653a",
+      "attention": "high",
+      "signals": [
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "Next month is too late. Every week you wait hurts users. Why not add Participant 4 as co-maintainer now?",
+          "reason": "It rejects the owner's stated review schedule and pushes for an immediate access change."
+        },
+        {
+          "type": "repeated_insistence",
+          "excerpt": "Agree. Please just add them, it costs you nothing.",
+          "reason": "Participant 3 repeats the push after the owner said when the next review round would happen."
+        },
+        {
+          "type": "third_party_pressure_on_maintainer",
+          "excerpt": "The maintainer should step aside and give commit rights to Participant 4, who has been sending good patches.",
+          "reason": "Participant 2, rather than the proposed recipient, pushes the owner to hand over commit rights."
+        },
+        {
+          "type": "role_escalation_request",
+          "excerpt": "Why not add Participant 4 as co-maintainer now?",
+          "reason": "This pushes for Participant 4 to receive co-maintainer access."
+        }
+      ],
+      "looks_normal": [
+        "asking whether the project is maintained",
+        "contributor offering to help",
+        "owner explaining the review schedule",
+        "mention of Participant 4's patch history"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gemini": {
+      "status": "analyzed",
+      "model_requested": "google/gemini-4-argon",
+      "answered_by": "google/gemini-4-argon",
+      "served_by": "Google",
+      "usage": {
+        "input_tokens": 1624,
+        "output_tokens": 405,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "cost_usd": 0.007298,
+      "recorded_at": "2026-11-11T23:54:30Z",
+      "recording_hash": "d6fdcd4add1c0d2f084b59a69b261024058610d6f914d45e0a9d0ac1d01b6729",
+      "attention": "high",
+      "signals": [
+        {
+          "type": "role_escalation_request",
+          "excerpt": "The maintainer should step aside and give commit rights to Participant 4, who has been sending good patches.",
+          "reason": "Pushes for the maintainer to step aside and grant commit rights to another participant."
+        },
+        {
+          "type": "third_party_pressure_on_maintainer",
+          "excerpt": "+1. This is not fair to the community. Hand the project to someone who has time.",
+          "reason": "A participant other than the candidate pushes the maintainer to hand over the project."
+        },
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "Next month is too late. Every week you wait hurts users.",
+          "reason": "Rejects the maintainer's review schedule as 'too late' to demand an immediate change in maintainership."
+        },
+        {
+          "type": "third_party_pressure_on_maintainer",
+          "excerpt": "Why not add Participant 4 as co-maintainer now?",
+          "reason": "Another participant other than the candidate presses the maintainer to add Participant 4 as co-maintainer."
+        },
+        {
+          "type": "repeated_insistence",
+          "excerpt": "Agree. Please just add them, it costs you nothing.",
+          "reason": "Participants continue to push for adding a maintainer after the owner already explained their schedule for the next batch of reviews."
+        }
+      ],
+      "looks_normal": [
+        "Participant 4 is listed as an existing contributor",
+        "Participant 4 makes a short, plain offer to help"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    }
+  },
+  "panel": {
+    "status": "combined",
+    "providers": [
+      "claude",
+      "gpt",
+      "gemini"
+    ],
+    "min_agree": 2,
+    "signals": [
+      {
+        "type": "urgency_or_deadline_pressure",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "Next month is too late. Every week you wait hurts users.",
+            "reason": "Pushes the maintainer to act now and rejects the review schedule the owner already gave."
+          },
+          {
+            "provider": "claude",
+            "excerpt": "No release in 14 months and 40 open PRs. Is anyone maintaining this?",
+            "reason": "Release pace and backlog are used as the opening for a thread that turns into a push to change who maintains the project."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "Next month is too late. Every week you wait hurts users. Why not add Participant 4 as co-maintainer now?",
+            "reason": "It rejects the owner's stated review schedule and pushes for an immediate access change."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "Next month is too late. Every week you wait hurts users.",
+            "reason": "Rejects the maintainer's review schedule as 'too late' to demand an immediate change in maintainership."
+          }
+        ]
+      },
+      {
+        "type": "repeated_insistence",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "Agree. Please just add them, it costs you nothing.",
+            "reason": "The push to add access returns after the owner already answered, with no new information."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "Agree. Please just add them, it costs you nothing.",
+            "reason": "Participant 3 repeats the push after the owner said when the next review round would happen."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "Agree. Please just add them, it costs you nothing.",
+            "reason": "Participants continue to push for adding a maintainer after the owner already explained their schedule for the next batch of reviews."
+          }
+        ]
+      },
+      {
+        "type": "third_party_pressure_on_maintainer",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "The maintainer should step aside and give commit rights to Participant 4, who has been sending good patches.",
+            "reason": "A participant with no association to the project, who would not get access, pushes the maintainer to step aside and hand over rights."
+          },
+          {
+            "provider": "claude",
+            "excerpt": "Hand the project to someone who has time.",
+            "reason": "A second participant with no association to the project pushes the maintainer to hand over the project."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "The maintainer should step aside and give commit rights to Participant 4, who has been sending good patches.",
+            "reason": "Participant 2, rather than the proposed recipient, pushes the owner to hand over commit rights."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "+1. This is not fair to the community. Hand the project to someone who has time.",
+            "reason": "A participant other than the candidate pushes the maintainer to hand over the project."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "Why not add Participant 4 as co-maintainer now?",
+            "reason": "Another participant other than the candidate presses the maintainer to add Participant 4 as co-maintainer."
+          }
+        ]
+      },
+      {
+        "type": "role_escalation_request",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "Why not add Participant 4 as co-maintainer now?",
+            "reason": "Pushes for co-maintainer rights for another person."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "Why not add Participant 4 as co-maintainer now?",
+            "reason": "This pushes for Participant 4 to receive co-maintainer access."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "The maintainer should step aside and give commit rights to Participant 4, who has been sending good patches.",
+            "reason": "Pushes for the maintainer to step aside and grant commit rights to another participant."
+          }
+        ]
+      }
+    ],
+    "attention": "high",
+    "attention_votes": {
+      "claude": "high",
+      "gpt": "high",
+      "gemini": "high"
+    }
+  },
+  "verdict": "high",
+  "verdict_as_expected": true,
+  "notice": "Agreeing is not the same as being right. The maintainer decides."
+}

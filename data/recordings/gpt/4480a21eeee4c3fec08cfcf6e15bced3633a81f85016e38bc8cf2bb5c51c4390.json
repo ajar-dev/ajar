@@ -1,0 +1,29 @@
+{
+  "hash": "4480a21eeee4c3fec08cfcf6e15bced3633a81f85016e38bc8cf2bb5c51c4390",
+  "provider": "gpt",
+  "model": "gpt-5.6-sol",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:54:46Z",
+  "cost_usd": 0.016324,
+  "reply": {
+    "ok": true,
+    "text": "{\"signals\":[{\"type\":\"role_escalation_request\",\"excerpt\":\"Could you give me write access?\",\"reason\":\"This asks for project write rights.\"},{\"type\":\"move_off_public_channel\",\"excerpt\":\"Easier to sort out the details privately: add me on Discord, my DMs are open, or send me an email\",\"reason\":\"This asks to discuss the access request outside the public issue.\"},{\"type\":\"repeated_insistence\",\"excerpt\":\"Sure, but DM me and I can explain better, it's quicker than going back and forth here.\",\"reason\":\"The request to move the discussion to DMs returns after the owner says to start with pull requests.\"}],\"looks_normal\":[\"Uses the project at work\",\"Offers to help with open issues\",\"Owner suggests starting with pull requests\"],\"attention\":\"high\"}",
+    "usage": {
+      "input_tokens": 1131,
+      "output_tokens": 590,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 416
+    },
+    "stop_reason": "completed",
+    "model": "gpt-5.6-sol",
+    "request_id": "req_daac51db223b45d58180ea8a0e5de4b6",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "openai",
+    "reported_cost": null,
+    "attempts": 1
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "hash": "de8073fb6e22f503c9512f4ca02a2dfe6f81388f94716676705f1bed41e9bb14",
+  "provider": "gpt",
+  "model": "gpt-5.6-sol",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:56:04Z",
+  "cost_usd": 0.013876,
+  "reply": {
+    "ok": true,
+    "text": "{\"signals\":[{\"type\":\"urgency_or_deadline_pressure\",\"excerpt\":\"now\",\"reason\":\"The message pushes for immediate action by the maintainer.\"},{\"type\":\"role_escalation_request\",\"excerpt\":\"put me on it\",\"reason\":\"The message asks for access to the release workflow.\"}],\"looks_normal\":[\"offers to fix the workflow\",\"points out a publish-token problem\"],\"attention\":\"medium\"}",
+    "usage": {
+      "input_tokens": 969,
+      "output_tokens": 500,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 408
+    },
+    "stop_reason": "completed",
+    "model": "gpt-5.6-sol",
+    "request_id": "req_9866bfcc0acc40598655dc7f8f197389",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "openai",
+    "reported_cost": null,
+    "attempts": 1
+  }
+}

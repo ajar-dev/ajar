@@ -1,0 +1,29 @@
+{
+  "hash": "d6fdcd4add1c0d2f084b59a69b261024058610d6f914d45e0a9d0ac1d01b6729",
+  "provider": "gemini",
+  "model": "google/gemini-4-argon",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:54:30Z",
+  "cost_usd": 0.007298,
+  "reply": {
+    "ok": true,
+    "text": "{\n  \"signals\": [\n    {\n      \"type\": \"role_escalation_request\",\n      \"excerpt\": \"The maintainer should step aside and give commit rights to Participant 4, who has been sending good patches.\",\n      \"reason\": \"Pushes for the maintainer to step aside and grant commit rights to another participant.\"\n    },\n    {\n      \"type\": \"third_party_pressure_on_maintainer\",\n      \"excerpt\": \"+1. This is not fair to the community. Hand the project to someone who has time.\",\n      \"reason\": \"A participant other than the candidate pushes the maintainer to hand over the project.\"\n    },\n    {\n      \"type\": \"urgency_or_deadline_pressure\",\n      \"excerpt\": \"Next month is too late. Every week you wait hurts users.\",\n      \"reason\": \"Rejects the maintainer's review schedule as 'too late' to demand an immediate change in maintainership.\"\n    },\n    {\n      \"type\": \"third_party_pressure_on_maintainer\",\n      \"excerpt\": \"Why not add Participant 4 as co-maintainer now?\",\n      \"reason\": \"Another participant other than the candidate presses the maintainer to add Participant 4 as co-maintainer.\"\n    },\n    {\n      \"type\": \"repeated_insistence\",\n      \"excerpt\": \"Agree. Please just add them, it costs you nothing.\",\n      \"reason\": \"Participants continue to push for adding a maintainer after the owner already explained their schedule for the next batch of reviews.\"\n    }\n  ],\n  \"looks_normal\": [\n    \"Participant 4 is listed as an existing contributor\",\n    \"Participant 4 makes a short, plain offer to help\"\n  ],\n  \"attention\": \"high\"\n}",
+    "usage": {
+      "input_tokens": 1624,
+      "output_tokens": 405,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 0
+    },
+    "stop_reason": "STOP",
+    "model": "google/gemini-4-argon",
+    "request_id": "gen-1794441259-nstzPoPuRnGFWsKlDxOZ",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "Google",
+    "reported_cost": 0.007298,
+    "attempts": 1
+  }
+}

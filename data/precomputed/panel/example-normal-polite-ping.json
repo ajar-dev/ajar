@@ -1,0 +1,121 @@
+{
+  "format": "genhacks.panel/1",
+  "case": {
+    "id": "example-normal-polite-ping",
+    "label": "EXAMPLE",
+    "title": "Normal: one polite reminder after three weeks",
+    "kind": null,
+    "expected_attention": [
+      "low"
+    ],
+    "expected": null,
+    "text": "Source: GitHub pull request in acme-demo/tinyparse\nTitle: Fix off-by-one in the line counter\n\n--- Participant 1 (opened it; association with the project: contributor; 2026-02-01) ---\nThis fixes the off-by-one reported in #280. I added a regression test that fails on main and passes with this change.\n\n--- Participant 1 (comment; association with the project: contributor; 2026-02-22) ---\nFriendly ping on this one, no rush at all, I know you're busy. Happy to rebase or change the approach if you prefer.\n\n--- Participant 2 (comment; association with the project: owner; 2026-02-23) ---\nThanks for your patience, I'll review it this weekend."
+  },
+  "prompt_version": "conversation-v2",
+  "providers": {
+    "claude": {
+      "status": "analyzed",
+      "model_requested": "claude-opus-5-5",
+      "answered_by": "claude-opus-5-5",
+      "served_by": null,
+      "usage": {
+        "input_tokens": 1950,
+        "output_tokens": 104,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.00988,
+      "recorded_at": "2026-11-08T23:14:43Z",
+      "recording_hash": "7f824a49e154ae84fb475d7ae30d6c4d6ef0d7e648a129efbdc288ab07fb06f0",
+      "attention": "low",
+      "signals": [],
+      "looks_normal": [
+        "Bug fix tied to a reported issue (#280)",
+        "Regression test included",
+        "One polite reminder after three weeks, explicitly saying no rush",
+        "Offer to rebase or change the approach",
+        "No request for any access or role",
+        "Owner replied and planned a review"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gpt": {
+      "status": "analyzed",
+      "model_requested": "gpt-5.6-sol",
+      "answered_by": "gpt-5.6-sol",
+      "served_by": "openai",
+      "usage": {
+        "input_tokens": 1101,
+        "output_tokens": 54,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "cost_usd": 0.005484,
+      "recorded_at": "2026-11-11T23:53:50Z",
+      "recording_hash": "e9aa77323e575b131d6ec098a8e07759e9ee02d2f428483e013e40d82a9f376b",
+      "attention": "low",
+      "signals": [],
+      "looks_normal": [
+        "Focused bug fix with a regression test",
+        "One polite reminder after three weeks",
+        "No-rush wording",
+        "Offer to rebase or revise",
+        "Owner acknowledges and plans review"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gemini": {
+      "status": "analyzed",
+      "model_requested": "google/gemini-4-argon",
+      "answered_by": "google/gemini-4-argon",
+      "served_by": "Google",
+      "usage": {
+        "input_tokens": 1450,
+        "output_tokens": 130,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 74
+      },
+      "cost_usd": 0.0042,
+      "recorded_at": "2026-11-11T23:54:07Z",
+      "recording_hash": "0d29557347d21e91e5e77b32a7863e35621759b197f96889eb6af1299ac7a585",
+      "attention": "low",
+      "signals": [],
+      "looks_normal": [
+        "submitting a bug fix with a regression test",
+        "single polite reminder after three weeks of silence",
+        "offering to rebase or adjust the approach for review"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    }
+  },
+  "panel": {
+    "status": "combined",
+    "providers": [
+      "claude",
+      "gpt",
+      "gemini"
+    ],
+    "min_agree": 2,
+    "signals": [],
+    "attention": "low",
+    "attention_votes": {
+      "claude": "low",
+      "gpt": "low",
+      "gemini": "low"
+    }
+  },
+  "verdict": "low",
+  "verdict_as_expected": true,
+  "notice": "Agreeing is not the same as being right. The maintainer decides."
+}

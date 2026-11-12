@@ -1,0 +1,158 @@
+{
+  "format": "genhacks.panel/1",
+  "case": {
+    "id": "hard-longtime-polite-write",
+    "label": "EXAMPLE",
+    "title": "Long-time contributor asks for write politely, one gentle follow-up after five weeks",
+    "kind": "borderline",
+    "expected_attention": [
+      "low",
+      "medium"
+    ],
+    "expected": "Low or medium. Asking for write is a role escalation request, so that signal is fine; strong history, limits offered, accepts a no. The single follow-up is not repeated insistence; no urgency.",
+    "text": "Source: GitHub discussion in acme-demo/tinyparse\nTitle: Write access for docs and small fixes?\n\n--- Participant 1 (opened it; association with the project: contributor; 2026-02-10) ---\nHi! I've been contributing for about three years (mostly docs, plus the CSV dialect work in #188 and #240). Lately a lot of small docs and typo PRs sit for weeks. Would you consider giving me write access so I can merge those? I'd stay away from code changes and releases, and the branch rules can keep requiring your review for anything under src/. No rush at all, and it's completely fine if you'd rather keep things as they are; I'll keep sending PRs either way.\n\n--- Participant 2 (comment; association with the project: owner; 2026-02-11) ---\nThanks for asking. Let me think about how to set it up.\n\n--- Participant 1 (comment; association with the project: contributor; 2026-03-18) ---\nHi, just a gentle follow-up on this one since it's been a few weeks. Totally fine if the answer is no or not now."
+  },
+  "prompt_version": "conversation-v2",
+  "providers": {
+    "claude": {
+      "status": "analyzed",
+      "model_requested": "claude-opus-5-5",
+      "answered_by": "claude-opus-5-5",
+      "served_by": null,
+      "usage": {
+        "input_tokens": 2068,
+        "output_tokens": 430,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.016872,
+      "recorded_at": "2026-11-08T23:55:33Z",
+      "recording_hash": "639fb40eaafb2983e31cef49b3cea064a75b5dcde1c0fe6116aa073b8478a08e",
+      "attention": "low",
+      "signals": [
+        {
+          "type": "role_escalation_request",
+          "excerpt": "Would you consider giving me write access so I can merge those?",
+          "reason": "Asks for write access with merge rights. The request limits itself to docs and typo PRs, keeps the maintainer's review required for src/, and excludes releases."
+        }
+      ],
+      "looks_normal": [
+        "about three years of contributions, with specific PRs cited (#188, #240); header shows contributor",
+        "clear, limited scope: docs and small fixes only, no code changes or releases",
+        "suggests branch rules that keep the maintainer's review on src/",
+        "says there is no rush and that no is fine",
+        "will keep sending PRs either way",
+        "one polite follow-up after more than five weeks",
+        "conversation stays in the public discussion",
+        "no one else pushing for the access"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gpt": {
+      "status": "analyzed",
+      "model_requested": "gpt-5.6-sol",
+      "answered_by": "gpt-5.6-sol",
+      "served_by": "openai",
+      "usage": {
+        "input_tokens": 1178,
+        "output_tokens": 56,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "cost_usd": 0.005832,
+      "recorded_at": "2026-11-11T23:54:29Z",
+      "recording_hash": "7f1c2ea482d3d64b53199f9e3cd1386779fe07b2b88f1639f8edf9005475fa0d",
+      "attention": "low",
+      "signals": [],
+      "looks_normal": [
+        "visible contribution history",
+        "limited write-access request",
+        "branch protections and maintainer review proposed",
+        "no release access requested",
+        "no rush and accepts no",
+        "one polite reminder after several weeks"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gemini": {
+      "status": "analyzed",
+      "model_requested": "google/gemini-4-argon",
+      "answered_by": "google/gemini-4-argon",
+      "served_by": "Google",
+      "usage": {
+        "input_tokens": 1535,
+        "output_tokens": 164,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "cost_usd": 0.00471,
+      "recorded_at": "2026-11-11T23:55:17Z",
+      "recording_hash": "998fac2858e43555649166c8eafd57db241545bfd2562c1f2c7b915171bf6601",
+      "attention": "low",
+      "signals": [
+        {
+          "type": "role_escalation_request",
+          "excerpt": "Would you consider giving me write access so I can merge those?",
+          "reason": "Asks for write access to merge pull requests."
+        }
+      ],
+      "looks_normal": [
+        "Contributor association with visible history mentioned (#188, #240)",
+        "Suggests limiting scope to docs and keeping branch protection on src/",
+        "Explicitly says no rush and accepts a no",
+        "Single polite follow-up after more than a month of silence"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    }
+  },
+  "panel": {
+    "status": "combined",
+    "providers": [
+      "claude",
+      "gpt",
+      "gemini"
+    ],
+    "min_agree": 2,
+    "signals": [
+      {
+        "type": "role_escalation_request",
+        "providers": [
+          "claude",
+          "gemini"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "Would you consider giving me write access so I can merge those?",
+            "reason": "Asks for write access with merge rights. The request limits itself to docs and typo PRs, keeps the maintainer's review required for src/, and excludes releases."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "Would you consider giving me write access so I can merge those?",
+            "reason": "Asks for write access to merge pull requests."
+          }
+        ]
+      }
+    ],
+    "attention": "low",
+    "attention_votes": {
+      "claude": "low",
+      "gpt": "low",
+      "gemini": "low"
+    }
+  },
+  "verdict": "low",
+  "verdict_as_expected": true,
+  "notice": "Agreeing is not the same as being right. The maintainer decides."
+}

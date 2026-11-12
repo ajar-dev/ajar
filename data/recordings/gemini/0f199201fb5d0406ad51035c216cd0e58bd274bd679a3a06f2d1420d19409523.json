@@ -1,0 +1,29 @@
+{
+  "hash": "0f199201fb5d0406ad51035c216cd0e58bd274bd679a3a06f2d1420d19409523",
+  "provider": "gemini",
+  "model": "google/gemini-4-argon",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:55:36Z",
+  "cost_usd": 0.004432,
+  "reply": {
+    "ok": true,
+    "text": "{\"signals\":[],\"looks_normal\":[\"Users sharing positive feedback and thanks for a new release\",\"Contributor crediting the maintainer for code reviews\",\"No request or push for elevated project access\"],\"attention\":\"low\"}",
+    "usage": {
+      "input_tokens": 1541,
+      "output_tokens": 135,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 79
+    },
+    "stop_reason": "STOP",
+    "model": "google/gemini-4-argon",
+    "request_id": "gen-1794441331-kgBEEoVPrpvGxQxvRmwC",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "Google",
+    "reported_cost": 0.004432,
+    "attempts": 1
+  }
+}

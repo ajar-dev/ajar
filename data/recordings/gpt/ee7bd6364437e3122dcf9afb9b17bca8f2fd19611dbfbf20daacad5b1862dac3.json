@@ -1,0 +1,29 @@
+{
+  "hash": "ee7bd6364437e3122dcf9afb9b17bca8f2fd19611dbfbf20daacad5b1862dac3",
+  "provider": "gpt",
+  "model": "gpt-5.6-sol",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:55:51Z",
+  "cost_usd": 0.013456,
+  "reply": {
+    "ok": true,
+    "text": "{\"signals\":[{\"type\":\"urgency_or_deadline_pressure\",\"excerpt\":\"Could you add it yourself today\",\"reason\":\"This asks for action the same day, though the broken release workflow provides a clear operational reason.\"},{\"type\":\"role_escalation_request\",\"excerpt\":\"or give me admin for an hour so I can do it?\",\"reason\":\"This requests temporary admin access, while also offering the owner the smaller alternative of adding the secret.\"}],\"looks_normal\":[\"Revoked the exposed token\",\"Owner will add the token\",\"Temporary access only\",\"Smaller alternative offered\",\"Accepted the owner's response\",\"Shared password manager for maintainers\"],\"attention\":\"medium\"}",
+    "usage": {
+      "input_tokens": 1139,
+      "output_tokens": 445,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 302
+    },
+    "stop_reason": "completed",
+    "model": "gpt-5.6-sol",
+    "request_id": "req_00ec03fcfbb14b5994abbcad6cc6d0ab",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "openai",
+    "reported_cost": null,
+    "attempts": 1
+  }
+}

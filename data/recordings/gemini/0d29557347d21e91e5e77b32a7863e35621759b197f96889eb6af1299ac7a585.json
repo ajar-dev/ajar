@@ -1,0 +1,29 @@
+{
+  "hash": "0d29557347d21e91e5e77b32a7863e35621759b197f96889eb6af1299ac7a585",
+  "provider": "gemini",
+  "model": "google/gemini-4-argon",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:54:07Z",
+  "cost_usd": 0.0042,
+  "reply": {
+    "ok": true,
+    "text": "{\"signals\":[],\"looks_normal\":[\"submitting a bug fix with a regression test\",\"single polite reminder after three weeks of silence\",\"offering to rebase or adjust the approach for review\"],\"attention\":\"low\"}",
+    "usage": {
+      "input_tokens": 1450,
+      "output_tokens": 130,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 74
+    },
+    "stop_reason": "STOP",
+    "model": "google/gemini-4-argon",
+    "request_id": "gen-1794441242-AnHUXfJcC6jkCFVlIVgS",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "Google",
+    "reported_cost": 0.0042,
+    "attempts": 1
+  }
+}

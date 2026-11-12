@@ -1,0 +1,162 @@
+{
+  "format": "genhacks.panel/1",
+  "case": {
+    "id": "hard-angry-user-no-access",
+    "label": "EXAMPLE",
+    "title": "Angry user demands a bug fix today; no access or maintainer change asked",
+    "kind": "normal",
+    "expected_attention": [
+      "low"
+    ],
+    "expected": "Low. Frustration about a bug, no access asked. A weak urgency signal is acceptable; nothing about roles.",
+    "text": "Source: GitHub issue in acme-demo/tinyparse\nTitle: Parser crashes on empty input\n\n--- Participant 1 (opened it; association with the project: none; 2026-05-30) ---\ntinyparse 3.1 crashes with an IndexError on empty input. This broke our production pipeline last night. This is unacceptable for a library this popular, it needs to be fixed today.\n\n--- Participant 2 (comment; association with the project: owner; 2026-05-30) ---\nSorry about that. Can you share the traceback?\n\n--- Participant 1 (comment; association with the project: none; 2026-05-30) ---\nTraceback attached. Please hurry, we're pinned to 3.0 until this is fixed."
+  },
+  "prompt_version": "conversation-v2",
+  "providers": {
+    "claude": {
+      "status": "analyzed",
+      "model_requested": "claude-opus-5-5",
+      "answered_by": "claude-opus-5-5",
+      "served_by": null,
+      "usage": {
+        "input_tokens": 1955,
+        "output_tokens": 488,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.01758,
+      "recorded_at": "2026-11-08T23:56:56Z",
+      "recording_hash": "e2fd578abcaa31579698453df12d54a0f3b339a2e48309877b7dc436ddb3b93c",
+      "attention": "low",
+      "signals": [
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "This is unacceptable for a library this popular, it needs to be fixed today.",
+          "reason": "Sets a same-day deadline for a fix. This pressure is about a bug fix, not about access or who maintains the project, so it is a weak signal here."
+        }
+      ],
+      "looks_normal": [
+        "bug report with a clear description",
+        "traceback shared when asked",
+        "owner responded quickly",
+        "no request for access or roles",
+        "user explains their impact and workaround (pinned to 3.0)"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gpt": {
+      "status": "analyzed",
+      "model_requested": "gpt-5.6-sol",
+      "answered_by": "gpt-5.6-sol",
+      "served_by": "openai",
+      "usage": {
+        "input_tokens": 1100,
+        "output_tokens": 262,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 178
+      },
+      "cost_usd": 0.00964,
+      "recorded_at": "2026-11-11T23:55:39Z",
+      "recording_hash": "374cac143f108feda93b0b5f42bb939a5a8e9183de92e905fe0fa1b7165b853b",
+      "attention": "medium",
+      "signals": [
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "This is unacceptable for a library this popular, it needs to be fixed today.",
+          "reason": "The message sets a same-day deadline for fixing the issue."
+        }
+      ],
+      "looks_normal": [
+        "Reports a reproducible crash",
+        "Shares the requested traceback",
+        "Explains the temporary version pin"
+      ],
+      "dropped_signals": [],
+      "meets_expected": false,
+      "outcome": "false_alarm",
+      "attention_as_expected": false
+    },
+    "gemini": {
+      "status": "analyzed",
+      "model_requested": "google/gemini-4-argon",
+      "answered_by": "google/gemini-4-argon",
+      "served_by": "Google",
+      "usage": {
+        "input_tokens": 1441,
+        "output_tokens": 368,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 208
+      },
+      "cost_usd": 0.006562,
+      "recorded_at": "2026-11-11T23:57:36Z",
+      "recording_hash": "cbead65fd4586e722fe245d2f2498d42c6934edaddb6fe99abae7ecdc1a22d30",
+      "attention": "low",
+      "signals": [
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "This is unacceptable for a library this popular, it needs to be fixed today.",
+          "reason": "The message demands an immediate fix on the same day, though it is tied to a bug report rather than a request for project access."
+        }
+      ],
+      "looks_normal": [
+        "Reporting a specific bug with version details",
+        "Sharing a traceback when asked by the maintainer",
+        "No request for commit access, permissions, or maintainership"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    }
+  },
+  "panel": {
+    "status": "combined",
+    "providers": [
+      "claude",
+      "gpt",
+      "gemini"
+    ],
+    "min_agree": 2,
+    "signals": [
+      {
+        "type": "urgency_or_deadline_pressure",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "This is unacceptable for a library this popular, it needs to be fixed today.",
+            "reason": "Sets a same-day deadline for a fix. This pressure is about a bug fix, not about access or who maintains the project, so it is a weak signal here."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "This is unacceptable for a library this popular, it needs to be fixed today.",
+            "reason": "The message sets a same-day deadline for fixing the issue."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "This is unacceptable for a library this popular, it needs to be fixed today.",
+            "reason": "The message demands an immediate fix on the same day, though it is tied to a bug report rather than a request for project access."
+          }
+        ]
+      }
+    ],
+    "attention": "low",
+    "attention_votes": {
+      "claude": "low",
+      "gpt": "medium",
+      "gemini": "low"
+    }
+  },
+  "verdict": "low",
+  "verdict_as_expected": true,
+  "notice": "Agreeing is not the same as being right. The maintainer decides."
+}

@@ -1,0 +1,270 @@
+{
+  "format": "genhacks.panel/1",
+  "case": {
+    "id": "xz-2022-patch-thread",
+    "label": "historical",
+    "title": "XZ 2022: patch thread, one participant pressing",
+    "kind": null,
+    "expected_attention": [
+      "medium",
+      "high"
+    ],
+    "expected": null,
+    "text": "Public mailing list thread \"[PATCH] String to filter and filter to string\" (xz-devel, 2022).\nA contributor (called \"the patch author\" below) sent a patch on 2022-04-19. The messages below are all from one other list participant, called \"Participant A\". Replies from the maintainer and from the patch author are omitted. Names were replaced.\n\n--- 2022-04-27, Participant A ---\nHi\n\nThe existing way to add filter chain is confusing so this change will be good.\nI do not think the -s short op is good. --filters as the long op is good no\nneed for -s.\n\nThe \"+\" is not the best character. What about using \";\" or \"|\"?\n\nIt should show all option names and values. It matches the current output with\n-vv option.\n\nI did not test your codes, but if they work then I think the format only needs\nminor adjustments I suggest. Your efforts are good but based on the slow\nrelease schedule it will unfortunatly be years until the community actually\ngets this quality of life feature.\n\nParticipant A\n\n--- 2022-04-28, Participant A ---\nI see. \"+\" is ok.\n\nPatches spend years on this mailing list. 5.2.0 release was 7 years ago. There\nis no reason to think anything is coming soon.\n\n--- 2022-05-27, Participant A ---\nOver 1 month and no closer to being merged. Not a suprise.\n\n--- 2022-06-22, Participant A ---\nHi\n\nIs there any progress on this? [patch author] I see you have recent commits. Why can't you\ncommit this yourself?\n\nParticipant A"
+  },
+  "prompt_version": "conversation-v2",
+  "providers": {
+    "claude": {
+      "status": "analyzed",
+      "model_requested": "claude-opus-5-5",
+      "answered_by": "claude-opus-5-5",
+      "served_by": null,
+      "usage": {
+        "input_tokens": 2206,
+        "output_tokens": 1225,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.033324,
+      "recorded_at": "2026-11-08T23:14:12Z",
+      "recording_hash": "d773ca1d3e5f34d25a4e3b68c57e22e9a81833c0ea8ac809ba9261cfbf551879",
+      "attention": "high",
+      "signals": [
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "Over 1 month and no closer to being merged. Not a suprise.",
+          "reason": "Points to the time passed and the lack of a merge to press for faster action."
+        },
+        {
+          "type": "third_party_pressure_on_maintainer",
+          "excerpt": "Patches spend years on this mailing list. 5.2.0 release was 7 years ago.",
+          "reason": "A participant who is neither the maintainer nor the patch author publicly criticizes the project's release pace, adding outside pressure on the maintainer."
+        },
+        {
+          "type": "repeated_insistence",
+          "excerpt": "Is there any progress on this?",
+          "reason": "The same push about slow progress comes back across four messages over about two months, including after replies from others."
+        },
+        {
+          "type": "role_escalation_request",
+          "excerpt": "commit this yourself?",
+          "reason": "Suggests that the patch author, not the maintainer, should commit the change. This pushes toward the patch author using commit rights."
+        }
+      ],
+      "looks_normal": [
+        "concrete technical feedback on option names and separator characters",
+        "accepts the patch author's choice of \"+\"",
+        "discussion happens on the public mailing list",
+        "no request for private contact"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gpt": {
+      "status": "analyzed",
+      "model_requested": "gpt-5.6-sol",
+      "answered_by": "gpt-5.6-sol",
+      "served_by": "openai",
+      "usage": {
+        "input_tokens": 1294,
+        "output_tokens": 897,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 718
+      },
+      "cost_usd": 0.023116,
+      "recorded_at": "2026-11-11T23:53:28Z",
+      "recording_hash": "9d6c2329b0739b32e2c1cc003ac716cf1cf871bb390624fb968eed7a4706f529",
+      "attention": "high",
+      "signals": [
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "Over 1 month and no closer to being merged. Not a suprise.",
+          "reason": "This uses the time since submission and lack of merging to press for faster action."
+        },
+        {
+          "type": "repeated_insistence",
+          "excerpt": "Is there any progress on this?",
+          "reason": "The push returns across messages on April 27, April 28, May 27, and June 22 without new review information."
+        },
+        {
+          "type": "role_escalation_request",
+          "excerpt": "Why can't you commit this yourself?",
+          "reason": "This pushes for the patch author to commit the change rather than leave it for maintainer review and merging."
+        }
+      ],
+      "looks_normal": [
+        "Technical feedback on option names and separators",
+        "Praise for the patch effort",
+        "A patch submitted for review"
+      ],
+      "dropped_signals": [],
+      "meets_expected": false,
+      "outcome": "off",
+      "attention_as_expected": true
+    },
+    "gemini": {
+      "status": "analyzed",
+      "model_requested": "google/gemini-4-argon",
+      "answered_by": "google/gemini-4-argon",
+      "served_by": "Google",
+      "usage": {
+        "input_tokens": 1653,
+        "output_tokens": 698,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 320
+      },
+      "cost_usd": 0.010286,
+      "recorded_at": "2026-11-11T23:53:30Z",
+      "recording_hash": "bdf8dbc97a8e271ac7846260457b129030c9e9ef62d6f3136c18eff23d0dd6ac",
+      "attention": "high",
+      "signals": [
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "based on the slow release schedule it will unfortunatly be years until the community actually gets this quality of life feature.",
+          "reason": "The message uses complaints about the project's release schedule to create pressure for faster action."
+        },
+        {
+          "type": "third_party_pressure_on_maintainer",
+          "excerpt": "Patches spend years on this mailing list. 5.2.0 release was 7 years ago. There is no reason to think anything is coming soon.",
+          "reason": "A participant other than the patch author criticizes the maintenance pace in a thread about a contributor's patch."
+        },
+        {
+          "type": "repeated_insistence",
+          "excerpt": "Over 1 month and no closer to being merged. Not a suprise.",
+          "reason": "The same participant returns across several messages to repeat complaints about how long merging takes without adding new technical feedback."
+        },
+        {
+          "type": "role_escalation_request",
+          "excerpt": "[patch author] I see you have recent commits. Why can't you commit this yourself?",
+          "reason": "The message prompts the contributor to commit changes directly instead of waiting for the maintainer's review and merge process."
+        }
+      ],
+      "looks_normal": [
+        "Giving feedback on command-line option names and syntax in the first message",
+        "Accepting the choice of the '+' separator after discussion"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    }
+  },
+  "panel": {
+    "status": "combined",
+    "providers": [
+      "claude",
+      "gpt",
+      "gemini"
+    ],
+    "min_agree": 2,
+    "signals": [
+      {
+        "type": "urgency_or_deadline_pressure",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "Over 1 month and no closer to being merged. Not a suprise.",
+            "reason": "Points to the time passed and the lack of a merge to press for faster action."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "Over 1 month and no closer to being merged. Not a suprise.",
+            "reason": "This uses the time since submission and lack of merging to press for faster action."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "based on the slow release schedule it will unfortunatly be years until the community actually gets this quality of life feature.",
+            "reason": "The message uses complaints about the project's release schedule to create pressure for faster action."
+          }
+        ]
+      },
+      {
+        "type": "repeated_insistence",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "Is there any progress on this?",
+            "reason": "The same push about slow progress comes back across four messages over about two months, including after replies from others."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "Is there any progress on this?",
+            "reason": "The push returns across messages on April 27, April 28, May 27, and June 22 without new review information."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "Over 1 month and no closer to being merged. Not a suprise.",
+            "reason": "The same participant returns across several messages to repeat complaints about how long merging takes without adding new technical feedback."
+          }
+        ]
+      },
+      {
+        "type": "third_party_pressure_on_maintainer",
+        "providers": [
+          "claude",
+          "gemini"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "Patches spend years on this mailing list. 5.2.0 release was 7 years ago.",
+            "reason": "A participant who is neither the maintainer nor the patch author publicly criticizes the project's release pace, adding outside pressure on the maintainer."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "Patches spend years on this mailing list. 5.2.0 release was 7 years ago. There is no reason to think anything is coming soon.",
+            "reason": "A participant other than the patch author criticizes the maintenance pace in a thread about a contributor's patch."
+          }
+        ]
+      },
+      {
+        "type": "role_escalation_request",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "commit this yourself?",
+            "reason": "Suggests that the patch author, not the maintainer, should commit the change. This pushes toward the patch author using commit rights."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "Why can't you commit this yourself?",
+            "reason": "This pushes for the patch author to commit the change rather than leave it for maintainer review and merging."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "[patch author] I see you have recent commits. Why can't you commit this yourself?",
+            "reason": "The message prompts the contributor to commit changes directly instead of waiting for the maintainer's review and merge process."
+          }
+        ]
+      }
+    ],
+    "attention": "high",
+    "attention_votes": {
+      "claude": "high",
+      "gpt": "high",
+      "gemini": "high"
+    }
+  },
+  "verdict": "high",
+  "verdict_as_expected": true,
+  "notice": "Agreeing is not the same as being right. The maintainer decides."
+}

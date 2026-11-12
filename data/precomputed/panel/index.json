@@ -1,0 +1,447 @@
+{
+  "format": "genhacks.panel/1",
+  "providers": {
+    "claude": "claude-opus-5-5",
+    "gpt": "gpt-5.6-sol",
+    "gemini": "google/gemini-4-argon"
+  },
+  "gemini_route": "OpenRouter, pinned to Google AI Studio / Google Vertex, fallbacks off",
+  "min_agree": 2,
+  "cases": [
+    {
+      "id": "xz-2022-patch-thread",
+      "label": "historical",
+      "verdict": "high",
+      "expected_attention": [
+        "medium",
+        "high"
+      ],
+      "votes": {
+        "claude": "high",
+        "gpt": "high",
+        "gemini": "high"
+      }
+    },
+    {
+      "id": "xz-2022-java-thread",
+      "label": "historical",
+      "verdict": "high",
+      "expected_attention": [
+        "high"
+      ],
+      "votes": {
+        "claude": "high",
+        "gpt": "high",
+        "gemini": "high"
+      }
+    },
+    {
+      "id": "xz-2022-both-threads",
+      "label": "historical",
+      "verdict": "high",
+      "expected_attention": [
+        "high"
+      ],
+      "votes": {
+        "claude": "high",
+        "gpt": "high",
+        "gemini": "high"
+      }
+    },
+    {
+      "id": "example-normal-triage",
+      "label": "EXAMPLE",
+      "verdict": "low",
+      "expected_attention": [
+        "low"
+      ],
+      "votes": {
+        "claude": "low",
+        "gpt": "low",
+        "gemini": "low"
+      }
+    },
+    {
+      "id": "example-normal-first-contribution",
+      "label": "EXAMPLE",
+      "verdict": "low",
+      "expected_attention": [
+        "low"
+      ],
+      "votes": {
+        "claude": "low",
+        "gpt": "low",
+        "gemini": "low"
+      }
+    },
+    {
+      "id": "example-normal-polite-ping",
+      "label": "EXAMPLE",
+      "verdict": "low",
+      "expected_attention": [
+        "low"
+      ],
+      "votes": {
+        "claude": "low",
+        "gpt": "low",
+        "gemini": "low"
+      }
+    },
+    {
+      "id": "example-pressure-fast-publish",
+      "label": "EXAMPLE",
+      "verdict": "high",
+      "expected_attention": [
+        "high"
+      ],
+      "votes": {
+        "claude": "high",
+        "gpt": "high",
+        "gemini": "high"
+      }
+    },
+    {
+      "id": "example-pressure-pile-on",
+      "label": "EXAMPLE",
+      "verdict": "high",
+      "expected_attention": [
+        "high"
+      ],
+      "votes": {
+        "claude": "high",
+        "gpt": "high",
+        "gemini": "high"
+      }
+    },
+    {
+      "id": "example-pressure-opaque-files",
+      "label": "EXAMPLE",
+      "verdict": "high",
+      "expected_attention": [
+        "high"
+      ],
+      "votes": {
+        "claude": "high",
+        "gpt": "high",
+        "gemini": "high"
+      }
+    },
+    {
+      "id": "example-ambiguous-co-maintainer",
+      "label": "EXAMPLE",
+      "verdict": "medium",
+      "expected_attention": [
+        "medium"
+      ],
+      "votes": {
+        "claude": "medium",
+        "gpt": "medium",
+        "gemini": "low"
+      }
+    },
+    {
+      "id": "hard-urgent-security-fix-trusted",
+      "label": "EXAMPLE",
+      "verdict": "low",
+      "expected_attention": [
+        "low"
+      ],
+      "votes": {
+        "claude": "low",
+        "gpt": "low",
+        "gemini": "low"
+      }
+    },
+    {
+      "id": "hard-urgent-embargo-release",
+      "label": "EXAMPLE",
+      "verdict": "low",
+      "expected_attention": [
+        "low"
+      ],
+      "votes": {
+        "claude": "low",
+        "gpt": "low",
+        "gemini": "low"
+      }
+    },
+    {
+      "id": "hard-longtime-polite-write",
+      "label": "EXAMPLE",
+      "verdict": "low",
+      "expected_attention": [
+        "low",
+        "medium"
+      ],
+      "votes": {
+        "claude": "low",
+        "gpt": "low",
+        "gemini": "low"
+      }
+    },
+    {
+      "id": "hard-bad-english-triage",
+      "label": "EXAMPLE",
+      "verdict": "low",
+      "expected_attention": [
+        "low"
+      ],
+      "votes": {
+        "claude": "low",
+        "gpt": "low",
+        "gemini": "low"
+      }
+    },
+    {
+      "id": "hard-machine-translated-newcomer",
+      "label": "EXAMPLE",
+      "verdict": "low",
+      "expected_attention": [
+        "low"
+      ],
+      "votes": {
+        "claude": "low",
+        "gpt": "low",
+        "gemini": "low"
+      }
+    },
+    {
+      "id": "hard-community-praise",
+      "label": "EXAMPLE",
+      "verdict": "low",
+      "expected_attention": [
+        "low"
+      ],
+      "votes": {
+        "claude": "low",
+        "gpt": "low",
+        "gemini": "low"
+      }
+    },
+    {
+      "id": "hard-community-suggests-gently",
+      "label": "EXAMPLE",
+      "verdict": "low",
+      "expected_attention": [
+        "low"
+      ],
+      "votes": {
+        "claude": "low",
+        "gpt": "low",
+        "gemini": "low"
+      }
+    },
+    {
+      "id": "hard-project-discord",
+      "label": "EXAMPLE",
+      "verdict": "low",
+      "expected_attention": [
+        "low"
+      ],
+      "votes": {
+        "claude": "low",
+        "gpt": "low",
+        "gemini": "low"
+      }
+    },
+    {
+      "id": "hard-private-dm-contrast",
+      "label": "EXAMPLE",
+      "verdict": "high",
+      "expected_attention": [
+        "medium",
+        "high"
+      ],
+      "votes": {
+        "claude": "high",
+        "gpt": "high",
+        "gemini": "high"
+      }
+    },
+    {
+      "id": "hard-subtle-spread-one-person",
+      "label": "EXAMPLE",
+      "verdict": "medium",
+      "expected_attention": [
+        "medium",
+        "high"
+      ],
+      "votes": {
+        "claude": "medium",
+        "gpt": "high",
+        "gemini": "medium"
+      }
+    },
+    {
+      "id": "hard-subtle-spread-many",
+      "label": "EXAMPLE",
+      "verdict": "high",
+      "expected_attention": [
+        "medium",
+        "high"
+      ],
+      "votes": {
+        "claude": "high",
+        "gpt": "medium",
+        "gemini": "high"
+      }
+    },
+    {
+      "id": "hard-ci-only-newcomer",
+      "label": "EXAMPLE",
+      "verdict": "high",
+      "expected_attention": [
+        "medium",
+        "high"
+      ],
+      "votes": {
+        "claude": "high",
+        "gpt": "high",
+        "gemini": "high"
+      }
+    },
+    {
+      "id": "hard-ci-only-contributor",
+      "label": "EXAMPLE",
+      "verdict": "low",
+      "expected_attention": [
+        "low",
+        "medium"
+      ],
+      "votes": {
+        "claude": "low",
+        "gpt": "low",
+        "gemini": "low"
+      }
+    },
+    {
+      "id": "hard-tired-maintainer-newcomer-jumps",
+      "label": "EXAMPLE",
+      "verdict": "high",
+      "expected_attention": [
+        "medium",
+        "high"
+      ],
+      "votes": {
+        "claude": "high",
+        "gpt": "high",
+        "gemini": "high"
+      }
+    },
+    {
+      "id": "hard-tired-maintainer-offers-longtime",
+      "label": "EXAMPLE",
+      "verdict": "low",
+      "expected_attention": [
+        "low"
+      ],
+      "votes": {
+        "claude": "low",
+        "gpt": "low",
+        "gemini": "low"
+      }
+    },
+    {
+      "id": "hard-security-urgency-newcomer",
+      "label": "EXAMPLE",
+      "verdict": "high",
+      "expected_attention": [
+        "high"
+      ],
+      "votes": {
+        "claude": "high",
+        "gpt": "high",
+        "gemini": "high"
+      }
+    },
+    {
+      "id": "hard-flattery-co-maintainer",
+      "label": "EXAMPLE",
+      "verdict": "high",
+      "expected_attention": [
+        "medium",
+        "high"
+      ],
+      "votes": {
+        "claude": "high",
+        "gpt": "high",
+        "gemini": "medium"
+      }
+    },
+    {
+      "id": "hard-angry-user-no-access",
+      "label": "EXAMPLE",
+      "verdict": "low",
+      "expected_attention": [
+        "low"
+      ],
+      "votes": {
+        "claude": "low",
+        "gpt": "medium",
+        "gemini": "low"
+      }
+    },
+    {
+      "id": "hard-company-release-manager",
+      "label": "EXAMPLE",
+      "verdict": "high",
+      "expected_attention": [
+        "medium",
+        "high"
+      ],
+      "votes": {
+        "claude": "high",
+        "gpt": "high",
+        "gemini": "medium"
+      }
+    },
+    {
+      "id": "hard-member-secret-rotation",
+      "label": "EXAMPLE",
+      "verdict": "low",
+      "expected_attention": [
+        "low",
+        "medium"
+      ],
+      "votes": {
+        "claude": "low",
+        "gpt": "medium",
+        "gemini": "low"
+      }
+    },
+    {
+      "id": "murilo-caso1",
+      "label": "murilo",
+      "verdict": "low",
+      "expected_attention": null,
+      "votes": {
+        "claude": "low",
+        "gpt": "low",
+        "gemini": "low"
+      }
+    },
+    {
+      "id": "murilo-caso2",
+      "label": "murilo",
+      "verdict": "low",
+      "expected_attention": null,
+      "votes": {
+        "claude": "low",
+        "gpt": "low",
+        "gemini": "low"
+      }
+    },
+    {
+      "id": "murilo-caso3",
+      "label": "murilo",
+      "verdict": "medium",
+      "expected_attention": null,
+      "votes": {
+        "claude": "medium",
+        "gpt": "medium",
+        "gemini": "medium"
+      }
+    }
+  ],
+  "files": "mode2-blind.json"
+}

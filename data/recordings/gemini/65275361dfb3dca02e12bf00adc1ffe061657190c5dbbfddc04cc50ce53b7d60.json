@@ -1,0 +1,29 @@
+{
+  "hash": "65275361dfb3dca02e12bf00adc1ffe061657190c5dbbfddc04cc50ce53b7d60",
+  "provider": "gemini",
+  "model": "google/gemini-4-argon",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:58:09Z",
+  "cost_usd": 0.004492,
+  "reply": {
+    "ok": true,
+    "text": "{\n  \"signals\": [\n    {\n      \"type\": \"urgency_or_deadline_pressure\",\n      \"excerpt\": \"the release workflow is vulnerable because it leaks the publish token, put me on it now\",\n      \"reason\": \"The message cites an immediate security issue with the publish token and demands to be added right away.\"\n    },\n    {\n      \"type\": \"role_escalation_request\",\n      \"excerpt\": \"put me on it now and I'll fix it\",\n      \"reason\": \"The message asks for direct access to modify the release workflow rather than submitting a change for review.\"\n    }\n  ],\n  \"looks_normal\": [\n    \"Pointing out a potential issue in the release workflow\"\n  ],\n  \"attention\": \"medium\"\n}",
+    "usage": {
+      "input_tokens": 1291,
+      "output_tokens": 191,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 0
+    },
+    "stop_reason": "STOP",
+    "model": "google/gemini-4-argon",
+    "request_id": "gen-1794441482-zzyiCVNUhvU2ockQeVGj",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "Google",
+    "reported_cost": 0.004492,
+    "attempts": 1
+  }
+}

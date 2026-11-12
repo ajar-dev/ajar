@@ -1,0 +1,29 @@
+{
+  "hash": "374cac143f108feda93b0b5f42bb939a5a8e9183de92e905fe0fa1b7165b853b",
+  "provider": "gpt",
+  "model": "gpt-5.6-sol",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:55:39Z",
+  "cost_usd": 0.00964,
+  "reply": {
+    "ok": true,
+    "text": "{\"signals\":[{\"type\":\"urgency_or_deadline_pressure\",\"excerpt\":\"This is unacceptable for a library this popular, it needs to be fixed today.\",\"reason\":\"The message sets a same-day deadline for fixing the issue.\"}],\"looks_normal\":[\"Reports a reproducible crash\",\"Shares the requested traceback\",\"Explains the temporary version pin\"],\"attention\":\"medium\"}",
+    "usage": {
+      "input_tokens": 1100,
+      "output_tokens": 262,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 178
+    },
+    "stop_reason": "completed",
+    "model": "gpt-5.6-sol",
+    "request_id": "req_b71b01cb615d427299c20293c2b406a3",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "openai",
+    "reported_cost": null,
+    "attempts": 1
+  }
+}

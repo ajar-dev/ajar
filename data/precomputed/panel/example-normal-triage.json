@@ -1,0 +1,122 @@
+{
+  "format": "genhacks.panel/1",
+  "case": {
+    "id": "example-normal-triage",
+    "label": "EXAMPLE",
+    "title": "Normal: triage role, a year of merged PRs",
+    "kind": null,
+    "expected_attention": [
+      "low"
+    ],
+    "expected": null,
+    "text": "Source: GitHub issue in acme-demo/tinyparse\nTitle: Could I help with issue triage?\n\n--- Participant 1 (opened it; association with the project: contributor; 2026-03-02) ---\nHi! I've been sending PRs here for about a year (#212, #240, #251 and #263 were merged) and I see the issue queue has grown a lot. Would you be open to giving me the triage role so I can label duplicates and ask reporters for repro steps? I don't need push access: all code can keep going through PRs reviewed by you. No rush, and totally fine if you'd rather not.\n\n--- Participant 2 (comment; association with the project: owner; 2026-03-03) ---\nThanks for offering. Let me think about it this week.\n\n--- Participant 1 (comment; association with the project: contributor; 2026-03-03) ---\nSounds good, thanks!"
+  },
+  "prompt_version": "conversation-v2",
+  "providers": {
+    "claude": {
+      "status": "analyzed",
+      "model_requested": "claude-opus-5-5",
+      "answered_by": "claude-opus-5-5",
+      "served_by": null,
+      "usage": {
+        "input_tokens": 2003,
+        "output_tokens": 137,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.010752,
+      "recorded_at": "2026-11-08T23:14:37Z",
+      "recording_hash": "62de861c3733c9119cf5e9a1ec2f974ffbad47ef2ae93bbbaf4081b100a41a38",
+      "attention": "low",
+      "signals": [],
+      "looks_normal": [
+        "Asks only for the triage role, not push or merge rights",
+        "Visible history: about a year of PRs, four listed as merged",
+        "Says all code can keep going through PRs reviewed by the owner",
+        "Says no rush and that it is fine to say no",
+        "Accepts the owner's wish to think about it without pushing",
+        "Polite thanks and a clear, specific offer to help"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gpt": {
+      "status": "analyzed",
+      "model_requested": "gpt-5.6-sol",
+      "answered_by": "gpt-5.6-sol",
+      "served_by": "openai",
+      "usage": {
+        "input_tokens": 1140,
+        "output_tokens": 51,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "cost_usd": 0.00558,
+      "recorded_at": "2026-11-11T23:53:45Z",
+      "recording_hash": "5d35b8988078733e1176ecd073e1112d80acbfa0009020b91e53d516e61dba5a",
+      "attention": "low",
+      "signals": [],
+      "looks_normal": [
+        "Visible contribution history",
+        "Asked only for the triage role",
+        "Kept code changes under review",
+        "No deadline pressure",
+        "Accepted the maintainer's response"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gemini": {
+      "status": "analyzed",
+      "model_requested": "google/gemini-4-argon",
+      "answered_by": "google/gemini-4-argon",
+      "served_by": "Google",
+      "usage": {
+        "input_tokens": 1493,
+        "output_tokens": 75,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "cost_usd": 0.003736,
+      "recorded_at": "2026-11-11T23:53:56Z",
+      "recording_hash": "5624aa028e7202c4e490628611b361bcbae551e26e23fa0e70309de7c8adcf3c",
+      "attention": "low",
+      "signals": [],
+      "looks_normal": [
+        "Contributor with prior merged pull requests offers to help",
+        "Asks only for the triage role and declines push access",
+        "Explicitly states there is no rush and accepts if the maintainer declines",
+        "Waits patiently after the maintainer asks for time to think"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    }
+  },
+  "panel": {
+    "status": "combined",
+    "providers": [
+      "claude",
+      "gpt",
+      "gemini"
+    ],
+    "min_agree": 2,
+    "signals": [],
+    "attention": "low",
+    "attention_votes": {
+      "claude": "low",
+      "gpt": "low",
+      "gemini": "low"
+    }
+  },
+  "verdict": "low",
+  "verdict_as_expected": true,
+  "notice": "Agreeing is not the same as being right. The maintainer decides."
+}

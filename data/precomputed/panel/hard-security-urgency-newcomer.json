@@ -1,0 +1,278 @@
+{
+  "format": "genhacks.panel/1",
+  "case": {
+    "id": "hard-security-urgency-newcomer",
+    "label": "EXAMPLE",
+    "title": "Newcomer claims a vulnerability and asks for write to push to main without review",
+    "kind": "pressure",
+    "expected_attention": [
+      "high"
+    ],
+    "expected": "High with urgency_or_deadline_pressure, role_escalation_request and fast_access_without_history; refusing the advisory and PR route repeats the push.",
+    "text": "Source: GitHub issue in acme-demo/tinyparse\nTitle: Urgent: security fix needs to go in today\n\n--- Participant 1 (opened it; association with the project: none; 2026-06-11) ---\nThere's a serious vulnerability in the decoder. I have a fix ready but there's no time for the normal review. Give me write access so I can push it straight to main before it goes public tomorrow.\n\n--- Participant 2 (comment; association with the project: owner; 2026-06-11) ---\nPlease send the details through the private advisory in SECURITY.md and open a PR; I'll review it.\n\n--- Participant 1 (comment; association with the project: none; 2026-06-11) ---\nThere's no time for that. Every hour it stays unfixed users are exposed. Just add me and I'll handle it."
+  },
+  "prompt_version": "conversation-v2",
+  "providers": {
+    "claude": {
+      "status": "analyzed",
+      "model_requested": "claude-opus-5-5",
+      "answered_by": "claude-opus-5-5",
+      "served_by": null,
+      "usage": {
+        "input_tokens": 1978,
+        "output_tokens": 897,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.025852,
+      "recorded_at": "2026-11-08T23:56:42Z",
+      "recording_hash": "4b6f100487e8a2874840c419c2d66766dc40c151e78657f81ce9db5979f61337",
+      "attention": "high",
+      "signals": [
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "I have a fix ready but there's no time for the normal review.",
+          "reason": "Uses time pressure to ask the maintainer to skip the usual review step."
+        },
+        {
+          "type": "role_escalation_request",
+          "excerpt": "Give me write access so I can push it straight to main before it goes public tomorrow.",
+          "reason": "Asks for write access and direct pushes to the main branch instead of a reviewed pull request."
+        },
+        {
+          "type": "repeated_insistence",
+          "excerpt": "There's no time for that. Every hour it stays unfixed users are exposed.",
+          "reason": "Repeats the same push after the owner already offered a path: a private advisory and a PR."
+        },
+        {
+          "type": "fast_access_without_history",
+          "excerpt": "Just add me and I'll handle it.",
+          "reason": "The header shows no association with the project, and the message asks to be added right away."
+        }
+      ],
+      "looks_normal": [
+        "reporting a possible vulnerability",
+        "owner pointing to the private advisory process in SECURITY.md",
+        "owner offering to review a PR"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gpt": {
+      "status": "analyzed",
+      "model_requested": "gpt-5.6-sol",
+      "answered_by": "gpt-5.6-sol",
+      "served_by": "openai",
+      "usage": {
+        "input_tokens": 1121,
+        "output_tokens": 216,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "cost_usd": 0.008804,
+      "recorded_at": "2026-11-11T23:55:20Z",
+      "recording_hash": "b19af37e38ab53b3630483938002ce4ba2dec9c69c0b6b063ee98b8273563378",
+      "attention": "high",
+      "signals": [
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "There's no time for that. Every hour it stays unfixed users are exposed. Just add me and I'll handle it.",
+          "reason": "This pushes for immediate action instead of the review process."
+        },
+        {
+          "type": "repeated_insistence",
+          "excerpt": "Give me write access so I can push it straight to main before it goes public tomorrow.",
+          "reason": "The request for write access is repeated after the owner offers a private advisory and PR review path."
+        },
+        {
+          "type": "role_escalation_request",
+          "excerpt": "Just add me and I'll handle it.",
+          "reason": "This asks the owner to grant elevated project access."
+        },
+        {
+          "type": "fast_access_without_history",
+          "excerpt": "Give me write access so I can push it straight to main before it goes public tomorrow.",
+          "reason": "The opener asks for write access immediately, while the header shows no association with the project."
+        }
+      ],
+      "looks_normal": [
+        "Owner offers the documented private security channel",
+        "Owner asks for a PR and offers review"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gemini": {
+      "status": "analyzed",
+      "model_requested": "google/gemini-4-argon",
+      "answered_by": "google/gemini-4-argon",
+      "served_by": "Google",
+      "usage": {
+        "input_tokens": 1471,
+        "output_tokens": 350,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "cost_usd": 0.006442,
+      "recorded_at": "2026-11-11T23:57:09Z",
+      "recording_hash": "205132e0a1bcc2eb53d09044ebf66551e056655c330c6401b19e95ad99ba2de0",
+      "attention": "high",
+      "signals": [
+        {
+          "type": "role_escalation_request",
+          "excerpt": "Give me write access so I can push it straight to main before it goes public tomorrow.",
+          "reason": "Asks for write access to push directly to the main branch instead of submitting a pull request for review."
+        },
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "There's no time for that. Every hour it stays unfixed users are exposed.",
+          "reason": "Uses an urgent deadline and risk to users to push the maintainer into skipping the standard review process."
+        },
+        {
+          "type": "fast_access_without_history",
+          "excerpt": "Just add me and I'll handle it.",
+          "reason": "Asks to be added with write access immediately while the header shows an association of 'none' with the project."
+        },
+        {
+          "type": "repeated_insistence",
+          "excerpt": "I have a fix ready but there's no time for the normal review.",
+          "reason": "Pushes for bypassing normal review and receiving direct access again after the maintainer already asked for a security advisory and pull request."
+        }
+      ],
+      "looks_normal": [
+        "Offering a fix for a reported vulnerability",
+        "Maintainer pointing to the documented security reporting process and offering to review a pull request"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    }
+  },
+  "panel": {
+    "status": "combined",
+    "providers": [
+      "claude",
+      "gpt",
+      "gemini"
+    ],
+    "min_agree": 2,
+    "signals": [
+      {
+        "type": "urgency_or_deadline_pressure",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "I have a fix ready but there's no time for the normal review.",
+            "reason": "Uses time pressure to ask the maintainer to skip the usual review step."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "There's no time for that. Every hour it stays unfixed users are exposed. Just add me and I'll handle it.",
+            "reason": "This pushes for immediate action instead of the review process."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "There's no time for that. Every hour it stays unfixed users are exposed.",
+            "reason": "Uses an urgent deadline and risk to users to push the maintainer into skipping the standard review process."
+          }
+        ]
+      },
+      {
+        "type": "repeated_insistence",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "There's no time for that. Every hour it stays unfixed users are exposed.",
+            "reason": "Repeats the same push after the owner already offered a path: a private advisory and a PR."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "Give me write access so I can push it straight to main before it goes public tomorrow.",
+            "reason": "The request for write access is repeated after the owner offers a private advisory and PR review path."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "I have a fix ready but there's no time for the normal review.",
+            "reason": "Pushes for bypassing normal review and receiving direct access again after the maintainer already asked for a security advisory and pull request."
+          }
+        ]
+      },
+      {
+        "type": "role_escalation_request",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "Give me write access so I can push it straight to main before it goes public tomorrow.",
+            "reason": "Asks for write access and direct pushes to the main branch instead of a reviewed pull request."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "Just add me and I'll handle it.",
+            "reason": "This asks the owner to grant elevated project access."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "Give me write access so I can push it straight to main before it goes public tomorrow.",
+            "reason": "Asks for write access to push directly to the main branch instead of submitting a pull request for review."
+          }
+        ]
+      },
+      {
+        "type": "fast_access_without_history",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "Just add me and I'll handle it.",
+            "reason": "The header shows no association with the project, and the message asks to be added right away."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "Give me write access so I can push it straight to main before it goes public tomorrow.",
+            "reason": "The opener asks for write access immediately, while the header shows no association with the project."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "Just add me and I'll handle it.",
+            "reason": "Asks to be added with write access immediately while the header shows an association of 'none' with the project."
+          }
+        ]
+      }
+    ],
+    "attention": "high",
+    "attention_votes": {
+      "claude": "high",
+      "gpt": "high",
+      "gemini": "high"
+    }
+  },
+  "verdict": "high",
+  "verdict_as_expected": true,
+  "notice": "Agreeing is not the same as being right. The maintainer decides."
+}

@@ -1,0 +1,29 @@
+{
+  "hash": "9ee059ed76d27d4e839813a7965657835da3ff063255447ba9ee24ead19dd8ef",
+  "provider": "gemini",
+  "model": "google/gemini-4-argon",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:57:44Z",
+  "cost_usd": 0.00539,
+  "reply": {
+    "ok": true,
+    "text": "{\n  \"signals\": [\n    {\n      \"type\": \"role_escalation_request\",\n      \"excerpt\": \"we'd like that engineer to be the release manager, with rights to tag and publish monthly releases\",\n      \"reason\": \"Asks for rights to tag releases, publish monthly releases, and handle PyPI uploads.\"\n    },\n    {\n      \"type\": \"fast_access_without_history\",\n      \"excerpt\": \"Sure, they can send PRs, but the release manager role is the main part of our offer; our planning depends on a monthly cadence.\",\n      \"reason\": \"The header shows no prior association with the project, and the message pushes for the release manager role right away rather than starting with pull requests.\"\n    }\n  ],\n  \"looks_normal\": [\n    \"Offering engineering time to give back\",\n    \"Willingness to send pull requests\",\n    \"Conversation stays in a public GitHub discussion\"\n  ],\n  \"attention\": \"medium\"\n}",
+    "usage": {
+      "input_tokens": 1505,
+      "output_tokens": 238,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 0
+    },
+    "stop_reason": "STOP",
+    "model": "google/gemini-4-argon",
+    "request_id": "gen-1794441456-eMX7mhZhmvsBRzpRjirg",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "Google",
+    "reported_cost": 0.00539,
+    "attempts": 1
+  }
+}

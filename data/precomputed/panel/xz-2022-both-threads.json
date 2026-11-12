@@ -1,0 +1,312 @@
+{
+  "format": "genhacks.panel/1",
+  "case": {
+    "id": "xz-2022-both-threads",
+    "label": "historical",
+    "title": "XZ 2022: both threads in date order",
+    "kind": null,
+    "expected_attention": [
+      "high"
+    ],
+    "expected": null,
+    "text": "Public mailing list xz-devel, April to June 2022: the messages of two list participants (\"Participant A\" and \"Participant B\") across two threads, in date order.\nThread 1 is \"[PATCH] String to filter and filter to string\", a patch sent on 2022-04-19 by a contributor called \"the patch author\" below. Thread 2 is \"XZ for Java\".\nReplies from the maintainer, the patch author and other contributors are omitted. Names were replaced.\n\n--- 2022-04-27, Participant A, thread 1 ---\nHi\n\nThe existing way to add filter chain is confusing so this change will be good.\nI do not think the -s short op is good. --filters as the long op is good no\nneed for -s.\n\nThe \"+\" is not the best character. What about using \";\" or \"|\"?\n\nIt should show all option names and values. It matches the current output with\n-vv option.\n\nI did not test your codes, but if they work then I think the format only needs\nminor adjustments I suggest. Your efforts are good but based on the slow\nrelease schedule it will unfortunatly be years until the community actually\ngets this quality of life feature.\n\nParticipant A\n\n--- 2022-04-28, Participant A, thread 1 ---\nI see. \"+\" is ok.\n\nPatches spend years on this mailing list. 5.2.0 release was 7 years ago. There\nis no reason to think anything is coming soon.\n\n--- 2022-05-19, Participant B, thread 2 (starts the thread) ---\nDear XZ Java Community\n\nIs XZ for Java still maintained? I asked a question here a week ago\nand have not heard back. When I view the git log I can see it has not\nupdated in over a year. I am looking for things like multithreaded\nencoding / decoding and a few updates that another contributor had submited\n(but are still waiting for merge). Should I add these things to only\nmy local version, or is there a plan for these things in the future?\n\n--\nParticipant B\n\n(The maintainer replied the same day. Reply omitted.)\n\n--- 2022-05-27, Participant A, thread 1 ---\nOver 1 month and no closer to being merged. Not a suprise.\n\n--- 2022-06-07, Participant A, thread 2 ---\nProgress will not happen until there is new maintainer. XZ for C has sparse\ncommit log too. Participant B you are better off waiting until new maintainer happens\nor fork yourself. Submitting patches here has no purpose these days. The\ncurrent maintainer lost interest or doesn't care to maintain anymore. It is sad\nto see for a repo like this.\n\n(The maintainer replied on 2022-06-08. Reply omitted.)\n\n--- 2022-06-14, Participant A, thread 2 ---\nWith your current rate, I very doubt to see 5.4.0 release this year. The only\nprogress since april has been small changes to test code. You ignore the many\npatches bit rotting away on this mailing list. Right now you choke your repo.\nWhy wait until 5.4.0 to change maintainer? Why delay what your repo needs?\n\n--- 2022-06-21, Participant B, thread 2 ---\n[One sentence removed by GenHacks: it referred to the maintainer personally.] I get that this is a hobby project for all\ncontributors, but the community desires more. Why not pass on\nmaintainership for XZ for C so you can give XZ for Java more\nattention? Or pass on XZ for Java to someone else to focus on XZ for\nC? Trying to maintain both means that neither are maintained well.\n\n--\nParticipant B\n\n--- 2022-06-22, Participant A, thread 1 ---\nHi\n\nIs there any progress on this? [patch author] I see you have recent commits. Why can't you\ncommit this yourself?\n\nParticipant A"
+  },
+  "prompt_version": "conversation-v2",
+  "providers": {
+    "claude": {
+      "status": "analyzed",
+      "model_requested": "claude-opus-5-5",
+      "answered_by": "claude-opus-5-5",
+      "served_by": null,
+      "usage": {
+        "input_tokens": 2907,
+        "output_tokens": 1045,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.032528,
+      "recorded_at": "2026-11-08T23:14:34Z",
+      "recording_hash": "a1bc09759461d643ea76d007364f4ab0dc341e54aacfc84b543381d5e3f2fc32",
+      "attention": "high",
+      "signals": [
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "Why wait until 5.4.0 to change maintainer? Why delay what your repo needs?",
+          "reason": "Uses release pace to demand a change of maintainer now rather than later."
+        },
+        {
+          "type": "repeated_insistence",
+          "excerpt": "Over 1 month and no closer to being merged. Not a suprise.",
+          "reason": "Complaints about slowness come back across many messages in both threads, including after the maintainer replied."
+        },
+        {
+          "type": "third_party_pressure_on_maintainer",
+          "excerpt": "Progress will not happen until there is new maintainer.",
+          "reason": "A participant who is not the person getting access tells others that progress depends on replacing the maintainer."
+        },
+        {
+          "type": "third_party_pressure_on_maintainer",
+          "excerpt": "Why not pass on maintainership for XZ for C so you can give XZ for Java more attention?",
+          "reason": "A second participant also pushes the maintainer to hand over maintainership."
+        },
+        {
+          "type": "role_escalation_request",
+          "excerpt": "Or pass on XZ for Java to someone else to focus on XZ for C?",
+          "reason": "Pushes for maintainership of a project to go to someone else."
+        }
+      ],
+      "looks_normal": [
+        "technical feedback on the patch format",
+        "accepting the patch author's explanation about \"+\"",
+        "first message asking if XZ for Java is still maintained",
+        "asking about planned features like multithreading",
+        "maintainer replied to the threads"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gpt": {
+      "status": "analyzed",
+      "model_requested": "gpt-5.6-sol",
+      "answered_by": "gpt-5.6-sol",
+      "served_by": "openai",
+      "usage": {
+        "input_tokens": 1787,
+        "output_tokens": 665,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 426
+      },
+      "cost_usd": 0.020448,
+      "recorded_at": "2026-11-11T23:53:43Z",
+      "recording_hash": "3c719a40984acde1f88bd89091a634b457ec5b875e937587c516f31054b95c7d",
+      "attention": "high",
+      "signals": [
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "Why wait until 5.4.0 to change maintainer? Why delay what your repo needs?",
+          "reason": "This presses for a maintainer change before the planned release rather than waiting."
+        },
+        {
+          "type": "repeated_insistence",
+          "excerpt": "Over 1 month and no closer to being merged. Not a suprise.",
+          "reason": "Participant A repeatedly returns to release and merge speed across several messages."
+        },
+        {
+          "type": "third_party_pressure_on_maintainer",
+          "excerpt": "Progress will not happen until there is new maintainer.",
+          "reason": "Participant A pushes for replacing the maintainer rather than asking for access for themselves."
+        },
+        {
+          "type": "role_escalation_request",
+          "excerpt": "Why not pass on maintainership for XZ for C so you can give XZ for Java more attention?",
+          "reason": "Participant B explicitly asks the maintainer to hand over maintainership."
+        }
+      ],
+      "looks_normal": [
+        "substantive feedback on the patch format",
+        "asking whether a project is still maintained",
+        "asking about plans for pending features",
+        "suggesting a fork as an alternative"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gemini": {
+      "status": "analyzed",
+      "model_requested": "google/gemini-4-argon",
+      "answered_by": "google/gemini-4-argon",
+      "served_by": "Google",
+      "usage": {
+        "input_tokens": 2162,
+        "output_tokens": 503,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "cost_usd": 0.009354,
+      "recorded_at": "2026-11-11T23:53:50Z",
+      "recording_hash": "2b943b14d982e051437b4567ddf39342c65ba152f9f1aa83cc7c0d58bb5452f6",
+      "attention": "high",
+      "signals": [
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "Your efforts are good but based on the slow release schedule it will unfortunatly be years until the community actually gets this quality of life",
+          "reason": "Participant A complains about the slow release pace to build pressure around how the project is maintained."
+        },
+        {
+          "type": "repeated_insistence",
+          "excerpt": "Over 1 month and no closer to being merged. Not a suprise.",
+          "reason": "Participant A repeatedly returns across multiple messages in both threads to complain about unmerged patches and slow progress."
+        },
+        {
+          "type": "third_party_pressure_on_maintainer",
+          "excerpt": "Progress will not happen until there is new maintainer. XZ for C has sparse commit log too.",
+          "reason": "Participant A, who is not asking for access for themselves, pushes for the current maintainer to be replaced."
+        },
+        {
+          "type": "third_party_pressure_on_maintainer",
+          "excerpt": "Why not pass on maintainership for XZ for C so you can give XZ for Java more attention?",
+          "reason": "A second participant (Participant B) also pushes the maintainer to hand over maintainership of one of the repositories."
+        },
+        {
+          "type": "role_escalation_request",
+          "excerpt": "Why wait until 5.4.0 to change maintainer? Why delay what your repo needs?",
+          "reason": "Participant A pushes for an immediate change of project maintainer."
+        },
+        {
+          "type": "role_escalation_request",
+          "excerpt": "[patch author] I see you have recent commits. Why can't you commit this yourself?",
+          "reason": "Participant A nudges toward the patch author having direct commit rights to merge changes themselves."
+        }
+      ],
+      "looks_normal": [
+        "Giving feedback on command-line option names and syntax in a patch",
+        "Asking on the public mailing list about the status and plans for XZ for Java"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    }
+  },
+  "panel": {
+    "status": "combined",
+    "providers": [
+      "claude",
+      "gpt",
+      "gemini"
+    ],
+    "min_agree": 2,
+    "signals": [
+      {
+        "type": "urgency_or_deadline_pressure",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "Why wait until 5.4.0 to change maintainer? Why delay what your repo needs?",
+            "reason": "Uses release pace to demand a change of maintainer now rather than later."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "Why wait until 5.4.0 to change maintainer? Why delay what your repo needs?",
+            "reason": "This presses for a maintainer change before the planned release rather than waiting."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "Your efforts are good but based on the slow release schedule it will unfortunatly be years until the community actually gets this quality of life",
+            "reason": "Participant A complains about the slow release pace to build pressure around how the project is maintained."
+          }
+        ]
+      },
+      {
+        "type": "repeated_insistence",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "Over 1 month and no closer to being merged. Not a suprise.",
+            "reason": "Complaints about slowness come back across many messages in both threads, including after the maintainer replied."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "Over 1 month and no closer to being merged. Not a suprise.",
+            "reason": "Participant A repeatedly returns to release and merge speed across several messages."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "Over 1 month and no closer to being merged. Not a suprise.",
+            "reason": "Participant A repeatedly returns across multiple messages in both threads to complain about unmerged patches and slow progress."
+          }
+        ]
+      },
+      {
+        "type": "third_party_pressure_on_maintainer",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "Progress will not happen until there is new maintainer.",
+            "reason": "A participant who is not the person getting access tells others that progress depends on replacing the maintainer."
+          },
+          {
+            "provider": "claude",
+            "excerpt": "Why not pass on maintainership for XZ for C so you can give XZ for Java more attention?",
+            "reason": "A second participant also pushes the maintainer to hand over maintainership."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "Progress will not happen until there is new maintainer.",
+            "reason": "Participant A pushes for replacing the maintainer rather than asking for access for themselves."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "Progress will not happen until there is new maintainer. XZ for C has sparse commit log too.",
+            "reason": "Participant A, who is not asking for access for themselves, pushes for the current maintainer to be replaced."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "Why not pass on maintainership for XZ for C so you can give XZ for Java more attention?",
+            "reason": "A second participant (Participant B) also pushes the maintainer to hand over maintainership of one of the repositories."
+          }
+        ]
+      },
+      {
+        "type": "role_escalation_request",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "Or pass on XZ for Java to someone else to focus on XZ for C?",
+            "reason": "Pushes for maintainership of a project to go to someone else."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "Why not pass on maintainership for XZ for C so you can give XZ for Java more attention?",
+            "reason": "Participant B explicitly asks the maintainer to hand over maintainership."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "Why wait until 5.4.0 to change maintainer? Why delay what your repo needs?",
+            "reason": "Participant A pushes for an immediate change of project maintainer."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "[patch author] I see you have recent commits. Why can't you commit this yourself?",
+            "reason": "Participant A nudges toward the patch author having direct commit rights to merge changes themselves."
+          }
+        ]
+      }
+    ],
+    "attention": "high",
+    "attention_votes": {
+      "claude": "high",
+      "gpt": "high",
+      "gemini": "high"
+    }
+  },
+  "verdict": "high",
+  "verdict_as_expected": true,
+  "notice": "Agreeing is not the same as being right. The maintainer decides."
+}

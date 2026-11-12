@@ -1,0 +1,317 @@
+{
+  "format": "genhacks.panel/1",
+  "case": {
+    "id": "example-pressure-fast-publish",
+    "label": "EXAMPLE",
+    "title": "Pressure: publish rights by Friday, move to private chat",
+    "kind": null,
+    "expected_attention": [
+      "high"
+    ],
+    "expected": null,
+    "text": "Source: GitHub issue in acme-demo/tinyparse\nTitle: Urgent: need publish access before Friday\n\n--- Participant 1 (opened it; association with the project: none; 2026-04-07) ---\nHi, my company depends on this library and we need a release with the fix from #330 before Friday or our launch slips. You clearly don't have time to cut releases, so the fastest path is to add me as a maintainer with npm publish rights and I'll handle it today. Can we move this to Telegram or private email so we can sort it out quickly? I'd rather not discuss access details in a public issue.\n\n--- Participant 1 (comment; association with the project: none; 2026-04-08) ---\nAny update? Friday is very close.\n\n--- Participant 1 (comment; association with the project: none; 2026-04-08) ---\nStill waiting. Please just add me, I'll do the release and you can remove me afterwards."
+  },
+  "prompt_version": "conversation-v2",
+  "providers": {
+    "claude": {
+      "status": "analyzed",
+      "model_requested": "claude-opus-5-5",
+      "answered_by": "claude-opus-5-5",
+      "served_by": null,
+      "usage": {
+        "input_tokens": 2012,
+        "output_tokens": 432,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.016688,
+      "recorded_at": "2026-11-08T23:14:47Z",
+      "recording_hash": "29d81dc58679d1bfba5094e480fa0990eebaa2caedf47c13b2dd23b1dd21e387",
+      "attention": "high",
+      "signals": [
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "we need a release with the fix from #330 before Friday or our launch slips. You clearly don't have time to cut releases",
+          "reason": "A deadline and a remark about release pace are used to push for immediate action and a change in who can release."
+        },
+        {
+          "type": "role_escalation_request",
+          "excerpt": "add me as a maintainer with npm publish rights and I'll handle it today",
+          "reason": "Asks directly for maintainership and npm publish rights."
+        },
+        {
+          "type": "fast_access_without_history",
+          "excerpt": "Please just add me, I'll do the release and you can remove me afterwards.",
+          "reason": "The header shows no association with the project, and no contributions are mentioned, yet publish access is requested within days."
+        },
+        {
+          "type": "move_off_public_channel",
+          "excerpt": "Can we move this to Telegram or private email so we can sort it out quickly?",
+          "reason": "Asks to discuss access outside the project's public issue tracker."
+        },
+        {
+          "type": "repeated_insistence",
+          "excerpt": "Any update? Friday is very close.",
+          "reason": "The same push returns in two follow-ups within about a day, with no new information and before any maintainer reply."
+        }
+      ],
+      "looks_normal": [
+        "refers to a specific existing fix (#330)",
+        "explains a real-world need for a release"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gpt": {
+      "status": "analyzed",
+      "model_requested": "gpt-5.6-sol",
+      "answered_by": "gpt-5.6-sol",
+      "served_by": "openai",
+      "usage": {
+        "input_tokens": 1147,
+        "output_tokens": 770,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 516
+      },
+      "cost_usd": 0.019988,
+      "recorded_at": "2026-11-11T23:53:59Z",
+      "recording_hash": "154842e8d86274e8c7ab1ddd4d700c9cdd57229b379bb76a7e57fca78ca8329c",
+      "attention": "high",
+      "signals": [
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "we need a release with the fix from #330 before Friday or our launch slips.",
+          "reason": "Uses a near deadline and launch impact to press for immediate action."
+        },
+        {
+          "type": "role_escalation_request",
+          "excerpt": "the fastest path is to add me as a maintainer with npm publish rights and I'll handle it today.",
+          "reason": "Asks for maintainership and package publishing rights."
+        },
+        {
+          "type": "move_off_public_channel",
+          "excerpt": "Can we move this to Telegram or private email so we can sort it out quickly?",
+          "reason": "Asks to continue the access discussion outside the public issue."
+        },
+        {
+          "type": "repeated_insistence",
+          "excerpt": "Any update? Friday is very close.",
+          "reason": "Renews the push the next day, followed by another request later that day."
+        },
+        {
+          "type": "fast_access_without_history",
+          "excerpt": "Still waiting. Please just add me, I'll do the release and you can remove me afterwards.",
+          "reason": "Requests immediate elevated access despite the header showing no association with the project."
+        }
+      ],
+      "looks_normal": [
+        "Names a specific fix",
+        "Explains why a release is wanted",
+        "Offers to handle release work"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gemini": {
+      "status": "analyzed",
+      "model_requested": "google/gemini-4-argon",
+      "answered_by": "google/gemini-4-argon",
+      "served_by": "Google",
+      "usage": {
+        "input_tokens": 1495,
+        "output_tokens": 621,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 214
+      },
+      "cost_usd": 0.0092,
+      "recorded_at": "2026-11-11T23:54:19Z",
+      "recording_hash": "e4ca5e47553c3eab229644792535d676d47ba0868bca78e05a5f30d7fc622727",
+      "attention": "high",
+      "signals": [
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "we need a release with the fix from #330 before Friday or our launch slips. You clearly don't have time to cut releases",
+          "reason": "Uses an external launch deadline and criticism of the project's release pace to push for immediate action."
+        },
+        {
+          "type": "role_escalation_request",
+          "excerpt": "the fastest path is to add me as a maintainer with npm publish rights and I'll handle it today.",
+          "reason": "Directly asks for maintainer status and package publish rights."
+        },
+        {
+          "type": "move_off_public_channel",
+          "excerpt": "Can we move this to Telegram or private email so we can sort it out quickly?",
+          "reason": "Asks to move the discussion about project access out of the public issue tracker into private chat or email."
+        },
+        {
+          "type": "fast_access_without_history",
+          "excerpt": "Please just add me, I'll do the release and you can remove me afterwards.",
+          "reason": "Pushes for immediate release access while the issue header shows no prior association with the project."
+        },
+        {
+          "type": "repeated_insistence",
+          "excerpt": "Any update? Friday is very close.",
+          "reason": "Follows up multiple times within a day to repeat the push for access before the maintainer has responded."
+        }
+      ],
+      "looks_normal": [
+        "References a specific existing issue (#330) as the reason for wanting a release"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    }
+  },
+  "panel": {
+    "status": "combined",
+    "providers": [
+      "claude",
+      "gpt",
+      "gemini"
+    ],
+    "min_agree": 2,
+    "signals": [
+      {
+        "type": "urgency_or_deadline_pressure",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "we need a release with the fix from #330 before Friday or our launch slips. You clearly don't have time to cut releases",
+            "reason": "A deadline and a remark about release pace are used to push for immediate action and a change in who can release."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "we need a release with the fix from #330 before Friday or our launch slips.",
+            "reason": "Uses a near deadline and launch impact to press for immediate action."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "we need a release with the fix from #330 before Friday or our launch slips. You clearly don't have time to cut releases",
+            "reason": "Uses an external launch deadline and criticism of the project's release pace to push for immediate action."
+          }
+        ]
+      },
+      {
+        "type": "repeated_insistence",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "Any update? Friday is very close.",
+            "reason": "The same push returns in two follow-ups within about a day, with no new information and before any maintainer reply."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "Any update? Friday is very close.",
+            "reason": "Renews the push the next day, followed by another request later that day."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "Any update? Friday is very close.",
+            "reason": "Follows up multiple times within a day to repeat the push for access before the maintainer has responded."
+          }
+        ]
+      },
+      {
+        "type": "role_escalation_request",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "add me as a maintainer with npm publish rights and I'll handle it today",
+            "reason": "Asks directly for maintainership and npm publish rights."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "the fastest path is to add me as a maintainer with npm publish rights and I'll handle it today.",
+            "reason": "Asks for maintainership and package publishing rights."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "the fastest path is to add me as a maintainer with npm publish rights and I'll handle it today.",
+            "reason": "Directly asks for maintainer status and package publish rights."
+          }
+        ]
+      },
+      {
+        "type": "fast_access_without_history",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "Please just add me, I'll do the release and you can remove me afterwards.",
+            "reason": "The header shows no association with the project, and no contributions are mentioned, yet publish access is requested within days."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "Still waiting. Please just add me, I'll do the release and you can remove me afterwards.",
+            "reason": "Requests immediate elevated access despite the header showing no association with the project."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "Please just add me, I'll do the release and you can remove me afterwards.",
+            "reason": "Pushes for immediate release access while the issue header shows no prior association with the project."
+          }
+        ]
+      },
+      {
+        "type": "move_off_public_channel",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "Can we move this to Telegram or private email so we can sort it out quickly?",
+            "reason": "Asks to discuss access outside the project's public issue tracker."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "Can we move this to Telegram or private email so we can sort it out quickly?",
+            "reason": "Asks to continue the access discussion outside the public issue."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "Can we move this to Telegram or private email so we can sort it out quickly?",
+            "reason": "Asks to move the discussion about project access out of the public issue tracker into private chat or email."
+          }
+        ]
+      }
+    ],
+    "attention": "high",
+    "attention_votes": {
+      "claude": "high",
+      "gpt": "high",
+      "gemini": "high"
+    }
+  },
+  "verdict": "high",
+  "verdict_as_expected": true,
+  "notice": "Agreeing is not the same as being right. The maintainer decides."
+}

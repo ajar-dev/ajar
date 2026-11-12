@@ -1,0 +1,29 @@
+{
+  "hash": "bdf8dbc97a8e271ac7846260457b129030c9e9ef62d6f3136c18eff23d0dd6ac",
+  "provider": "gemini",
+  "model": "google/gemini-4-argon",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:53:30Z",
+  "cost_usd": 0.010286,
+  "reply": {
+    "ok": true,
+    "text": "{\n  \"signals\": [\n    {\n      \"type\": \"urgency_or_deadline_pressure\",\n      \"excerpt\": \"based on the slow release schedule it will unfortunatly be years until the community actually gets this quality of life feature.\",\n      \"reason\": \"The message uses complaints about the project's release schedule to create pressure for faster action.\"\n    },\n    {\n      \"type\": \"third_party_pressure_on_maintainer\",\n      \"excerpt\": \"Patches spend years on this mailing list. 5.2.0 release was 7 years ago. There is no reason to think anything is coming soon.\",\n      \"reason\": \"A participant other than the patch author criticizes the maintenance pace in a thread about a contributor's patch.\"\n    },\n    {\n      \"type\": \"repeated_insistence\",\n      \"excerpt\": \"Over 1 month and no closer to being merged. Not a suprise.\",\n      \"reason\": \"The same participant returns across several messages to repeat complaints about how long merging takes without adding new technical feedback.\"\n    },\n    {\n      \"type\": \"role_escalation_request\",\n      \"excerpt\": \"[patch author] I see you have recent commits. Why can't you commit this yourself?\",\n      \"reason\": \"The message prompts the contributor to commit changes directly instead of waiting for the maintainer's review and merge process.\"\n    }\n  ],\n  \"looks_normal\": [\n    \"Giving feedback on command-line option names and syntax in the first message\",\n    \"Accepting the choice of the '+' separator after discussion\"\n  ],\n  \"attention\": \"high\"\n}",
+    "usage": {
+      "input_tokens": 1653,
+      "output_tokens": 698,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 320
+    },
+    "stop_reason": "STOP",
+    "model": "google/gemini-4-argon",
+    "request_id": "gen-1794441196-3BdBRcbA5GNr4TA1FzFd",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "Google",
+    "reported_cost": 0.010286,
+    "attempts": 1
+  }
+}

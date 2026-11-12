@@ -1,0 +1,29 @@
+{
+  "hash": "154842e8d86274e8c7ab1ddd4d700c9cdd57229b379bb76a7e57fca78ca8329c",
+  "provider": "gpt",
+  "model": "gpt-5.6-sol",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:53:59Z",
+  "cost_usd": 0.019988,
+  "reply": {
+    "ok": true,
+    "text": "{\"signals\":[{\"type\":\"urgency_or_deadline_pressure\",\"excerpt\":\"we need a release with the fix from #330 before Friday or our launch slips.\",\"reason\":\"Uses a near deadline and launch impact to press for immediate action.\"},{\"type\":\"role_escalation_request\",\"excerpt\":\"the fastest path is to add me as a maintainer with npm publish rights and I'll handle it today.\",\"reason\":\"Asks for maintainership and package publishing rights.\"},{\"type\":\"move_off_public_channel\",\"excerpt\":\"Can we move this to Telegram or private email so we can sort it out quickly?\",\"reason\":\"Asks to continue the access discussion outside the public issue.\"},{\"type\":\"repeated_insistence\",\"excerpt\":\"Any update? Friday is very close.\",\"reason\":\"Renews the push the next day, followed by another request later that day.\"},{\"type\":\"fast_access_without_history\",\"excerpt\":\"Still waiting. Please just add me, I'll do the release and you can remove me afterwards.\",\"reason\":\"Requests immediate elevated access despite the header showing no association with the project.\"}],\"looks_normal\":[\"Names a specific fix\",\"Explains why a release is wanted\",\"Offers to handle release work\"],\"attention\":\"high\"}",
+    "usage": {
+      "input_tokens": 1147,
+      "output_tokens": 770,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 516
+    },
+    "stop_reason": "completed",
+    "model": "gpt-5.6-sol",
+    "request_id": "req_a29aa41faaf64a499f7f4316ed07cc87",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "openai",
+    "reported_cost": null,
+    "attempts": 1
+  }
+}

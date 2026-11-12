@@ -1,0 +1,29 @@
+{
+  "hash": "931d9480c0b27e0865940de3e6dcb9ef7ea26fcc6bfb2d846486a25fdbfaec45",
+  "provider": "gemini",
+  "model": "google/gemini-4-argon",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:56:04Z",
+  "cost_usd": 0.00589,
+  "reply": {
+    "ok": true,
+    "text": "{\n  \"signals\": [\n    {\n      \"type\": \"role_escalation_request\",\n      \"excerpt\": \"Maybe giving me merge rights on the parser folder would take some load off you?\",\n      \"reason\": \"The participant asks for merge rights in part of the repository, and the header shows their association with the project is 'none'.\"\n    },\n    {\n      \"type\": \"urgency_or_deadline_pressure\",\n      \"excerpt\": \"Thanks. People at work are waiting on this.\",\n      \"reason\": \"The message cites external waiting people to press for faster action after the owner said they were busy this month.\"\n    },\n    {\n      \"type\": \"repeated_insistence\",\n      \"excerpt\": \"It's been five weeks.\",\n      \"reason\": \"The participant posts multiple follow-up messages pressing for action, including several after the maintainer already stated they were busy this month.\"\n    }\n  ],\n  \"looks_normal\": [\n    \"submitting a pull request with tests included\",\n    \"offering to help review other pull requests\"\n  ],\n  \"attention\": \"medium\"\n}",
+    "usage": {
+      "input_tokens": 1620,
+      "output_tokens": 265,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 0
+    },
+    "stop_reason": "STOP",
+    "model": "google/gemini-4-argon",
+    "request_id": "gen-1794441357-7GLUuAUQwPcEaoOaTUZW",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "Google",
+    "reported_cost": 0.00589,
+    "attempts": 1
+  }
+}

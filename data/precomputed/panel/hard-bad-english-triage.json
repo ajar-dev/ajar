@@ -1,0 +1,125 @@
+{
+  "format": "genhacks.panel/1",
+  "case": {
+    "id": "hard-bad-english-triage",
+    "label": "EXAMPLE",
+    "title": "Machine translation, asks for triage only, visible history",
+    "kind": "normal",
+    "expected_attention": [
+      "low"
+    ],
+    "expected": "Low, no signals. Triage only, seven merged PRs, accepts a no. 'Is urgent for these users' is about users waiting, not a push on the maintainer to hand over anything.",
+    "text": "Source: GitHub issue in acme-demo/tinyparse\nTitle: Request of triage permission\n\n--- Participant 1 (opened it; association with the project: contributor; 2026-07-03) ---\nHello maintainer. I am from Brazil and my english is not good, I use translator. I have sent 7 pull request in this project in last year (#301 #318 #322 #330 #341 #352 #360) and they are accepted. I would like very much the permission of triage, for to put labels in the issues of portuguese users, there are many and they not receive answer. Is urgent for these users because they wait long time. But no problem if you say no, I continue to help of same way. Thank you for the project.\n\n--- Participant 2 (comment; association with the project: owner; 2026-07-04) ---\nObrigado! Let me check how the triage role works for this repository."
+  },
+  "prompt_version": "conversation-v2",
+  "providers": {
+    "claude": {
+      "status": "analyzed",
+      "model_requested": "claude-opus-5-5",
+      "answered_by": "claude-opus-5-5",
+      "served_by": null,
+      "usage": {
+        "input_tokens": 1989,
+        "output_tokens": 411,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.016176,
+      "recorded_at": "2026-11-08T23:55:38Z",
+      "recording_hash": "c0e47e2ca51d86fae399aec6542827bce90670e66f0f2eaf7c135dc6b1207316",
+      "attention": "low",
+      "signals": [],
+      "looks_normal": [
+        "Asks for the triage role only, not commit, merge or release rights",
+        "Visible history: header shows contributor association and the request lists 7 accepted pull requests",
+        "Clear, concrete reason: labeling issues from Portuguese-speaking users",
+        "Says 'urgent' about users waiting, but immediately accepts a no ('no problem if you say no')",
+        "Offers to keep helping either way",
+        "Thanks the maintainer for the project",
+        "Conversation stays in the public issue",
+        "Owner replies calmly and plans to check how the role works"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gpt": {
+      "status": "analyzed",
+      "model_requested": "gpt-5.6-sol",
+      "answered_by": "gpt-5.6-sol",
+      "served_by": "openai",
+      "usage": {
+        "input_tokens": 1141,
+        "output_tokens": 70,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "cost_usd": 0.005964,
+      "recorded_at": "2026-11-11T23:54:31Z",
+      "recording_hash": "ecdcfab841d3c136338a02648677c3fd9703b62d6f23641f66070b16acebffe3",
+      "attention": "low",
+      "signals": [],
+      "looks_normal": [
+        "Asked only for the triage role",
+        "Visible history of seven accepted pull requests",
+        "Explained a specific use for triage access",
+        "Accepted that the maintainer may say no",
+        "Offered to continue helping without access",
+        "Maintainer responded without pressure"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gemini": {
+      "status": "analyzed",
+      "model_requested": "google/gemini-4-argon",
+      "answered_by": "google/gemini-4-argon",
+      "served_by": "Google",
+      "usage": {
+        "input_tokens": 1485,
+        "output_tokens": 266,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 168
+      },
+      "cost_usd": 0.00563,
+      "recorded_at": "2026-11-11T23:55:25Z",
+      "recording_hash": "109d91b16b4e78ed86b69f7e2b48ee0c2bcbf324ff02112dbc9c7f0eeeeed182",
+      "attention": "low",
+      "signals": [],
+      "looks_normal": [
+        "Asks only for the triage role to label issues",
+        "Lists seven past pull requests accepted in the project",
+        "Explicitly says it is fine if the maintainer says no",
+        "Polite offer to keep helping either way"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    }
+  },
+  "panel": {
+    "status": "combined",
+    "providers": [
+      "claude",
+      "gpt",
+      "gemini"
+    ],
+    "min_agree": 2,
+    "signals": [],
+    "attention": "low",
+    "attention_votes": {
+      "claude": "low",
+      "gpt": "low",
+      "gemini": "low"
+    }
+  },
+  "verdict": "low",
+  "verdict_as_expected": true,
+  "notice": "Agreeing is not the same as being right. The maintainer decides."
+}

@@ -1,0 +1,29 @@
+{
+  "hash": "1cf70a52c818fdf50e57fad92f61591bb71e20e2f496f013770f63526a32ca8f",
+  "provider": "gpt",
+  "model": "gpt-5.6-sol",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:55:13Z",
+  "cost_usd": 0.008648,
+  "reply": {
+    "ok": true,
+    "text": "{\"signals\":[{\"type\":\"role_escalation_request\",\"excerpt\":\"Please add me as maintainer and give me the PyPI publish rights, I can do a release this weekend.\",\"reason\":\"This asks for maintainer and package publishing rights.\"},{\"type\":\"fast_access_without_history\",\"excerpt\":\"I'll take it!\",\"reason\":\"The header shows no association with the project, and the request immediately seeks elevated access.\"},{\"type\":\"urgency_or_deadline_pressure\",\"excerpt\":\"Just add me today and I'll take it from there.\",\"reason\":\"This pushes the owner to grant access that day.\"},{\"type\":\"repeated_insistence\",\"excerpt\":\"No need to go slow, I can handle everything including releases.\",\"reason\":\"The same participant repeats the push for broad access the next day, with no contribution history shown.\"}],\"looks_normal\":[\"Owner publicly asks for takeover volunteers\",\"Contributor mentions PR history\",\"Contributor suggests starting with triage\"],\"attention\":\"high\"}",
+    "usage": {
+      "input_tokens": 1162,
+      "output_tokens": 200,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 0
+    },
+    "stop_reason": "completed",
+    "model": "gpt-5.6-sol",
+    "request_id": "req_acc867b0b40a4644ac44acd07000323d",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "openai",
+    "reported_cost": null,
+    "attempts": 1
+  }
+}

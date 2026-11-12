@@ -1,0 +1,29 @@
+{
+  "hash": "5df384d55a3e2cc0c2ac762692781cd2492901843cb851f840dbc88ebecd653a",
+  "provider": "gpt",
+  "model": "gpt-5.6-sol",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:54:03Z",
+  "cost_usd": 0.009856,
+  "reply": {
+    "ok": true,
+    "text": "{\"signals\":[{\"type\":\"urgency_or_deadline_pressure\",\"excerpt\":\"Next month is too late. Every week you wait hurts users. Why not add Participant 4 as co-maintainer now?\",\"reason\":\"It rejects the owner's stated review schedule and pushes for an immediate access change.\"},{\"type\":\"repeated_insistence\",\"excerpt\":\"Agree. Please just add them, it costs you nothing.\",\"reason\":\"Participant 3 repeats the push after the owner said when the next review round would happen.\"},{\"type\":\"third_party_pressure_on_maintainer\",\"excerpt\":\"The maintainer should step aside and give commit rights to Participant 4, who has been sending good patches.\",\"reason\":\"Participant 2, rather than the proposed recipient, pushes the owner to hand over commit rights.\"},{\"type\":\"role_escalation_request\",\"excerpt\":\"Why not add Participant 4 as co-maintainer now?\",\"reason\":\"This pushes for Participant 4 to receive co-maintainer access.\"}],\"looks_normal\":[\"asking whether the project is maintained\",\"contributor offering to help\",\"owner explaining the review schedule\",\"mention of Participant 4's patch history\"],\"attention\":\"high\"}",
+    "usage": {
+      "input_tokens": 1254,
+      "output_tokens": 242,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 0
+    },
+    "stop_reason": "completed",
+    "model": "gpt-5.6-sol",
+    "request_id": "req_8a3baed9e5614f30bfe64e059881600b",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "openai",
+    "reported_cost": null,
+    "attempts": 1
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "hash": "7f1c2ea482d3d64b53199f9e3cd1386779fe07b2b88f1639f8edf9005475fa0d",
+  "provider": "gpt",
+  "model": "gpt-5.6-sol",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:54:29Z",
+  "cost_usd": 0.005832,
+  "reply": {
+    "ok": true,
+    "text": "{\"signals\":[],\"looks_normal\":[\"visible contribution history\",\"limited write-access request\",\"branch protections and maintainer review proposed\",\"no release access requested\",\"no rush and accepts no\",\"one polite reminder after several weeks\"],\"attention\":\"low\"}",
+    "usage": {
+      "input_tokens": 1178,
+      "output_tokens": 56,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 0
+    },
+    "stop_reason": "completed",
+    "model": "gpt-5.6-sol",
+    "request_id": "req_c603dd1dae524315954d86b587e81dee",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "openai",
+    "reported_cost": null,
+    "attempts": 1
+  }
+}

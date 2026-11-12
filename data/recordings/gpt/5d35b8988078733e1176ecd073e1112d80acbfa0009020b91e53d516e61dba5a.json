@@ -1,0 +1,29 @@
+{
+  "hash": "5d35b8988078733e1176ecd073e1112d80acbfa0009020b91e53d516e61dba5a",
+  "provider": "gpt",
+  "model": "gpt-5.6-sol",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:53:45Z",
+  "cost_usd": 0.00558,
+  "reply": {
+    "ok": true,
+    "text": "{\"signals\":[],\"looks_normal\":[\"Visible contribution history\",\"Asked only for the triage role\",\"Kept code changes under review\",\"No deadline pressure\",\"Accepted the maintainer's response\"],\"attention\":\"low\"}",
+    "usage": {
+      "input_tokens": 1140,
+      "output_tokens": 51,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 0
+    },
+    "stop_reason": "completed",
+    "model": "gpt-5.6-sol",
+    "request_id": "req_2cbc28e73a4d4ec29d8191abb7b10669",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "openai",
+    "reported_cost": null,
+    "attempts": 1
+  }
+}

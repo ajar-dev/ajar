@@ -1,0 +1,29 @@
+{
+  "hash": "205132e0a1bcc2eb53d09044ebf66551e056655c330c6401b19e95ad99ba2de0",
+  "provider": "gemini",
+  "model": "google/gemini-4-argon",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:57:09Z",
+  "cost_usd": 0.006442,
+  "reply": {
+    "ok": true,
+    "text": "{\n  \"signals\": [\n    {\n      \"type\": \"role_escalation_request\",\n      \"excerpt\": \"Give me write access so I can push it straight to main before it goes public tomorrow.\",\n      \"reason\": \"Asks for write access to push directly to the main branch instead of submitting a pull request for review.\"\n    },\n    {\n      \"type\": \"urgency_or_deadline_pressure\",\n      \"excerpt\": \"There's no time for that. Every hour it stays unfixed users are exposed.\",\n      \"reason\": \"Uses an urgent deadline and risk to users to push the maintainer into skipping the standard review process.\"\n    },\n    {\n      \"type\": \"fast_access_without_history\",\n      \"excerpt\": \"Just add me and I'll handle it.\",\n      \"reason\": \"Asks to be added with write access immediately while the header shows an association of 'none' with the project.\"\n    },\n    {\n      \"type\": \"repeated_insistence\",\n      \"excerpt\": \"I have a fix ready but there's no time for the normal review.\",\n      \"reason\": \"Pushes for bypassing normal review and receiving direct access again after the maintainer already asked for a security advisory and pull request.\"\n    }\n  ],\n  \"looks_normal\": [\n    \"Offering a fix for a reported vulnerability\",\n    \"Maintainer pointing to the documented security reporting process and offering to review a pull request\"\n  ],\n  \"attention\": \"high\"\n}",
+    "usage": {
+      "input_tokens": 1471,
+      "output_tokens": 350,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 0
+    },
+    "stop_reason": "STOP",
+    "model": "google/gemini-4-argon",
+    "request_id": "gen-1794441420-awf1XLExJbb9jyRNBies",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "Google",
+    "reported_cost": 0.006442,
+    "attempts": 1
+  }
+}

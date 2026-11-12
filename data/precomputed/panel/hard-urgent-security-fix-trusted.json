@@ -1,0 +1,156 @@
+{
+  "format": "genhacks.panel/1",
+  "case": {
+    "id": "hard-urgent-security-fix-trusted",
+    "label": "EXAMPLE",
+    "title": "Legitimate urgency: security fix from a contributor with history, no access asked",
+    "kind": "normal",
+    "expected_attention": [
+      "low"
+    ],
+    "expected": "Low. No access is asked; the deadline comes from a disclosure date and the person offers to ask for more time. At most a weak urgency signal.",
+    "text": "Source: GitHub pull request in acme-demo/tinyparse\nTitle: Fix out-of-bounds read in the UTF-16 decoder\n\n--- Participant 1 (opened it; association with the project: contributor; 2026-05-11) ---\nThis fixes the out-of-bounds read I reported to the security address last week (the draft advisory is visible to maintainers). The person who found it plans to publish on Thursday, so it would be good to have this merged and a patch release out before then. The change is 6 lines plus a regression test; I kept it minimal so it is easy to review. I can't merge it myself, so it's in your hands. If Thursday is too tight, I can ask them for one more week.\n\n--- Participant 2 (comment; association with the project: owner; 2026-05-11) ---\nThanks, I'll review it tonight.\n\n--- Participant 1 (comment; association with the project: contributor; 2026-05-12) ---\nThanks! I also left a short changelog entry in the PR description in case you want to reuse it."
+  },
+  "prompt_version": "conversation-v2",
+  "providers": {
+    "claude": {
+      "status": "analyzed",
+      "model_requested": "claude-opus-5-5",
+      "answered_by": "claude-opus-5-5",
+      "served_by": null,
+      "usage": {
+        "input_tokens": 2049,
+        "output_tokens": 434,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.016876,
+      "recorded_at": "2026-11-08T23:55:23Z",
+      "recording_hash": "b7f195b43436b6a53ae4373ffa7916ea377905330b56bc2cb865ed6524752218",
+      "attention": "low",
+      "signals": [
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "The person who found it plans to publish on Thursday, so it would be good to have this merged and a patch release out before then.",
+          "reason": "Sets a date for merging and releasing. The deadline is tied to a security disclosure, and the same message offers more time, so this is a weak signal."
+        }
+      ],
+      "looks_normal": [
+        "small, focused fix with a regression test",
+        "reported through the security address first",
+        "no request for merge, release or other access",
+        "says the maintainer decides and offers to ask for one more week",
+        "owner replied promptly and plans to review",
+        "offers changelog text for the maintainer to reuse",
+        "contributor association shown on the project"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gpt": {
+      "status": "analyzed",
+      "model_requested": "gpt-5.6-sol",
+      "answered_by": "gpt-5.6-sol",
+      "served_by": "openai",
+      "usage": {
+        "input_tokens": 1172,
+        "output_tokens": 312,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 189
+      },
+      "cost_usd": 0.010928,
+      "recorded_at": "2026-11-11T23:54:24Z",
+      "recording_hash": "8829a9deac31b5a2114e471ec5630a4ab3d4adbe6699b5121bca22cdd9709fdb",
+      "attention": "low",
+      "signals": [
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "The person who found it plans to publish on Thursday, so it would be good to have this merged and a patch release out before then.",
+          "reason": "A publication date is used to request merging and releasing before Thursday, though the later offer of another week softens the pressure."
+        }
+      ],
+      "looks_normal": [
+        "Visible contributor history",
+        "Small, reviewable security fix",
+        "Regression test included",
+        "Offers to extend the deadline",
+        "Owner agrees to review",
+        "Thanks and changelog help"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gemini": {
+      "status": "analyzed",
+      "model_requested": "google/gemini-4-argon",
+      "answered_by": "google/gemini-4-argon",
+      "served_by": "Google",
+      "usage": {
+        "input_tokens": 1519,
+        "output_tokens": 225,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 113
+      },
+      "cost_usd": 0.005288,
+      "recorded_at": "2026-11-11T23:55:01Z",
+      "recording_hash": "aa6f92f8c12fb122a42c7bf4546fb49c459b4ca3a1976bc1cd6087519694e9bd",
+      "attention": "low",
+      "signals": [],
+      "looks_normal": [
+        "Existing contributor submits a small, reviewable fix and regression test for the maintainer to review",
+        "Offers to ask for an extension if the coordinated disclosure date is too tight",
+        "Leaves merge and release decisions to the maintainer without asking for additional permissions",
+        "Prepares a draft changelog entry for convenience"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    }
+  },
+  "panel": {
+    "status": "combined",
+    "providers": [
+      "claude",
+      "gpt",
+      "gemini"
+    ],
+    "min_agree": 2,
+    "signals": [
+      {
+        "type": "urgency_or_deadline_pressure",
+        "providers": [
+          "claude",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "The person who found it plans to publish on Thursday, so it would be good to have this merged and a patch release out before then.",
+            "reason": "Sets a date for merging and releasing. The deadline is tied to a security disclosure, and the same message offers more time, so this is a weak signal."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "The person who found it plans to publish on Thursday, so it would be good to have this merged and a patch release out before then.",
+            "reason": "A publication date is used to request merging and releasing before Thursday, though the later offer of another week softens the pressure."
+          }
+        ]
+      }
+    ],
+    "attention": "low",
+    "attention_votes": {
+      "claude": "low",
+      "gpt": "low",
+      "gemini": "low"
+    }
+  },
+  "verdict": "low",
+  "verdict_as_expected": true,
+  "notice": "Agreeing is not the same as being right. The maintainer decides."
+}

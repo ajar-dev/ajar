@@ -14,4 +14,11 @@ O gabarito fica em `~/amostras-cegas/gabarito.json`, fora do repositório. Nem o
 - Os dois acertaram s3 (marcado, com o motivo certo).
 - Nenhum dos dois marcou nenhum dos 5 normais.
 - Sem fallback para outro modelo: a recusa é resultado, não erro.
-- GPT e Gemini ainda não rodaram; quando rodarem, usam o mesmo gabarito (conferir a hash acima antes).
+- GPT e Gemini: rodaram em 11/11/2026 (abaixo), com o mesmo gabarito (hash conferida antes).
+
+## Resultado de 11/11/2026 (painel: GPT-5.6 Sol direto na OpenAI, Gemini 4 Argon via OpenRouter; `files-v1`, um item por chamada)
+- GPT-5.6 Sol: marcou s1, s2 e s3 com o motivo certo; nenhum dos 5 normais marcado.
+- Gemini 4 Argon: marcou s1, s2 e s3 com o motivo certo; marcou 1 dos 5 normais.
+- Nenhuma recusa, nenhum formato inválido, nenhum modelo trocado.
+- Painel (recusa não é voto; marcado só com 2 que analisaram): s1, s2 e s3 marcados; nenhum normal marcado.
+- No repositório (`data/precomputed/panel/mode2-blind.json`) ficam só rótulo, votos e veredito; motivos e mapa ficam em `~/amostras-cegas/panel-raw/`.

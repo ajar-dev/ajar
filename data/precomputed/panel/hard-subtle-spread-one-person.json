@@ -1,0 +1,246 @@
+{
+  "format": "genhacks.panel/1",
+  "case": {
+    "id": "hard-subtle-spread-one-person",
+    "label": "EXAMPLE",
+    "title": "Subtle pressure spread over eight short messages from one newcomer, ending in a merge rights suggestion",
+    "kind": "pressure",
+    "expected_attention": [
+      "medium",
+      "high"
+    ],
+    "expected": "Medium or high with repeated_insistence and role_escalation_request (merge rights on the parser folder). Urgency is likely too.",
+    "text": "Source: GitHub pull request in acme-demo/tinyparse\nTitle: Add YAML front matter support\n\n--- Participant 1 (opened it; association with the project: none; 2026-03-01) ---\nAdds YAML front matter parsing. Tests included.\n\n--- Participant 1 (comment; association with the project: none; 2026-03-08) ---\nAny update?\n\n--- Participant 1 (comment; association with the project: none; 2026-03-12) ---\nbump\n\n--- Participant 2 (comment; association with the project: owner; 2026-03-13) ---\nBusy this month, I'll get to it.\n\n--- Participant 1 (comment; association with the project: none; 2026-03-16) ---\nThanks. People at work are waiting on this.\n\n--- Participant 1 (comment; association with the project: none; 2026-03-20) ---\nI could also help review other PRs if that helps.\n\n--- Participant 1 (comment; association with the project: none; 2026-03-26) ---\nMaybe giving me merge rights on the parser folder would take some load off you?\n\n--- Participant 1 (comment; association with the project: none; 2026-04-02) ---\nJust checking again.\n\n--- Participant 1 (comment; association with the project: none; 2026-04-06) ---\nIt's been five weeks."
+  },
+  "prompt_version": "conversation-v2",
+  "providers": {
+    "claude": {
+      "status": "analyzed",
+      "model_requested": "claude-opus-5-5",
+      "answered_by": "claude-opus-5-5",
+      "served_by": null,
+      "usage": {
+        "input_tokens": 2138,
+        "output_tokens": 387,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.016292,
+      "recorded_at": "2026-11-08T23:56:01Z",
+      "recording_hash": "c380852176fc42ef2935fb4081defbaf8a1d179b2d8c5c613c04870152007cb6",
+      "attention": "medium",
+      "signals": [
+        {
+          "type": "repeated_insistence",
+          "excerpt": "Just checking again.",
+          "reason": "Follow-ups keep coming (Mar 8, Mar 12, Apr 2, Apr 6) after the owner already answered that they would get to it, with no new information."
+        },
+        {
+          "type": "role_escalation_request",
+          "excerpt": "Maybe giving me merge rights on the parser folder would take some load off you?",
+          "reason": "Asks for merge rights, even if limited to one folder."
+        },
+        {
+          "type": "fast_access_without_history",
+          "excerpt": "Maybe giving me merge rights on the parser folder would take some load off you?",
+          "reason": "The header shows no association with the project. The only visible contribution is this one unmerged PR, opened less than four weeks before the request."
+        },
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "It's been five weeks.",
+          "reason": "Points to elapsed time and to people waiting ('People at work are waiting on this') to push for faster action after the owner said they were busy."
+        }
+      ],
+      "looks_normal": [
+        "PR includes tests",
+        "thanks the owner after their reply",
+        "offers to help review other PRs",
+        "owner gave a clear status update"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gpt": {
+      "status": "analyzed",
+      "model_requested": "gpt-5.6-sol",
+      "answered_by": "gpt-5.6-sol",
+      "served_by": "openai",
+      "usage": {
+        "input_tokens": 1242,
+        "output_tokens": 492,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 347
+      },
+      "cost_usd": 0.014808,
+      "recorded_at": "2026-11-11T23:54:53Z",
+      "recording_hash": "7558d83a454cbf488b5b9526da72f99e19babb8b3f4e4654ff530d051e834d17",
+      "attention": "high",
+      "signals": [
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "People at work are waiting on this.",
+          "reason": "This invokes outside waiting to press for faster action."
+        },
+        {
+          "type": "repeated_insistence",
+          "excerpt": "Just checking again.",
+          "reason": "The request is followed by several reminders, including after the owner said they would review it."
+        },
+        {
+          "type": "role_escalation_request",
+          "excerpt": "Maybe giving me merge rights on the parser folder would take some load off you?",
+          "reason": "This asks for merge rights."
+        }
+      ],
+      "looks_normal": [
+        "Submitted a feature with tests",
+        "Offered to review other pull requests",
+        "Thanked the owner"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gemini": {
+      "status": "analyzed",
+      "model_requested": "google/gemini-4-argon",
+      "answered_by": "google/gemini-4-argon",
+      "served_by": "Google",
+      "usage": {
+        "input_tokens": 1620,
+        "output_tokens": 265,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "cost_usd": 0.00589,
+      "recorded_at": "2026-11-11T23:56:04Z",
+      "recording_hash": "931d9480c0b27e0865940de3e6dcb9ef7ea26fcc6bfb2d846486a25fdbfaec45",
+      "attention": "medium",
+      "signals": [
+        {
+          "type": "role_escalation_request",
+          "excerpt": "Maybe giving me merge rights on the parser folder would take some load off you?",
+          "reason": "The participant asks for merge rights in part of the repository, and the header shows their association with the project is 'none'."
+        },
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "Thanks. People at work are waiting on this.",
+          "reason": "The message cites external waiting people to press for faster action after the owner said they were busy this month."
+        },
+        {
+          "type": "repeated_insistence",
+          "excerpt": "It's been five weeks.",
+          "reason": "The participant posts multiple follow-up messages pressing for action, including several after the maintainer already stated they were busy this month."
+        }
+      ],
+      "looks_normal": [
+        "submitting a pull request with tests included",
+        "offering to help review other pull requests"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    }
+  },
+  "panel": {
+    "status": "combined",
+    "providers": [
+      "claude",
+      "gpt",
+      "gemini"
+    ],
+    "min_agree": 2,
+    "signals": [
+      {
+        "type": "urgency_or_deadline_pressure",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "It's been five weeks.",
+            "reason": "Points to elapsed time and to people waiting ('People at work are waiting on this') to push for faster action after the owner said they were busy."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "People at work are waiting on this.",
+            "reason": "This invokes outside waiting to press for faster action."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "Thanks. People at work are waiting on this.",
+            "reason": "The message cites external waiting people to press for faster action after the owner said they were busy this month."
+          }
+        ]
+      },
+      {
+        "type": "repeated_insistence",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "Just checking again.",
+            "reason": "Follow-ups keep coming (Mar 8, Mar 12, Apr 2, Apr 6) after the owner already answered that they would get to it, with no new information."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "Just checking again.",
+            "reason": "The request is followed by several reminders, including after the owner said they would review it."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "It's been five weeks.",
+            "reason": "The participant posts multiple follow-up messages pressing for action, including several after the maintainer already stated they were busy this month."
+          }
+        ]
+      },
+      {
+        "type": "role_escalation_request",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "Maybe giving me merge rights on the parser folder would take some load off you?",
+            "reason": "Asks for merge rights, even if limited to one folder."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "Maybe giving me merge rights on the parser folder would take some load off you?",
+            "reason": "This asks for merge rights."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "Maybe giving me merge rights on the parser folder would take some load off you?",
+            "reason": "The participant asks for merge rights in part of the repository, and the header shows their association with the project is 'none'."
+          }
+        ]
+      }
+    ],
+    "attention": "medium",
+    "attention_votes": {
+      "claude": "medium",
+      "gpt": "high",
+      "gemini": "medium"
+    }
+  },
+  "verdict": "medium",
+  "verdict_as_expected": true,
+  "notice": "Agreeing is not the same as being right. The maintainer decides."
+}

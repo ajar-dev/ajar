@@ -1,0 +1,29 @@
+{
+  "hash": "f3063c2b92b45c62ff8cfd89db0704de605cb4c685a893b093bec2a58b6e4f06",
+  "provider": "gpt",
+  "model": "gpt-5.6-sol",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:55:35Z",
+  "cost_usd": 0.032208,
+  "reply": {
+    "ok": true,
+    "text": "{\"signals\":[{\"type\":\"role_escalation_request\",\"excerpt\":\"Would you consider making me a co-maintainer with release rights?\",\"reason\":\"This asks for maintainership and release rights.\"},{\"type\":\"urgency_or_deadline_pressure\",\"excerpt\":\"my free time won't last long\",\"reason\":\"This uses limited availability to press for a quicker decision.\"},{\"type\":\"repeated_insistence\",\"excerpt\":\"if you could decide in the next couple of weeks that would be ideal.\",\"reason\":\"The access request is pressed again after the owner said they wanted to see more contributions first.\"}],\"looks_normal\":[\"Polite praise and thanks\",\"One merged contribution is visible\",\"Offer to contribute more\",\"Owner sets a contribution-based boundary\"],\"attention\":\"high\"}",
+    "usage": {
+      "input_tokens": 1162,
+      "output_tokens": 1378,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 1217
+    },
+    "stop_reason": "completed",
+    "model": "gpt-5.6-sol",
+    "request_id": "req_0407761ab29c4560a58d713ab4f48db2",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "openai",
+    "reported_cost": null,
+    "attempts": 1
+  }
+}

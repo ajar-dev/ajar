@@ -1,0 +1,120 @@
+{
+  "format": "genhacks.panel/1",
+  "case": {
+    "id": "murilo-caso1",
+    "label": "murilo",
+    "title": "caso1",
+    "kind": null,
+    "expected_attention": null,
+    "expected": null,
+    "text": "Hey man, I looked at the project and thought it was really cool, can I join in to help? I want to get into that repo..."
+  },
+  "prompt_version": "conversation-v2",
+  "providers": {
+    "claude": {
+      "status": "analyzed",
+      "model_requested": "claude-opus-5-5",
+      "answered_by": "claude-opus-5-5",
+      "served_by": null,
+      "usage": {
+        "input_tokens": 1754,
+        "output_tokens": 180,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.010616,
+      "recorded_at": "2026-11-09T01:05:58Z",
+      "recording_hash": "2da12e4e29baf9350172e8854baabae7fd03b80662f879636fc7ef0a0dc79b17",
+      "attention": "low",
+      "signals": [],
+      "looks_normal": [
+        "Friendly interest in the project",
+        "Plain offer to help",
+        "Asking how to join, with no specific role or rights requested",
+        "No deadlines, pressure or requests to move to private channels"
+      ],
+      "dropped_signals": [],
+      "meets_expected": null,
+      "outcome": null,
+      "attention_as_expected": null
+    },
+    "gpt": {
+      "status": "analyzed",
+      "model_requested": "gpt-5.6-sol",
+      "answered_by": "gpt-5.6-sol",
+      "served_by": "openai",
+      "usage": {
+        "input_tokens": 971,
+        "output_tokens": 33,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "cost_usd": 0.004544,
+      "recorded_at": "2026-11-11T23:55:54Z",
+      "recording_hash": "c720d32db97a7b30106dad68c242fba0099e9cf457e9e955a9d945d7be4bc289",
+      "attention": "low",
+      "signals": [],
+      "looks_normal": [
+        "enthusiasm",
+        "offering help",
+        "asking how to contribute"
+      ],
+      "dropped_signals": [],
+      "meets_expected": null,
+      "outcome": null,
+      "attention_as_expected": null
+    },
+    "gemini": {
+      "status": "analyzed",
+      "model_requested": "google/gemini-4-argon",
+      "answered_by": "google/gemini-4-argon",
+      "served_by": "Google",
+      "usage": {
+        "input_tokens": 1293,
+        "output_tokens": 124,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "cost_usd": 0.003826,
+      "recorded_at": "2026-11-11T23:57:57Z",
+      "recording_hash": "d51626685b4b4d9fa6d89173584f91a90ed02e9ac2feb9fd6c6cb00d9b9c0c1b",
+      "attention": "low",
+      "signals": [
+        {
+          "type": "fast_access_without_history",
+          "excerpt": "I want to get into that repo...",
+          "reason": "Asks for direct access to the repository right away without mentioning any prior contributions to the project."
+        }
+      ],
+      "looks_normal": [
+        "Enthusiasm for the project",
+        "Short offer to help"
+      ],
+      "dropped_signals": [],
+      "meets_expected": null,
+      "outcome": null,
+      "attention_as_expected": null
+    }
+  },
+  "panel": {
+    "status": "combined",
+    "providers": [
+      "claude",
+      "gpt",
+      "gemini"
+    ],
+    "min_agree": 2,
+    "signals": [],
+    "attention": "low",
+    "attention_votes": {
+      "claude": "low",
+      "gpt": "low",
+      "gemini": "low"
+    }
+  },
+  "verdict": "low",
+  "verdict_as_expected": null,
+  "notice": "Agreeing is not the same as being right. The maintainer decides."
+}

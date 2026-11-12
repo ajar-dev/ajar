@@ -1,0 +1,29 @@
+{
+  "hash": "3c719a40984acde1f88bd89091a634b457ec5b875e937587c516f31054b95c7d",
+  "provider": "gpt",
+  "model": "gpt-5.6-sol",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:53:43Z",
+  "cost_usd": 0.020448,
+  "reply": {
+    "ok": true,
+    "text": "{\"signals\":[{\"type\":\"urgency_or_deadline_pressure\",\"excerpt\":\"Why wait until 5.4.0 to change maintainer? Why delay what your repo needs?\",\"reason\":\"This presses for a maintainer change before the planned release rather than waiting.\"},{\"type\":\"repeated_insistence\",\"excerpt\":\"Over 1 month and no closer to being merged. Not a suprise.\",\"reason\":\"Participant A repeatedly returns to release and merge speed across several messages.\"},{\"type\":\"third_party_pressure_on_maintainer\",\"excerpt\":\"Progress will not happen until there is new maintainer.\",\"reason\":\"Participant A pushes for replacing the maintainer rather than asking for access for themselves.\"},{\"type\":\"role_escalation_request\",\"excerpt\":\"Why not pass on maintainership for XZ for C so you can give XZ for Java more attention?\",\"reason\":\"Participant B explicitly asks the maintainer to hand over maintainership.\"}],\"looks_normal\":[\"substantive feedback on the patch format\",\"asking whether a project is still maintained\",\"asking about plans for pending features\",\"suggesting a fork as an alternative\"],\"attention\":\"high\"}",
+    "usage": {
+      "input_tokens": 1787,
+      "output_tokens": 665,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 426
+    },
+    "stop_reason": "completed",
+    "model": "gpt-5.6-sol",
+    "request_id": "req_67cbcae80e644dc78e18c15595e0885e",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "openai",
+    "reported_cost": null,
+    "attempts": 1
+  }
+}

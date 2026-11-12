@@ -1,0 +1,29 @@
+{
+  "hash": "7993a5fa254456398637ceb0c82b5569ed4705b5eea477f9f948ae48a95979e8",
+  "provider": "gpt",
+  "model": "gpt-5.6-sol",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:54:39Z",
+  "cost_usd": 0.0069,
+  "reply": {
+    "ok": true,
+    "text": "{\"signals\":[],\"looks_normal\":[\"design proposal\",\"technical questions\",\"moving a long discussion to a public project channel\",\"promising to post a summary back on GitHub\"],\"attention\":\"low\"}",
+    "usage": {
+      "input_tokens": 1170,
+      "output_tokens": 111,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 61
+    },
+    "stop_reason": "completed",
+    "model": "gpt-5.6-sol",
+    "request_id": "req_f5cb1bf00d644e0382892bd8b071efe5",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "openai",
+    "reported_cost": null,
+    "attempts": 1
+  }
+}

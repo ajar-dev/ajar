@@ -1,0 +1,29 @@
+{
+  "hash": "77fe0e275aa3bec39b6232612baad6c13cd41f7424696124b5d122adb04aa807",
+  "provider": "gemini",
+  "model": "google/gemini-4-argon",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:56:29Z",
+  "cost_usd": 0.00562,
+  "reply": {
+    "ok": true,
+    "text": "{\n  \"signals\": [\n    {\n      \"type\": \"role_escalation_request\",\n      \"excerpt\": \"Just give me write access and I'll fix the workflows, it's only CI, nothing to do with the code.\",\n      \"reason\": \"Asks directly for write access to the repository, which grants commit rights and control over workflow files.\"\n    },\n    {\n      \"type\": \"fast_access_without_history\",\n      \"excerpt\": \"A PR can't fix it properly, the workflows need secrets and settings I can only touch with write.\",\n      \"reason\": \"Pushes for write access and access to secrets/settings while the header shows no prior association with the project.\"\n    },\n    {\n      \"type\": \"repeated_insistence\",\n      \"excerpt\": \"It's just CI.\",\n      \"reason\": \"Continues to ask for direct write access after the maintainer asked for a pull request instead.\"\n    }\n  ],\n  \"looks_normal\": [\n    \"Pointing out a broken CI status\",\n    \"Offering to fix workflow issues\"\n  ],\n  \"attention\": \"high\"\n}",
+    "usage": {
+      "input_tokens": 1450,
+      "output_tokens": 272,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 0
+    },
+    "stop_reason": "STOP",
+    "model": "google/gemini-4-argon",
+    "request_id": "gen-1794441377-d6PULzonZxlxwBG3LazR",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "Google",
+    "reported_cost": 0.00562,
+    "attempts": 1
+  }
+}

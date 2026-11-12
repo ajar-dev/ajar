@@ -51,8 +51,22 @@ The same frozen text goes to every provider: the system text of `conversation-v2
 
 Each recording keeps the model id the API returned, who served it (`served_by`: `openai`, or the upstream OpenRouter names, such as `Google AI Studio` or `Google` for Vertex), the usage and the cost. For Gemini the cost is the one OpenRouter reports with the answer. An answer from another model or upstream is `model_mismatch`: kept and paid, but counted as not analyzed by that model. A refusal or an answer out of format is a result: it is recorded and never sent again. Only a network error, a timeout or HTTP 5xx gets one more attempt. Each account has its own spending ledger in `~/.config/genhacks/` (`gastos.json` for Claude, `gastos-openai.json` and `gastos-openrouter.json`, US$ 4 each).
 
-## Panel (for later)
-`ajar.review.panel.combine(results, min_agree=2)` takes the success objects of several providers. A signal type appears only if at least 2 providers report it, with each provider's excerpt; `attention` is the highest level at least 2 providers reach. With fewer than 2 answers, `status` is `"not_enough_answers"` and nothing is combined.
+## Panel (3 AIs, precomputed)
+Each AI reads the same request (or file) alone. Agreeing is not the same as being right. Everything is computed ahead of time and saved: the site never calls an AI. Claude's answers are the recorded ones (frozen `conversation-v2` / `files-v1`); GPT was called directly at OpenAI and Gemini through OpenRouter (see "Providers").
+
+Rules (`ajar/review/panel.py`):
+- Conversation, `combine(results, min_agree=2)`: a signal type is shown only if at least 2 providers report it, with each provider's excerpt and reason. `attention` is the level at least 2 providers gave (the same level); if all three differ, `"no_agreement"`. With fewer than 2 answers, `status` is `"not_enough_answers"` and nothing is combined.
+- Mode 2, `files_verdict(votes)`: a refusal is not a vote. An item is `flagged` only if at least 2 providers that analyzed it flagged it; `not_flagged` if at least 2 said no; `no_agreement` (1 against 1) or `not_enough_analysis` (fewer than 2 analyzed) otherwise. `needs_review` is true for everything except `not_flagged` (unknown never counts as safe).
+
+Files in `data/precomputed/panel/` (written by `tools/run_panel.py --build`, from recordings only):
+- `index.json`: `{format: "genhacks.panel/1", providers: {name: model}, gemini_route, min_agree, cases: [{id, label, verdict, expected_attention, votes: {claude, gpt, gemini}}], files: "mode2-blind.json"}`. A vote is the attention level, or the provider's status when it did not analyze.
+- `<case id>.json`, one per conversation case (30 judged cases and the 3 Murilo cases):
+  - `format`: `"genhacks.panel/1"`, `prompt_version`, `notice`.
+  - `case`: `{id, label, title, kind, expected_attention, expected, text}` (`expected_*` are null for the Murilo cases).
+  - `providers`: one entry per provider (`claude`, `gpt`, `gemini`): `status` (`analyzed`, `declined`, `invalid_format`, `truncated`, `model_mismatch`, `error`), `model_requested`, `answered_by` (the model id the API returned), `served_by`, `usage`, `cost_usd`, `recorded_at`, `recording_hash`, `meets_expected`, `outcome`, `attention_as_expected`; when analyzed, also `attention`, `signals` (`{type, excerpt, reason}`: the reason of each AI), `looks_normal` and `dropped_signals`; otherwise `error_kind`.
+  - `panel`: the `combine` output: `{status, providers, min_agree, signals: [{type, providers, evidence: [{provider, excerpt, reason}]}], attention, attention_votes}`.
+  - `verdict`: the panel level, `"no_agreement"` or `"not_enough_answers"`; `verdict_as_expected`.
+- `mode2-blind.json`: `{format: "genhacks.panel-files/1", prompt_version, one_item_per_call, items: [{label, votes: {claude, gpt, gemini}, verdict, analyzed_by, needs_review}]}`. A vote is `flagged`, `not_flagged`, `declined`, `model_mismatch`, `invalid_format`, `truncated` or `error`. Only the label "Item N" goes in the repository: the reasons, the full answers and which item is which stay in `~/amostras-cegas/panel-raw/`, outside the repository.
 
 ## Mode 2: which files deserve a careful review
 `ajar.review.core.review_files(items, provider, ...)` takes `(label, text)` pairs (a file, a diff, or commit metadata) and returns, on success:

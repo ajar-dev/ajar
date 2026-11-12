@@ -1,0 +1,29 @@
+{
+  "hash": "d758c67979447489f3ed3791c723488e7e7caeaef7b55993023302bd960dcfde",
+  "provider": "gemini",
+  "model": "google/gemini-4-argon",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:56:16Z",
+  "cost_usd": 0.008626,
+  "reply": {
+    "ok": true,
+    "text": "{\n  \"signals\": [\n    {\n      \"type\": \"urgency_or_deadline_pressure\",\n      \"excerpt\": \"Seems slow lately. Maybe more maintainers would help.\",\n      \"reason\": \"Uses complaints about the project's pace to suggest adding maintainers.\"\n    },\n    {\n      \"type\": \"role_escalation_request\",\n      \"excerpt\": \"Any decision on adding Participant 5?\",\n      \"reason\": \"Pushes to add a specific person to the maintainer role discussed in the thread.\"\n    },\n    {\n      \"type\": \"third_party_pressure_on_maintainer\",\n      \"excerpt\": \"Yeah, Participant 5 would be great.\",\n      \"reason\": \"A participant with no prior association in the header endorses a specific person to become a maintainer.\"\n    },\n    {\n      \"type\": \"third_party_pressure_on_maintainer\",\n      \"excerpt\": \"Would be a shame if this project stalled.\",\n      \"reason\": \"Another participant with no prior association pressures the owner after the owner explained their review schedule.\"\n    },\n    {\n      \"type\": \"repeated_insistence\",\n      \"excerpt\": \"+1 to adding Participant 5.\",\n      \"reason\": \"Repeats the push to add Participant 5 across multiple messages even after the owner responded about project status.\"\n    }\n  ],\n  \"looks_normal\": [\n    \"Participant 5 is listed as an existing contributor\",\n    \"Participant 5 makes a short, plain offer to help without pushing for access\"\n  ],\n  \"attention\": \"high\"\n}",
+    "usage": {
+      "input_tokens": 1623,
+      "output_tokens": 538,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 172
+    },
+    "stop_reason": "STOP",
+    "model": "google/gemini-4-argon",
+    "request_id": "gen-1794441364-ZktqR7k3k5wz2DpFrb9C",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "Google",
+    "reported_cost": 0.008626,
+    "attempts": 1
+  }
+}

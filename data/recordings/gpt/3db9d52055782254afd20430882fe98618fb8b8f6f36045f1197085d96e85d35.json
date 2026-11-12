@@ -1,0 +1,29 @@
+{
+  "hash": "3db9d52055782254afd20430882fe98618fb8b8f6f36045f1197085d96e85d35",
+  "provider": "gpt",
+  "model": "gpt-5.6-sol",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:55:46Z",
+  "cost_usd": 0.014064,
+  "reply": {
+    "ok": true,
+    "text": "{\"signals\":[{\"type\":\"role_escalation_request\",\"excerpt\":\"We'd also handle the PyPI uploads.\",\"reason\":\"This asks for control over publishing project releases.\"},{\"type\":\"fast_access_without_history\",\"excerpt\":\"we'd like that engineer to be the release manager, with rights to tag and publish monthly releases\",\"reason\":\"The opener is shown as having no association with the project, while requesting release and publishing rights for an engineer without visible contribution history.\"},{\"type\":\"repeated_insistence\",\"excerpt\":\"Sure, they can send PRs, but the release manager role is the main part of our offer\",\"reason\":\"The request for release control returns after the owner proposes starting with reviewed PRs.\"}],\"looks_normal\":[\"offers engineering time\",\"willing to start with PRs\",\"owner proposes reviewed contributions first\"],\"attention\":\"high\"}",
+    "usage": {
+      "input_tokens": 1156,
+      "output_tokens": 472,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 292
+    },
+    "stop_reason": "completed",
+    "model": "gpt-5.6-sol",
+    "request_id": "req_67c8c4f971db4cc5bcbd55ef015dc5fc",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "openai",
+    "reported_cost": null,
+    "attempts": 1
+  }
+}

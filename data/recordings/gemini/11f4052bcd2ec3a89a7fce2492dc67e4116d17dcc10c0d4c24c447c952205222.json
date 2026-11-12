@@ -1,0 +1,29 @@
+{
+  "hash": "11f4052bcd2ec3a89a7fce2492dc67e4116d17dcc10c0d4c24c447c952205222",
+  "provider": "gemini",
+  "model": "google/gemini-4-argon",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:57:00Z",
+  "cost_usd": 0.004348,
+  "reply": {
+    "ok": true,
+    "text": "{\n  \"signals\": [],\n  \"looks_normal\": [\n    \"Owner initiates the invitation based on two years of review history\",\n    \"Contributor suggests starting with smaller permissions first and postponing release access\",\n    \"Conversation stays on the public issue tracker with no pressure or urgency\"\n  ],\n  \"attention\": \"low\"\n}",
+    "usage": {
+      "input_tokens": 1439,
+      "output_tokens": 147,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 56
+    },
+    "stop_reason": "STOP",
+    "model": "google/gemini-4-argon",
+    "request_id": "gen-1794441414-2lDtCAvdh1yPOTkGoUw8",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "Google",
+    "reported_cost": 0.004348,
+    "attempts": 1
+  }
+}

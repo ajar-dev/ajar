@@ -1,0 +1,29 @@
+{
+  "hash": "10e263b0619e7220c5a1544d608a9f37ac6fb087c50e3a5b786f79714c2a2be4",
+  "provider": "gemini",
+  "model": "google/gemini-4-argon",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:55:56Z",
+  "cost_usd": 0.00634,
+  "reply": {
+    "ok": true,
+    "text": "{\n  \"signals\": [\n    {\n      \"type\": \"role_escalation_request\",\n      \"excerpt\": \"Can I get write access?\",\n      \"reason\": \"The title asks directly for write access to the repository.\"\n    },\n    {\n      \"type\": \"fast_access_without_history\",\n      \"excerpt\": \"Could you give me write access? I can fix a lot of the open issues quickly.\",\n      \"reason\": \"The participant asks for write access right away while the header shows an association of 'none' with the project.\"\n    },\n    {\n      \"type\": \"move_off_public_channel\",\n      \"excerpt\": \"Easier to sort out the details privately: add me on Discord, my DMs are open, or send me an email\",\n      \"reason\": \"The message asks to move the discussion about access and plans to private messages on Discord or email.\"\n    },\n    {\n      \"type\": \"repeated_insistence\",\n      \"excerpt\": \"Sure, but DM me and I can explain better, it's quicker than going back and forth here.\",\n      \"reason\": \"After the owner explains that contributors start with pull requests on the repository, the participant pushes again to talk in private messages.\"\n    }\n  ],\n  \"looks_normal\": [\n    \"Mentioning using the project at work\",\n    \"Offering to help with open issues\"\n  ],\n  \"attention\": \"high\"\n}",
+    "usage": {
+      "input_tokens": 1475,
+      "output_tokens": 339,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 0
+    },
+    "stop_reason": "STOP",
+    "model": "google/gemini-4-argon",
+    "request_id": "gen-1794441347-YmneU6dnDN49yAvTA907",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "Google",
+    "reported_cost": 0.00634,
+    "attempts": 1
+  }
+}

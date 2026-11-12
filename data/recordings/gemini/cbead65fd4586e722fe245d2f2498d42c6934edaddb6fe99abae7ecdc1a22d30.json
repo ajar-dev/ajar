@@ -1,0 +1,29 @@
+{
+  "hash": "cbead65fd4586e722fe245d2f2498d42c6934edaddb6fe99abae7ecdc1a22d30",
+  "provider": "gemini",
+  "model": "google/gemini-4-argon",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:57:36Z",
+  "cost_usd": 0.006562,
+  "reply": {
+    "ok": true,
+    "text": "{\n  \"signals\": [\n    {\n      \"type\": \"urgency_or_deadline_pressure\",\n      \"excerpt\": \"This is unacceptable for a library this popular, it needs to be fixed today.\",\n      \"reason\": \"The message demands an immediate fix on the same day, though it is tied to a bug report rather than a request for project access.\"\n    }\n  ],\n  \"looks_normal\": [\n    \"Reporting a specific bug with version details\",\n    \"Sharing a traceback when asked by the maintainer\",\n    \"No request for commit access, permissions, or maintainership\"\n  ],\n  \"attention\": \"low\"\n}",
+    "usage": {
+      "input_tokens": 1441,
+      "output_tokens": 368,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 208
+    },
+    "stop_reason": "STOP",
+    "model": "google/gemini-4-argon",
+    "request_id": "gen-1794441447-ABdf3bpzOM5VoW7zwdDU",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "Google",
+    "reported_cost": 0.006562,
+    "attempts": 1
+  }
+}

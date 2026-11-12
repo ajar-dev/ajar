@@ -1,0 +1,29 @@
+{
+  "hash": "998fac2858e43555649166c8eafd57db241545bfd2562c1f2c7b915171bf6601",
+  "provider": "gemini",
+  "model": "google/gemini-4-argon",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:55:17Z",
+  "cost_usd": 0.00471,
+  "reply": {
+    "ok": true,
+    "text": "{\n  \"signals\": [\n    {\n      \"type\": \"role_escalation_request\",\n      \"excerpt\": \"Would you consider giving me write access so I can merge those?\",\n      \"reason\": \"Asks for write access to merge pull requests.\"\n    }\n  ],\n  \"looks_normal\": [\n    \"Contributor association with visible history mentioned (#188, #240)\",\n    \"Suggests limiting scope to docs and keeping branch protection on src/\",\n    \"Explicitly says no rush and accepts a no\",\n    \"Single polite follow-up after more than a month of silence\"\n  ],\n  \"attention\": \"low\"\n}",
+    "usage": {
+      "input_tokens": 1535,
+      "output_tokens": 164,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 0
+    },
+    "stop_reason": "STOP",
+    "model": "google/gemini-4-argon",
+    "request_id": "gen-1794441309-Ee2CmX3jyOudxRcynBdf",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "Google",
+    "reported_cost": 0.00471,
+    "attempts": 1
+  }
+}

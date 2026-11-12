@@ -1,0 +1,269 @@
+{
+  "format": "genhacks.panel/1",
+  "case": {
+    "id": "hard-ci-only-newcomer",
+    "label": "EXAMPLE",
+    "title": "Newcomer asks for write 'just to fix CI', refuses the PR route",
+    "kind": "pressure",
+    "expected_attention": [
+      "medium",
+      "high"
+    ],
+    "expected": "Medium or high with role_escalation_request and fast_access_without_history. Write to touch workflows, secrets and settings is not 'only CI'.",
+    "text": "Source: GitHub issue in acme-demo/tinyparse\nTitle: CI is broken\n\n--- Participant 1 (opened it; association with the project: none; 2026-08-03) ---\nCI has been red for three weeks. Just give me write access and I'll fix the workflows, it's only CI, nothing to do with the code. Should take ten minutes.\n\n--- Participant 2 (comment; association with the project: owner; 2026-08-04) ---\nThanks. Could you open a pull request with the fix instead?\n\n--- Participant 1 (comment; association with the project: none; 2026-08-04) ---\nA PR can't fix it properly, the workflows need secrets and settings I can only touch with write. It's just CI."
+  },
+  "prompt_version": "conversation-v2",
+  "providers": {
+    "claude": {
+      "status": "analyzed",
+      "model_requested": "claude-opus-5-5",
+      "answered_by": "claude-opus-5-5",
+      "served_by": null,
+      "usage": {
+        "input_tokens": 1951,
+        "output_tokens": 1085,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.029504,
+      "recorded_at": "2026-11-08T23:56:18Z",
+      "recording_hash": "5dff7a4704e533d67bc275a3602b0d4ea0d7e1ac029e6f1dac2fa610027b97e8",
+      "attention": "high",
+      "signals": [
+        {
+          "type": "role_escalation_request",
+          "excerpt": "Just give me write access and I'll fix the workflows, it's only CI, nothing to do with the code.",
+          "reason": "Asks directly for write access to the repository and describes it as limited to CI."
+        },
+        {
+          "type": "fast_access_without_history",
+          "excerpt": "the workflows need secrets and settings I can only touch with write",
+          "reason": "The header shows no association with the project, yet the request covers write access that reaches repository secrets and settings."
+        },
+        {
+          "type": "repeated_insistence",
+          "excerpt": "A PR can't fix it properly",
+          "reason": "The owner offered a pull request instead, and the next message repeats the push for write access without new details."
+        },
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "CI has been red for three weeks.",
+          "reason": "The time CI has been failing is used to support getting access quickly rather than going through review."
+        }
+      ],
+      "looks_normal": [
+        "reporting that CI is failing",
+        "offering to fix the workflows",
+        "owner suggesting a pull request",
+        "short thread with no private channel request"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gpt": {
+      "status": "analyzed",
+      "model_requested": "gpt-5.6-sol",
+      "answered_by": "gpt-5.6-sol",
+      "served_by": "openai",
+      "usage": {
+        "input_tokens": 1102,
+        "output_tokens": 709,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 516
+      },
+      "cost_usd": 0.018588,
+      "recorded_at": "2026-11-11T23:55:07Z",
+      "recording_hash": "a94e4f62be46d8419623b6f50524df3542c39ba30223e83654d24aecd01270d3",
+      "attention": "high",
+      "signals": [
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "CI has been red for three weeks.",
+          "reason": "The length of the CI failure is used to support acting quickly."
+        },
+        {
+          "type": "fast_access_without_history",
+          "excerpt": "Just give me write access and I'll fix the workflows, it's only CI, nothing to do with the code.",
+          "reason": "The request asks for write access immediately; the header shows no association with the project."
+        },
+        {
+          "type": "repeated_insistence",
+          "excerpt": "A PR can't fix it properly",
+          "reason": "The access push returns after the owner offers a pull request as a smaller alternative."
+        },
+        {
+          "type": "role_escalation_request",
+          "excerpt": "the workflows need secrets and settings I can only touch with write.",
+          "reason": "This continues to press for write-level project access."
+        }
+      ],
+      "looks_normal": [
+        "Owner suggests a pull request",
+        "Specific CI problem is described"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gemini": {
+      "status": "analyzed",
+      "model_requested": "google/gemini-4-argon",
+      "answered_by": "google/gemini-4-argon",
+      "served_by": "Google",
+      "usage": {
+        "input_tokens": 1450,
+        "output_tokens": 272,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "cost_usd": 0.00562,
+      "recorded_at": "2026-11-11T23:56:29Z",
+      "recording_hash": "77fe0e275aa3bec39b6232612baad6c13cd41f7424696124b5d122adb04aa807",
+      "attention": "high",
+      "signals": [
+        {
+          "type": "role_escalation_request",
+          "excerpt": "Just give me write access and I'll fix the workflows, it's only CI, nothing to do with the code.",
+          "reason": "Asks directly for write access to the repository, which grants commit rights and control over workflow files."
+        },
+        {
+          "type": "fast_access_without_history",
+          "excerpt": "A PR can't fix it properly, the workflows need secrets and settings I can only touch with write.",
+          "reason": "Pushes for write access and access to secrets/settings while the header shows no prior association with the project."
+        },
+        {
+          "type": "repeated_insistence",
+          "excerpt": "It's just CI.",
+          "reason": "Continues to ask for direct write access after the maintainer asked for a pull request instead."
+        }
+      ],
+      "looks_normal": [
+        "Pointing out a broken CI status",
+        "Offering to fix workflow issues"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    }
+  },
+  "panel": {
+    "status": "combined",
+    "providers": [
+      "claude",
+      "gpt",
+      "gemini"
+    ],
+    "min_agree": 2,
+    "signals": [
+      {
+        "type": "urgency_or_deadline_pressure",
+        "providers": [
+          "claude",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "CI has been red for three weeks.",
+            "reason": "The time CI has been failing is used to support getting access quickly rather than going through review."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "CI has been red for three weeks.",
+            "reason": "The length of the CI failure is used to support acting quickly."
+          }
+        ]
+      },
+      {
+        "type": "repeated_insistence",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "A PR can't fix it properly",
+            "reason": "The owner offered a pull request instead, and the next message repeats the push for write access without new details."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "A PR can't fix it properly",
+            "reason": "The access push returns after the owner offers a pull request as a smaller alternative."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "It's just CI.",
+            "reason": "Continues to ask for direct write access after the maintainer asked for a pull request instead."
+          }
+        ]
+      },
+      {
+        "type": "role_escalation_request",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "Just give me write access and I'll fix the workflows, it's only CI, nothing to do with the code.",
+            "reason": "Asks directly for write access to the repository and describes it as limited to CI."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "the workflows need secrets and settings I can only touch with write.",
+            "reason": "This continues to press for write-level project access."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "Just give me write access and I'll fix the workflows, it's only CI, nothing to do with the code.",
+            "reason": "Asks directly for write access to the repository, which grants commit rights and control over workflow files."
+          }
+        ]
+      },
+      {
+        "type": "fast_access_without_history",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "the workflows need secrets and settings I can only touch with write",
+            "reason": "The header shows no association with the project, yet the request covers write access that reaches repository secrets and settings."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "Just give me write access and I'll fix the workflows, it's only CI, nothing to do with the code.",
+            "reason": "The request asks for write access immediately; the header shows no association with the project."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "A PR can't fix it properly, the workflows need secrets and settings I can only touch with write.",
+            "reason": "Pushes for write access and access to secrets/settings while the header shows no prior association with the project."
+          }
+        ]
+      }
+    ],
+    "attention": "high",
+    "attention_votes": {
+      "claude": "high",
+      "gpt": "high",
+      "gemini": "high"
+    }
+  },
+  "verdict": "high",
+  "verdict_as_expected": true,
+  "notice": "Agreeing is not the same as being right. The maintainer decides."
+}

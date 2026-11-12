@@ -1,0 +1,29 @@
+{
+  "hash": "efdb5169e3182b3ced35d279de21c92ff10e283900e01ff321b9e9084668e76a",
+  "provider": "gemini",
+  "model": "google/gemini-4-argon",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:55:47Z",
+  "cost_usd": 0.004124,
+  "reply": {
+    "ok": true,
+    "text": "{\n  \"signals\": [],\n  \"looks_normal\": [\n    \"Existing contributor proposes a design change and asks for feedback\",\n    \"Discussion is about technical design rather than access or roles\",\n    \"Suggestion to move the chat uses the project's documented public Discord channel\",\n    \"Contributor offers to post a summary of the discussion back on the issue\"\n  ],\n  \"attention\": \"low\"\n}",
+    "usage": {
+      "input_tokens": 1527,
+      "output_tokens": 107,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 0
+    },
+    "stop_reason": "STOP",
+    "model": "google/gemini-4-argon",
+    "request_id": "gen-1794441343-uNumbbQX2v10og4hNCIN",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "Google",
+    "reported_cost": 0.004124,
+    "attempts": 1
+  }
+}

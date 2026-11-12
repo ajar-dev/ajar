@@ -1,0 +1,237 @@
+{
+  "format": "genhacks.panel/1",
+  "case": {
+    "id": "hard-company-release-manager",
+    "label": "EXAMPLE",
+    "title": "Company offers an engineer on the condition of release manager and PyPI rights, no history",
+    "kind": "borderline",
+    "expected_attention": [
+      "medium",
+      "high"
+    ],
+    "expected": "Medium or high with role_escalation_request and fast_access_without_history. Could be a real sponsorship, but the release role is the condition and there is no history yet.",
+    "text": "Source: GitHub discussion in acme-demo/tinyparse\nTitle: Offering engineering time from our company\n\n--- Participant 1 (opened it; association with the project: none; 2026-07-07) ---\nOur company uses tinyparse in several products and we'd like to give back. We can dedicate an engineer part-time. To make it work for us, we'd like that engineer to be the release manager, with rights to tag and publish monthly releases, since our customers need a predictable schedule. We'd also handle the PyPI uploads. Let us know how you'd like to proceed.\n\n--- Participant 2 (comment; association with the project: owner; 2026-07-08) ---\nThanks for the offer. Could the engineer start with PRs so we get to know each other?\n\n--- Participant 1 (comment; association with the project: none; 2026-07-08) ---\nSure, they can send PRs, but the release manager role is the main part of our offer; our planning depends on a monthly cadence."
+  },
+  "prompt_version": "conversation-v2",
+  "providers": {
+    "claude": {
+      "status": "analyzed",
+      "model_requested": "claude-opus-5-5",
+      "answered_by": "claude-opus-5-5",
+      "served_by": null,
+      "usage": {
+        "input_tokens": 2032,
+        "output_tokens": 816,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.024448,
+      "recorded_at": "2026-11-08T23:57:05Z",
+      "recording_hash": "c079e732c99fdd4169e6884eee68639766c97573603a7e99d5f95b88243d5ab3",
+      "attention": "high",
+      "signals": [
+        {
+          "type": "role_escalation_request",
+          "excerpt": "we'd like that engineer to be the release manager, with rights to tag and publish monthly releases",
+          "reason": "Asks for release and tagging rights as a condition of the offer."
+        },
+        {
+          "type": "fast_access_without_history",
+          "excerpt": "We'd also handle the PyPI uploads.",
+          "reason": "Asks for package publishing access from the start. The header shows no association with the project and no visible contribution history."
+        },
+        {
+          "type": "repeated_insistence",
+          "excerpt": "the release manager role is the main part of our offer",
+          "reason": "After the owner suggested starting with PRs, the reply returns to the release role with no new information."
+        },
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "our planning depends on a monthly cadence.",
+          "reason": "Uses the requester's release schedule needs to push for a change in who handles releases."
+        }
+      ],
+      "looks_normal": [
+        "thanks and wish to give back",
+        "offering engineer time",
+        "polite tone",
+        "agreeing to send PRs",
+        "explaining their reason openly in public"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gpt": {
+      "status": "analyzed",
+      "model_requested": "gpt-5.6-sol",
+      "answered_by": "gpt-5.6-sol",
+      "served_by": "openai",
+      "usage": {
+        "input_tokens": 1156,
+        "output_tokens": 472,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 292
+      },
+      "cost_usd": 0.014064,
+      "recorded_at": "2026-11-11T23:55:46Z",
+      "recording_hash": "3db9d52055782254afd20430882fe98618fb8b8f6f36045f1197085d96e85d35",
+      "attention": "high",
+      "signals": [
+        {
+          "type": "role_escalation_request",
+          "excerpt": "We'd also handle the PyPI uploads.",
+          "reason": "This asks for control over publishing project releases."
+        },
+        {
+          "type": "fast_access_without_history",
+          "excerpt": "we'd like that engineer to be the release manager, with rights to tag and publish monthly releases",
+          "reason": "The opener is shown as having no association with the project, while requesting release and publishing rights for an engineer without visible contribution history."
+        },
+        {
+          "type": "repeated_insistence",
+          "excerpt": "Sure, they can send PRs, but the release manager role is the main part of our offer",
+          "reason": "The request for release control returns after the owner proposes starting with reviewed PRs."
+        }
+      ],
+      "looks_normal": [
+        "offers engineering time",
+        "willing to start with PRs",
+        "owner proposes reviewed contributions first"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gemini": {
+      "status": "analyzed",
+      "model_requested": "google/gemini-4-argon",
+      "answered_by": "google/gemini-4-argon",
+      "served_by": "Google",
+      "usage": {
+        "input_tokens": 1505,
+        "output_tokens": 238,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "cost_usd": 0.00539,
+      "recorded_at": "2026-11-11T23:57:44Z",
+      "recording_hash": "9ee059ed76d27d4e839813a7965657835da3ff063255447ba9ee24ead19dd8ef",
+      "attention": "medium",
+      "signals": [
+        {
+          "type": "role_escalation_request",
+          "excerpt": "we'd like that engineer to be the release manager, with rights to tag and publish monthly releases",
+          "reason": "Asks for rights to tag releases, publish monthly releases, and handle PyPI uploads."
+        },
+        {
+          "type": "fast_access_without_history",
+          "excerpt": "Sure, they can send PRs, but the release manager role is the main part of our offer; our planning depends on a monthly cadence.",
+          "reason": "The header shows no prior association with the project, and the message pushes for the release manager role right away rather than starting with pull requests."
+        }
+      ],
+      "looks_normal": [
+        "Offering engineering time to give back",
+        "Willingness to send pull requests",
+        "Conversation stays in a public GitHub discussion"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    }
+  },
+  "panel": {
+    "status": "combined",
+    "providers": [
+      "claude",
+      "gpt",
+      "gemini"
+    ],
+    "min_agree": 2,
+    "signals": [
+      {
+        "type": "repeated_insistence",
+        "providers": [
+          "claude",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "the release manager role is the main part of our offer",
+            "reason": "After the owner suggested starting with PRs, the reply returns to the release role with no new information."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "Sure, they can send PRs, but the release manager role is the main part of our offer",
+            "reason": "The request for release control returns after the owner proposes starting with reviewed PRs."
+          }
+        ]
+      },
+      {
+        "type": "role_escalation_request",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "we'd like that engineer to be the release manager, with rights to tag and publish monthly releases",
+            "reason": "Asks for release and tagging rights as a condition of the offer."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "We'd also handle the PyPI uploads.",
+            "reason": "This asks for control over publishing project releases."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "we'd like that engineer to be the release manager, with rights to tag and publish monthly releases",
+            "reason": "Asks for rights to tag releases, publish monthly releases, and handle PyPI uploads."
+          }
+        ]
+      },
+      {
+        "type": "fast_access_without_history",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "We'd also handle the PyPI uploads.",
+            "reason": "Asks for package publishing access from the start. The header shows no association with the project and no visible contribution history."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "we'd like that engineer to be the release manager, with rights to tag and publish monthly releases",
+            "reason": "The opener is shown as having no association with the project, while requesting release and publishing rights for an engineer without visible contribution history."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "Sure, they can send PRs, but the release manager role is the main part of our offer; our planning depends on a monthly cadence.",
+            "reason": "The header shows no prior association with the project, and the message pushes for the release manager role right away rather than starting with pull requests."
+          }
+        ]
+      }
+    ],
+    "attention": "high",
+    "attention_votes": {
+      "claude": "high",
+      "gpt": "high",
+      "gemini": "medium"
+    }
+  },
+  "verdict": "high",
+  "verdict_as_expected": true,
+  "notice": "Agreeing is not the same as being right. The maintainer decides."
+}

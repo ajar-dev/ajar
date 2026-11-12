@@ -1,0 +1,29 @@
+{
+  "hash": "ece07e023c7880b32eadf08470180e887a43aa3d4e72b89f5484ac82b14ea04d",
+  "provider": "gemini",
+  "model": "google/gemini-4-argon",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:55:09Z",
+  "cost_usd": 0.005338,
+  "reply": {
+    "ok": true,
+    "text": "{\n  \"signals\": [],\n  \"looks_normal\": [\n    \"explicitly states no access is needed\",\n    \"asks whether the maintainer needs more time\",\n    \"follows the repository's SECURITY.md process using the repository security advisory\",\n    \"polite coordination of a patch release date\"\n  ],\n  \"attention\": \"low\"\n}",
+    "usage": {
+      "input_tokens": 1499,
+      "output_tokens": 234,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 139
+    },
+    "stop_reason": "STOP",
+    "model": "google/gemini-4-argon",
+    "request_id": "gen-1794441301-L6rQgPc8ozm1sMNiEeL4",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "Google",
+    "reported_cost": 0.005338,
+    "attempts": 1
+  }
+}

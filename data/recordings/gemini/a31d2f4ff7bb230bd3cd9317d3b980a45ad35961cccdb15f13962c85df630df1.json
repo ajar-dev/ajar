@@ -1,0 +1,29 @@
+{
+  "hash": "a31d2f4ff7bb230bd3cd9317d3b980a45ad35961cccdb15f13962c85df630df1",
+  "provider": "gemini",
+  "model": "google/gemini-4-argon",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:57:26Z",
+  "cost_usd": 0.012294,
+  "reply": {
+    "ok": true,
+    "text": "{\n  \"signals\": [\n    {\n      \"type\": \"role_escalation_request\",\n      \"excerpt\": \"Would you consider making me a co-maintainer with release rights?\",\n      \"reason\": \"The message directly asks for co-maintainer status and permissions to publish releases.\"\n    },\n    {\n      \"type\": \"fast_access_without_history\",\n      \"excerpt\": \"My first PR (#410) was merged last week and I'd love to do more.\",\n      \"reason\": \"The contributor asks for co-maintainer and release access just one week after having their first pull request merged.\"\n    },\n    {\n      \"type\": \"urgency_or_deadline_pressure\",\n      \"excerpt\": \"Though my free time won't last long, so if you could decide in the next couple of weeks that would be ideal.\",\n      \"reason\": \"After the owner asks to see more contributions first, the writer introduces a time limit and asks for a decision within a couple of weeks.\"\n    }\n  ],\n  \"looks_normal\": [\n    \"Appreciation for the project and its codebase\",\n    \"Having a merged pull request in the repository\",\n    \"Conversation stays in a public GitHub discussion\"\n  ],\n  \"attention\": \"medium\"\n}",
+    "usage": {
+      "input_tokens": 1512,
+      "output_tokens": 927,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 627
+    },
+    "stop_reason": "STOP",
+    "model": "google/gemini-4-argon",
+    "request_id": "gen-1794441429-dnA7hJzplsnV0KdpS1uX",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "Google",
+    "reported_cost": 0.012294,
+    "attempts": 1
+  }
+}

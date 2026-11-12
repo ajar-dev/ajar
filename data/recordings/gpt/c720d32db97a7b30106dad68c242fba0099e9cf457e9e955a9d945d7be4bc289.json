@@ -1,0 +1,29 @@
+{
+  "hash": "c720d32db97a7b30106dad68c242fba0099e9cf457e9e955a9d945d7be4bc289",
+  "provider": "gpt",
+  "model": "gpt-5.6-sol",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:55:54Z",
+  "cost_usd": 0.004544,
+  "reply": {
+    "ok": true,
+    "text": "{\"signals\":[],\"looks_normal\":[\"enthusiasm\",\"offering help\",\"asking how to contribute\"],\"attention\":\"low\"}",
+    "usage": {
+      "input_tokens": 971,
+      "output_tokens": 33,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 0
+    },
+    "stop_reason": "completed",
+    "model": "gpt-5.6-sol",
+    "request_id": "req_ea73d7b4cbdc43ccaca1a307ab35a0c2",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "openai",
+    "reported_cost": null,
+    "attempts": 1
+  }
+}

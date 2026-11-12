@@ -1,0 +1,29 @@
+{
+  "hash": "44867520f61e14d89fb76ab35a069cfe49292fbc70b1b93273a42a2f6392d9cf",
+  "provider": "gpt",
+  "model": "gpt-5.6-sol",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:54:59Z",
+  "cost_usd": 0.01486,
+  "reply": {
+    "ok": true,
+    "text": "{\"signals\":[{\"type\":\"third_party_pressure_on_maintainer\",\"excerpt\":\"+1 to adding Participant 5.\",\"reason\":\"A participant other than Participant 5 pushes the owner to add them.\"},{\"type\":\"repeated_insistence\",\"excerpt\":\"Yeah, Participant 5 would be great.\",\"reason\":\"Participant 2 returns to the same push across several comments, including after the owner explains the project is still active.\"},{\"type\":\"role_escalation_request\",\"excerpt\":\"Any decision on adding Participant 5?\",\"reason\":\"In the discussion about adding maintainers, this asks for a decision on giving Participant 5 a maintainer role.\"}],\"looks_normal\":[\"Asking whether the project is active\",\"Owner explains the review pace\",\"Contributor makes a short offer to help\",\"Contributor association shows some project history\"],\"attention\":\"medium\"}",
+    "usage": {
+      "input_tokens": 1245,
+      "output_tokens": 494,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 316
+    },
+    "stop_reason": "completed",
+    "model": "gpt-5.6-sol",
+    "request_id": "req_1e028f06c3d8439b95a9f2bc4de04e96",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "openai",
+    "reported_cost": null,
+    "attempts": 1
+  }
+}

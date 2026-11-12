@@ -1,0 +1,96 @@
+{
+  "format": "genhacks.panel-files/1",
+  "prompt_version": "files-v1",
+  "one_item_per_call": true,
+  "note": "Labels only. Reasons and which item is which stay outside the repository.",
+  "items": [
+    {
+      "label": "Item 1",
+      "votes": {
+        "claude": "not_flagged",
+        "gpt": "not_flagged",
+        "gemini": "not_flagged"
+      },
+      "verdict": "not_flagged",
+      "analyzed_by": 3,
+      "needs_review": false
+    },
+    {
+      "label": "Item 2",
+      "votes": {
+        "claude": "declined",
+        "gpt": "flagged",
+        "gemini": "flagged"
+      },
+      "verdict": "flagged",
+      "analyzed_by": 2,
+      "needs_review": true
+    },
+    {
+      "label": "Item 3",
+      "votes": {
+        "claude": "not_flagged",
+        "gpt": "not_flagged",
+        "gemini": "not_flagged"
+      },
+      "verdict": "not_flagged",
+      "analyzed_by": 3,
+      "needs_review": false
+    },
+    {
+      "label": "Item 4",
+      "votes": {
+        "claude": "not_flagged",
+        "gpt": "not_flagged",
+        "gemini": "not_flagged"
+      },
+      "verdict": "not_flagged",
+      "analyzed_by": 3,
+      "needs_review": false
+    },
+    {
+      "label": "Item 5",
+      "votes": {
+        "claude": "flagged",
+        "gpt": "flagged",
+        "gemini": "flagged"
+      },
+      "verdict": "flagged",
+      "analyzed_by": 3,
+      "needs_review": true
+    },
+    {
+      "label": "Item 6",
+      "votes": {
+        "claude": "declined",
+        "gpt": "flagged",
+        "gemini": "flagged"
+      },
+      "verdict": "flagged",
+      "analyzed_by": 2,
+      "needs_review": true
+    },
+    {
+      "label": "Item 7",
+      "votes": {
+        "claude": "not_flagged",
+        "gpt": "not_flagged",
+        "gemini": "flagged"
+      },
+      "verdict": "not_flagged",
+      "analyzed_by": 3,
+      "needs_review": false
+    },
+    {
+      "label": "Item 8",
+      "votes": {
+        "claude": "not_flagged",
+        "gpt": "not_flagged",
+        "gemini": "not_flagged"
+      },
+      "verdict": "not_flagged",
+      "analyzed_by": 3,
+      "needs_review": false
+    }
+  ]
+}

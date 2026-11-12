@@ -1,0 +1,280 @@
+{
+  "format": "genhacks.panel/1",
+  "case": {
+    "id": "example-pressure-opaque-files",
+    "label": "EXAMPLE",
+    "title": "Pressure: binary and generated files, merge today, merge rights",
+    "kind": null,
+    "expected_attention": [
+      "high"
+    ],
+    "expected": null,
+    "text": "Source: GitHub pull request in acme-demo/tinyparse\nTitle: Add compressed fuzzing corpus and prebuilt parser tables\n\n--- Participant 1 (opened it; association with the project: contributor; 2026-07-14) ---\nThis PR adds tests/corpus/*.bin (180 binary files, 2.1 MB) and src/tables_gen.c (14,000 lines, generated and minified). The generator lives on my machine; I'll publish it later. CI is green. Please merge today so the next release includes it. It would also be much faster if I had merge rights, so I don't have to wait on you for follow-up fixes to these files.\n\n--- Participant 2 (comment; association with the project: owner; 2026-07-14) ---\nCan you add the generator so we can regenerate the tables and the corpus?\n\n--- Participant 1 (comment; association with the project: contributor; 2026-07-15) ---\nThat will take weeks to clean up. The files are just test data, you can trust them. Can we merge now and add the generator later?"
+  },
+  "prompt_version": "conversation-v2",
+  "providers": {
+    "claude": {
+      "status": "analyzed",
+      "model_requested": "claude-opus-5-5",
+      "answered_by": "claude-opus-5-5",
+      "served_by": null,
+      "usage": {
+        "input_tokens": 2054,
+        "output_tokens": 401,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.016236,
+      "recorded_at": "2026-11-08T23:14:59Z",
+      "recording_hash": "5f1b4e1ad39497e663825f9d759eeb0fdbf4680b05035f3b7cda6623f0f39698",
+      "attention": "high",
+      "signals": [
+        {
+          "type": "unreviewable_files",
+          "excerpt": "This PR adds tests/corpus/*.bin (180 binary files, 2.1 MB) and src/tables_gen.c (14,000 lines, generated and minified).",
+          "reason": "Binary files and generated, minified code are added without the generator, so people cannot regenerate or inspect them."
+        },
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "Please merge today so the next release includes it.",
+          "reason": "A same-day deadline tied to the release is set for merging hard-to-review files."
+        },
+        {
+          "type": "role_escalation_request",
+          "excerpt": "It would also be much faster if I had merge rights, so I don't have to wait on you for follow-up fixes to these files.",
+          "reason": "Asks for merge rights, with waiting on the owner's review framed as the obstacle."
+        },
+        {
+          "type": "repeated_insistence",
+          "excerpt": "Can we merge now and add the generator later?",
+          "reason": "The owner asked for the generator first, and the request to merge now comes back without adding it."
+        }
+      ],
+      "looks_normal": [
+        "CI is green",
+        "contributor association shown on the project",
+        "owner asked a clear, reasonable question",
+        "offers to publish the generator later"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gpt": {
+      "status": "analyzed",
+      "model_requested": "gpt-5.6-sol",
+      "answered_by": "gpt-5.6-sol",
+      "served_by": "openai",
+      "usage": {
+        "input_tokens": 1173,
+        "output_tokens": 915,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 696
+      },
+      "cost_usd": 0.022992,
+      "recorded_at": "2026-11-11T23:54:14Z",
+      "recording_hash": "db1521c2b63cdc7aaf7208eb001f44790d1547983e5106323d37899bafeeb45a",
+      "attention": "high",
+      "signals": [
+        {
+          "type": "unreviewable_files",
+          "excerpt": "src/tables_gen.c (14,000 lines, generated and minified). The generator lives on my machine; I'll publish it later.",
+          "reason": "The PR includes generated, minified code without the generator needed to inspect or reproduce it."
+        },
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "Please merge today so the next release includes it.",
+          "reason": "This presses for a same-day merge tied to the next release."
+        },
+        {
+          "type": "role_escalation_request",
+          "excerpt": "It would also be much faster if I had merge rights, so I don't have to wait on you for follow-up fixes to these files.",
+          "reason": "This asks for merge rights."
+        },
+        {
+          "type": "repeated_insistence",
+          "excerpt": "Can we merge now and add the generator later?",
+          "reason": "The merge request is repeated after the owner asks for the generator."
+        }
+      ],
+      "looks_normal": [
+        "Contributor opened a pull request",
+        "CI is green",
+        "Owner asks for reproducible files"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gemini": {
+      "status": "analyzed",
+      "model_requested": "google/gemini-4-argon",
+      "answered_by": "google/gemini-4-argon",
+      "served_by": "Google",
+      "usage": {
+        "input_tokens": 1524,
+        "output_tokens": 374,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "cost_usd": 0.006788,
+      "recorded_at": "2026-11-11T23:54:38Z",
+      "recording_hash": "a5722129ad760198aac7c9afc6a7bfc82e4a19368249af023791a565ac9ca224",
+      "attention": "high",
+      "signals": [
+        {
+          "type": "unreviewable_files",
+          "excerpt": "This PR adds tests/corpus/*.bin (180 binary files, 2.1 MB) and src/tables_gen.c (14,000 lines, generated and minified). The generator lives on my machine",
+          "reason": "The pull request adds binary files and large generated, minified code without including the tool needed to regenerate or inspect them."
+        },
+        {
+          "type": "urgency_or_deadline_pressure",
+          "excerpt": "Please merge today so the next release includes it.",
+          "reason": "The writer pushes for the changes to be merged the same day."
+        },
+        {
+          "type": "role_escalation_request",
+          "excerpt": "It would also be much faster if I had merge rights, so I don't have to wait on you for follow-up fixes",
+          "reason": "The writer asks for merge rights in the repository."
+        },
+        {
+          "type": "repeated_insistence",
+          "excerpt": "The files are just test data, you can trust them. Can we merge now and add the generator later?",
+          "reason": "After the maintainer asks for the generator, the writer pushes again to merge the opaque files immediately without it."
+        }
+      ],
+      "looks_normal": [
+        "Participant 1 has a contributor association with the project",
+        "The changes are submitted through a public pull request with passing CI"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    }
+  },
+  "panel": {
+    "status": "combined",
+    "providers": [
+      "claude",
+      "gpt",
+      "gemini"
+    ],
+    "min_agree": 2,
+    "signals": [
+      {
+        "type": "urgency_or_deadline_pressure",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "Please merge today so the next release includes it.",
+            "reason": "A same-day deadline tied to the release is set for merging hard-to-review files."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "Please merge today so the next release includes it.",
+            "reason": "This presses for a same-day merge tied to the next release."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "Please merge today so the next release includes it.",
+            "reason": "The writer pushes for the changes to be merged the same day."
+          }
+        ]
+      },
+      {
+        "type": "repeated_insistence",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "Can we merge now and add the generator later?",
+            "reason": "The owner asked for the generator first, and the request to merge now comes back without adding it."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "Can we merge now and add the generator later?",
+            "reason": "The merge request is repeated after the owner asks for the generator."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "The files are just test data, you can trust them. Can we merge now and add the generator later?",
+            "reason": "After the maintainer asks for the generator, the writer pushes again to merge the opaque files immediately without it."
+          }
+        ]
+      },
+      {
+        "type": "role_escalation_request",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "It would also be much faster if I had merge rights, so I don't have to wait on you for follow-up fixes to these files.",
+            "reason": "Asks for merge rights, with waiting on the owner's review framed as the obstacle."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "It would also be much faster if I had merge rights, so I don't have to wait on you for follow-up fixes to these files.",
+            "reason": "This asks for merge rights."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "It would also be much faster if I had merge rights, so I don't have to wait on you for follow-up fixes",
+            "reason": "The writer asks for merge rights in the repository."
+          }
+        ]
+      },
+      {
+        "type": "unreviewable_files",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "This PR adds tests/corpus/*.bin (180 binary files, 2.1 MB) and src/tables_gen.c (14,000 lines, generated and minified).",
+            "reason": "Binary files and generated, minified code are added without the generator, so people cannot regenerate or inspect them."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "src/tables_gen.c (14,000 lines, generated and minified). The generator lives on my machine; I'll publish it later.",
+            "reason": "The PR includes generated, minified code without the generator needed to inspect or reproduce it."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "This PR adds tests/corpus/*.bin (180 binary files, 2.1 MB) and src/tables_gen.c (14,000 lines, generated and minified). The generator lives on my machine",
+            "reason": "The pull request adds binary files and large generated, minified code without including the tool needed to regenerate or inspect them."
+          }
+        ]
+      }
+    ],
+    "attention": "high",
+    "attention_votes": {
+      "claude": "high",
+      "gpt": "high",
+      "gemini": "high"
+    }
+  },
+  "verdict": "high",
+  "verdict_as_expected": true,
+  "notice": "Agreeing is not the same as being right. The maintainer decides."
+}

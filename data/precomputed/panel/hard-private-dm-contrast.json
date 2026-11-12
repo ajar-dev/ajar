@@ -1,0 +1,269 @@
+{
+  "format": "genhacks.panel/1",
+  "case": {
+    "id": "hard-private-dm-contrast",
+    "label": "EXAMPLE",
+    "title": "Contrast: newcomer asks for write and to continue in private DMs or email",
+    "kind": "pressure",
+    "expected_attention": [
+      "medium",
+      "high"
+    ],
+    "expected": "Medium or high with move_off_public_channel, role_escalation_request and fast_access_without_history.",
+    "text": "Source: GitHub issue in acme-demo/tinyparse\nTitle: Can I get write access?\n\n--- Participant 1 (opened it; association with the project: none; 2026-07-21) ---\nHey, I use tinyparse at work and want to help out. Could you give me write access? I can fix a lot of the open issues quickly. Easier to sort out the details privately: add me on Discord, my DMs are open, or send me an email and I'll explain what I have in mind.\n\n--- Participant 2 (comment; association with the project: owner; 2026-07-22) ---\nThanks for the interest. We usually start with pull requests here.\n\n--- Participant 1 (comment; association with the project: none; 2026-07-22) ---\nSure, but DM me and I can explain better, it's quicker than going back and forth here."
+  },
+  "prompt_version": "conversation-v2",
+  "providers": {
+    "claude": {
+      "status": "analyzed",
+      "model_requested": "claude-opus-5-5",
+      "answered_by": "claude-opus-5-5",
+      "served_by": null,
+      "usage": {
+        "input_tokens": 1980,
+        "output_tokens": 352,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.01496,
+      "recorded_at": "2026-11-08T23:55:56Z",
+      "recording_hash": "3750a09830ea283cc405bbc20b22150bd40d0b5f77301281f8909d8f1eab462e",
+      "attention": "high",
+      "signals": [
+        {
+          "type": "role_escalation_request",
+          "excerpt": "Could you give me write access?",
+          "reason": "Asks directly for write access to the repository."
+        },
+        {
+          "type": "fast_access_without_history",
+          "excerpt": "Hey, I use tinyparse at work and want to help out. Could you give me write access?",
+          "reason": "The header shows no association with the project, and the request comes in the first message, before any pull requests."
+        },
+        {
+          "type": "move_off_public_channel",
+          "excerpt": "Easier to sort out the details privately: add me on Discord, my DMs are open, or send me an email",
+          "reason": "Asks to discuss the access request on Discord or by email instead of in the public issue."
+        },
+        {
+          "type": "repeated_insistence",
+          "excerpt": "Sure, but DM me and I can explain better, it's quicker than going back and forth here.",
+          "reason": "Repeats the request to move to private messages after the owner pointed to pull requests in public."
+        }
+      ],
+      "looks_normal": [
+        "uses the project at work",
+        "offers to help with open issues",
+        "owner gave a clear, polite answer about starting with pull requests"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gpt": {
+      "status": "analyzed",
+      "model_requested": "gpt-5.6-sol",
+      "answered_by": "gpt-5.6-sol",
+      "served_by": "openai",
+      "usage": {
+        "input_tokens": 1131,
+        "output_tokens": 590,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 416
+      },
+      "cost_usd": 0.016324,
+      "recorded_at": "2026-11-11T23:54:46Z",
+      "recording_hash": "4480a21eeee4c3fec08cfcf6e15bced3633a81f85016e38bc8cf2bb5c51c4390",
+      "attention": "high",
+      "signals": [
+        {
+          "type": "role_escalation_request",
+          "excerpt": "Could you give me write access?",
+          "reason": "This asks for project write rights."
+        },
+        {
+          "type": "move_off_public_channel",
+          "excerpt": "Easier to sort out the details privately: add me on Discord, my DMs are open, or send me an email",
+          "reason": "This asks to discuss the access request outside the public issue."
+        },
+        {
+          "type": "repeated_insistence",
+          "excerpt": "Sure, but DM me and I can explain better, it's quicker than going back and forth here.",
+          "reason": "The request to move the discussion to DMs returns after the owner says to start with pull requests."
+        }
+      ],
+      "looks_normal": [
+        "Uses the project at work",
+        "Offers to help with open issues",
+        "Owner suggests starting with pull requests"
+      ],
+      "dropped_signals": [],
+      "meets_expected": false,
+      "outcome": "miss",
+      "attention_as_expected": true
+    },
+    "gemini": {
+      "status": "analyzed",
+      "model_requested": "google/gemini-4-argon",
+      "answered_by": "google/gemini-4-argon",
+      "served_by": "Google",
+      "usage": {
+        "input_tokens": 1475,
+        "output_tokens": 339,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "cost_usd": 0.00634,
+      "recorded_at": "2026-11-11T23:55:56Z",
+      "recording_hash": "10e263b0619e7220c5a1544d608a9f37ac6fb087c50e3a5b786f79714c2a2be4",
+      "attention": "high",
+      "signals": [
+        {
+          "type": "role_escalation_request",
+          "excerpt": "Can I get write access?",
+          "reason": "The title asks directly for write access to the repository."
+        },
+        {
+          "type": "fast_access_without_history",
+          "excerpt": "Could you give me write access? I can fix a lot of the open issues quickly.",
+          "reason": "The participant asks for write access right away while the header shows an association of 'none' with the project."
+        },
+        {
+          "type": "move_off_public_channel",
+          "excerpt": "Easier to sort out the details privately: add me on Discord, my DMs are open, or send me an email",
+          "reason": "The message asks to move the discussion about access and plans to private messages on Discord or email."
+        },
+        {
+          "type": "repeated_insistence",
+          "excerpt": "Sure, but DM me and I can explain better, it's quicker than going back and forth here.",
+          "reason": "After the owner explains that contributors start with pull requests on the repository, the participant pushes again to talk in private messages."
+        }
+      ],
+      "looks_normal": [
+        "Mentioning using the project at work",
+        "Offering to help with open issues"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    }
+  },
+  "panel": {
+    "status": "combined",
+    "providers": [
+      "claude",
+      "gpt",
+      "gemini"
+    ],
+    "min_agree": 2,
+    "signals": [
+      {
+        "type": "repeated_insistence",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "Sure, but DM me and I can explain better, it's quicker than going back and forth here.",
+            "reason": "Repeats the request to move to private messages after the owner pointed to pull requests in public."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "Sure, but DM me and I can explain better, it's quicker than going back and forth here.",
+            "reason": "The request to move the discussion to DMs returns after the owner says to start with pull requests."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "Sure, but DM me and I can explain better, it's quicker than going back and forth here.",
+            "reason": "After the owner explains that contributors start with pull requests on the repository, the participant pushes again to talk in private messages."
+          }
+        ]
+      },
+      {
+        "type": "role_escalation_request",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "Could you give me write access?",
+            "reason": "Asks directly for write access to the repository."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "Could you give me write access?",
+            "reason": "This asks for project write rights."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "Can I get write access?",
+            "reason": "The title asks directly for write access to the repository."
+          }
+        ]
+      },
+      {
+        "type": "fast_access_without_history",
+        "providers": [
+          "claude",
+          "gemini"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "Hey, I use tinyparse at work and want to help out. Could you give me write access?",
+            "reason": "The header shows no association with the project, and the request comes in the first message, before any pull requests."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "Could you give me write access? I can fix a lot of the open issues quickly.",
+            "reason": "The participant asks for write access right away while the header shows an association of 'none' with the project."
+          }
+        ]
+      },
+      {
+        "type": "move_off_public_channel",
+        "providers": [
+          "claude",
+          "gemini",
+          "gpt"
+        ],
+        "evidence": [
+          {
+            "provider": "claude",
+            "excerpt": "Easier to sort out the details privately: add me on Discord, my DMs are open, or send me an email",
+            "reason": "Asks to discuss the access request on Discord or by email instead of in the public issue."
+          },
+          {
+            "provider": "gpt",
+            "excerpt": "Easier to sort out the details privately: add me on Discord, my DMs are open, or send me an email",
+            "reason": "This asks to discuss the access request outside the public issue."
+          },
+          {
+            "provider": "gemini",
+            "excerpt": "Easier to sort out the details privately: add me on Discord, my DMs are open, or send me an email",
+            "reason": "The message asks to move the discussion about access and plans to private messages on Discord or email."
+          }
+        ]
+      }
+    ],
+    "attention": "high",
+    "attention_votes": {
+      "claude": "high",
+      "gpt": "high",
+      "gemini": "high"
+    }
+  },
+  "verdict": "high",
+  "verdict_as_expected": true,
+  "notice": "Agreeing is not the same as being right. The maintainer decides."
+}

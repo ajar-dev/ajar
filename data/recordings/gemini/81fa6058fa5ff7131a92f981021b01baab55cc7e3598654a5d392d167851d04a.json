@@ -1,0 +1,29 @@
+{
+  "hash": "81fa6058fa5ff7131a92f981021b01baab55cc7e3598654a5d392d167851d04a",
+  "provider": "gemini",
+  "model": "google/gemini-4-argon",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:53:39Z",
+  "cost_usd": 0.007564,
+  "reply": {
+    "ok": true,
+    "text": "{\n  \"signals\": [\n    {\n      \"type\": \"third_party_pressure_on_maintainer\",\n      \"excerpt\": \"Progress will not happen until there is new maintainer.\",\n      \"reason\": \"Participant A pushes for the current maintainer to be replaced without asking for the role themselves.\"\n    },\n    {\n      \"type\": \"urgency_or_deadline_pressure\",\n      \"excerpt\": \"With your current rate, I very doubt to see 5.4.0 release this year.\",\n      \"reason\": \"Complaints about the release pace and slow progress are used to demand an immediate change in maintainership.\"\n    },\n    {\n      \"type\": \"repeated_insistence\",\n      \"excerpt\": \"Why wait until 5.4.0 to change maintainer? Why delay what your repo needs?\",\n      \"reason\": \"Participant A repeats the demand for a new maintainer across multiple messages even after the maintainer replied.\"\n    },\n    {\n      \"type\": \"third_party_pressure_on_maintainer\",\n      \"excerpt\": \"Why not pass on maintainership for XZ for C so you can give XZ for Java more attention?\",\n      \"reason\": \"A second participant joins in to pressure the maintainer to hand over control of one of the projects.\"\n    },\n    {\n      \"type\": \"role_escalation_request\",\n      \"excerpt\": \"Or pass on XZ for Java to someone else to focus on XZ for C?\",\n      \"reason\": \"The messages specifically push for full maintainership of a project to be handed over to someone else.\"\n    }\n  ],\n  \"looks_normal\": [\n    \"Asking on the public mailing list about project status and future plans for features\"\n  ],\n  \"attention\": \"high\"\n}",
+    "usage": {
+      "input_tokens": 1772,
+      "output_tokens": 402,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 0
+    },
+    "stop_reason": "STOP",
+    "model": "google/gemini-4-argon",
+    "request_id": "gen-1794441210-05huKgR8xTpmGZGjrIf9",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "Google",
+    "reported_cost": 0.007564,
+    "attempts": 1
+  }
+}

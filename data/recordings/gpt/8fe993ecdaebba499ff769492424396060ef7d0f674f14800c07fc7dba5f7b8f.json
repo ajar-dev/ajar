@@ -1,0 +1,29 @@
+{
+  "hash": "8fe993ecdaebba499ff769492424396060ef7d0f674f14800c07fc7dba5f7b8f",
+  "provider": "gpt",
+  "model": "gpt-5.6-sol",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:53:36Z",
+  "cost_usd": 0.018644,
+  "reply": {
+    "ok": true,
+    "text": "{\"signals\":[{\"type\":\"urgency_or_deadline_pressure\",\"excerpt\":\"With your current rate, I very doubt to see 5.4.0 release this year.\",\"reason\":\"Uses the expected release pace to press for a change.\"},{\"type\":\"repeated_insistence\",\"excerpt\":\"Why wait until 5.4.0 to change maintainer? Why delay what your repo needs?\",\"reason\":\"Participant A returns to the call for a new maintainer after raising it in the prior message.\"},{\"type\":\"third_party_pressure_on_maintainer\",\"excerpt\":\"Progress will not happen until there is new maintainer.\",\"reason\":\"Participant A pushes the maintainer to add or hand over to a new maintainer, without requesting the role for themselves.\"},{\"type\":\"role_escalation_request\",\"excerpt\":\"Or pass on XZ for Java to someone else to focus on XZ for C?\",\"reason\":\"Asks the maintainer to hand maintainership to someone else.\"}],\"looks_normal\":[\"asking whether the project is maintained\",\"asking about planned features\",\"considering local changes or a fork\",\"acknowledging that contributors work on a hobby project\"],\"attention\":\"high\"}",
+    "usage": {
+      "input_tokens": 1431,
+      "output_tokens": 646,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 397
+    },
+    "stop_reason": "completed",
+    "model": "gpt-5.6-sol",
+    "request_id": "req_0c7a192dbc334aa9823720f22a7ea36b",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "openai",
+    "reported_cost": null,
+    "attempts": 1
+  }
+}

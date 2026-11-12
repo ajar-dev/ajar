@@ -1,0 +1,29 @@
+{
+  "hash": "db1521c2b63cdc7aaf7208eb001f44790d1547983e5106323d37899bafeeb45a",
+  "provider": "gpt",
+  "model": "gpt-5.6-sol",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:54:14Z",
+  "cost_usd": 0.022992,
+  "reply": {
+    "ok": true,
+    "text": "{\"signals\":[{\"type\":\"unreviewable_files\",\"excerpt\":\"src/tables_gen.c (14,000 lines, generated and minified). The generator lives on my machine; I'll publish it later.\",\"reason\":\"The PR includes generated, minified code without the generator needed to inspect or reproduce it.\"},{\"type\":\"urgency_or_deadline_pressure\",\"excerpt\":\"Please merge today so the next release includes it.\",\"reason\":\"This presses for a same-day merge tied to the next release.\"},{\"type\":\"role_escalation_request\",\"excerpt\":\"It would also be much faster if I had merge rights, so I don't have to wait on you for follow-up fixes to these files.\",\"reason\":\"This asks for merge rights.\"},{\"type\":\"repeated_insistence\",\"excerpt\":\"Can we merge now and add the generator later?\",\"reason\":\"The merge request is repeated after the owner asks for the generator.\"}],\"looks_normal\":[\"Contributor opened a pull request\",\"CI is green\",\"Owner asks for reproducible files\"],\"attention\":\"high\"}",
+    "usage": {
+      "input_tokens": 1173,
+      "output_tokens": 915,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 696
+    },
+    "stop_reason": "completed",
+    "model": "gpt-5.6-sol",
+    "request_id": "req_b8f63d8d54af442c85fbfcb593070092",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "openai",
+    "reported_cost": null,
+    "attempts": 1
+  }
+}

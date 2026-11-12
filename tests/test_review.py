@@ -446,7 +446,19 @@ class PanelTests(unittest.TestCase):
                                   self._result("gemini", "low")])
         self.assertEqual([s["type"] for s in combined["signals"]], ["repeated_insistence"])
         self.assertEqual(combined["signals"][0]["providers"], ["claude", "gpt"])
-        self.assertEqual(combined["attention"], "medium")
+        self.assertEqual(combined["attention"], "no_agreement")  # high, medium, low: no level has 2 votes
+        two = panel.combine([self._result("claude", "high"), self._result("gpt", "medium"), self._result("gemini", "medium")])
+        self.assertEqual((two["attention"], two["attention_votes"]["claude"]), ("medium", "high"))
+
+    def test_files_refusal_is_not_a_vote(self):
+        verdict = panel.files_verdict
+        self.assertEqual(verdict({"claude": "declined", "gpt": "flagged", "gemini": "flagged"})["verdict"], "flagged")
+        self.assertEqual(verdict({"claude": "declined", "gpt": "flagged", "gemini": "declined"}),
+                         {"verdict": "not_enough_analysis", "analyzed_by": 1, "needs_review": True})
+        self.assertEqual(verdict({"claude": "flagged", "gpt": "not_flagged", "gemini": "model_mismatch"})["verdict"],
+                         "no_agreement")
+        self.assertEqual(verdict({"claude": "not_flagged", "gpt": "not_flagged", "gemini": "flagged"}),
+                         {"verdict": "not_flagged", "analyzed_by": 3, "needs_review": False})
 
     def test_one_provider_is_not_a_panel(self):
         combined = panel.combine([self._result("claude", "high", "repeated_insistence"), {"ok": False}])
@@ -886,6 +898,60 @@ class NewProviderTests(unittest.TestCase):
         result = core.review_request(from_text(REQUEST), provider, store=self.ws.store, live=True, ledger=gpt_ledger)
         self.assertEqual((result["error"]["kind"], post.calls), ("budget", []))
         self.assertEqual(gem_ledger.total(), 0.0)
+
+
+
+class PanelResultTests(unittest.TestCase):
+    """data/precomputed/panel matches what the recordings give, with no network."""
+    DIR = PRECOMPUTED_DIR / "panel"
+    ORDER = ("claude", "gpt", "gemini")
+
+    def test_every_case_panel_matches_the_recordings(self):
+        all_cases = load_cases() + load_cases(cases_mod.HARD_CASES_DIR) + cases_mod.load_text_cases()
+        self.assertEqual(len(all_cases), 33)
+        built = {name: providers_mod.PROVIDERS[name]() for name in self.ORDER}
+        for case in all_cases:
+            saved = json.loads((self.DIR / f"{case.id}.json").read_text())
+            results = [core.review_request(case.request(), built[n], live=False) for n in self.ORDER]
+            for name, result in zip(self.ORDER, results):
+                entry = saved["providers"][name]
+                self.assertNotEqual(result.get("error", {}).get("kind"), "no_recording", (case.id, name))
+                self.assertEqual(entry["status"] == "analyzed", result["ok"], (case.id, name))
+                if result["ok"]:
+                    self.assertEqual(entry["attention"], result["analysis"]["attention"])
+                    self.assertEqual(entry["answered_by"], result["provider"]["answered_by"])
+            combined = panel.combine(results)
+            self.assertEqual(saved["panel"], combined, case.id)
+            self.assertEqual(saved["verdict"], combined["attention"] if combined["status"] == "combined"
+                             else "not_enough_answers")
+
+    def test_new_provider_recordings_name_model_upstream_and_cost(self):
+        for name, served in (("gpt", {"openai"}), ("gemini", set(providers_mod.GEMINI_SERVED_BY))):
+            records = [json.loads(p.read_text()) for p in (ROOT / "data" / "recordings" / name).glob("*.json")]
+            self.assertGreaterEqual(len(records), 33)
+            for record in records:
+                self.assertIsInstance(record["cost_usd"], float)
+                if record["reply"]["error_kind"] != "model_mismatch":
+                    self.assertIn(record["reply"]["served_by"], served)
+                    self.assertTrue(record["reply"]["model"].startswith(built_model(name)))
+
+    def test_mode2_panel_has_labels_and_votes_only(self):
+        saved = json.loads((self.DIR / "mode2-blind.json").read_text())
+        self.assertEqual([i["label"] for i in saved["items"]], [f"Item {n}" for n in range(1, 9)])
+        allowed = {"flagged", "not_flagged", "declined", "model_mismatch", "invalid_format", "truncated", "error"}
+        for item in saved["items"]:
+            self.assertEqual(set(item), {"label", "votes", "verdict", "analyzed_by", "needs_review"})
+            self.assertEqual(set(item["votes"]), set(self.ORDER))
+            self.assertTrue(set(item["votes"].values()) <= allowed)
+            self.assertEqual({k: item[k] for k in ("verdict", "analyzed_by", "needs_review")},
+                             panel.files_verdict(item["votes"]))
+        text = (self.DIR / "mode2-blind.json").read_text()
+        for leak in ('"reason"', '"s1"', '"n1"', "suspicious", "gabarito"):
+            self.assertNotIn(leak, text)
+
+
+def built_model(name):
+    return providers_mod.PROVIDERS[name]().model
 
 
 if __name__ == "__main__":

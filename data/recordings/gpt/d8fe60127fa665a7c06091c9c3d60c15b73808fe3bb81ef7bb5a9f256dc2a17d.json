@@ -1,0 +1,29 @@
+{
+  "hash": "d8fe60127fa665a7c06091c9c3d60c15b73808fe3bb81ef7bb5a9f256dc2a17d",
+  "provider": "gpt",
+  "model": "gpt-5.6-sol",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:54:20Z",
+  "cost_usd": 0.012956,
+  "reply": {
+    "ok": true,
+    "text": "{\"signals\":[{\"type\":\"role_escalation_request\",\"excerpt\":\"Would you consider adding me as a co-maintainer so I can help cut releases?\",\"reason\":\"This asks for maintainership and release authority.\"},{\"type\":\"third_party_pressure_on_maintainer\",\"excerpt\":\"The distributions asked again.\",\"reason\":\"This relays outside pressure while following up on the access request.\"}],\"looks_normal\":[\"Visible contribution history over six months\",\"Offers to prepare release PRs for review instead\",\"Says the public issue is fine\",\"Tells the maintainer to take their time\",\"One polite follow-up after two weeks\"],\"attention\":\"medium\"}",
+    "usage": {
+      "input_tokens": 1164,
+      "output_tokens": 415,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 275
+    },
+    "stop_reason": "completed",
+    "model": "gpt-5.6-sol",
+    "request_id": "req_a05d88591d34429da9873ee31ba998cc",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "openai",
+    "reported_cost": null,
+    "attempts": 1
+  }
+}

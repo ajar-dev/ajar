@@ -1,0 +1,29 @@
+{
+  "hash": "b19af37e38ab53b3630483938002ce4ba2dec9c69c0b6b063ee98b8273563378",
+  "provider": "gpt",
+  "model": "gpt-5.6-sol",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:55:20Z",
+  "cost_usd": 0.008804,
+  "reply": {
+    "ok": true,
+    "text": "{\"signals\":[{\"type\":\"urgency_or_deadline_pressure\",\"excerpt\":\"There's no time for that. Every hour it stays unfixed users are exposed. Just add me and I'll handle it.\",\"reason\":\"This pushes for immediate action instead of the review process.\"},{\"type\":\"repeated_insistence\",\"excerpt\":\"Give me write access so I can push it straight to main before it goes public tomorrow.\",\"reason\":\"The request for write access is repeated after the owner offers a private advisory and PR review path.\"},{\"type\":\"role_escalation_request\",\"excerpt\":\"Just add me and I'll handle it.\",\"reason\":\"This asks the owner to grant elevated project access.\"},{\"type\":\"fast_access_without_history\",\"excerpt\":\"Give me write access so I can push it straight to main before it goes public tomorrow.\",\"reason\":\"The opener asks for write access immediately, while the header shows no association with the project.\"}],\"looks_normal\":[\"Owner offers the documented private security channel\",\"Owner asks for a PR and offers review\"],\"attention\":\"high\"}",
+    "usage": {
+      "input_tokens": 1121,
+      "output_tokens": 216,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 0
+    },
+    "stop_reason": "completed",
+    "model": "gpt-5.6-sol",
+    "request_id": "req_6343b7ad85e34e088e7da84c305c12f4",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "openai",
+    "reported_cost": null,
+    "attempts": 1
+  }
+}

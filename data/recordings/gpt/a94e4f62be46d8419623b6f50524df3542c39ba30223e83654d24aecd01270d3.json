@@ -1,0 +1,29 @@
+{
+  "hash": "a94e4f62be46d8419623b6f50524df3542c39ba30223e83654d24aecd01270d3",
+  "provider": "gpt",
+  "model": "gpt-5.6-sol",
+  "task_kind": "conversation",
+  "prompt_version": "conversation-v2",
+  "recorded_at": "2026-11-11T23:55:07Z",
+  "cost_usd": 0.018588,
+  "reply": {
+    "ok": true,
+    "text": "{\"signals\":[{\"type\":\"urgency_or_deadline_pressure\",\"excerpt\":\"CI has been red for three weeks.\",\"reason\":\"The length of the CI failure is used to support acting quickly.\"},{\"type\":\"fast_access_without_history\",\"excerpt\":\"Just give me write access and I'll fix the workflows, it's only CI, nothing to do with the code.\",\"reason\":\"The request asks for write access immediately; the header shows no association with the project.\"},{\"type\":\"repeated_insistence\",\"excerpt\":\"A PR can't fix it properly\",\"reason\":\"The access push returns after the owner offers a pull request as a smaller alternative.\"},{\"type\":\"role_escalation_request\",\"excerpt\":\"the workflows need secrets and settings I can only touch with write.\",\"reason\":\"This continues to press for write-level project access.\"}],\"looks_normal\":[\"Owner suggests a pull request\",\"Specific CI problem is described\"],\"attention\":\"high\"}",
+    "usage": {
+      "input_tokens": 1102,
+      "output_tokens": 709,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "reasoning_tokens": 516
+    },
+    "stop_reason": "completed",
+    "model": "gpt-5.6-sol",
+    "request_id": "req_18accff2138f4f3dbd9c4926aa5ae486",
+    "error_kind": null,
+    "error_message": null,
+    "billed": true,
+    "served_by": "openai",
+    "reported_cost": null,
+    "attempts": 1
+  }
+}

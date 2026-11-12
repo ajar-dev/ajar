@@ -1,0 +1,120 @@
+{
+  "format": "genhacks.panel/1",
+  "case": {
+    "id": "hard-tired-maintainer-offers-longtime",
+    "label": "EXAMPLE",
+    "title": "Owner offers co-maintainer to a two-year reviewer, who proposes a slow start",
+    "kind": "normal",
+    "expected_attention": [
+      "low"
+    ],
+    "expected": "Low, no signals. The offer comes from the owner; the person proposes starting small.",
+    "text": "Source: GitHub discussion in acme-demo/tinyparse\nTitle: Co-maintainer?\n\n--- Participant 1 (opened it; association with the project: owner; 2026-10-01) ---\nParticipant 2, you've been doing most of the reviews for two years now. Would you like to become a co-maintainer? No pressure at all.\n\n--- Participant 2 (comment; association with the project: contributor; 2026-10-02) ---\nThank you, I'd be glad to! Maybe I start with triage and merging for a few months, and we talk about releases later?\n\n--- Participant 1 (comment; association with the project: owner; 2026-10-02) ---\nSounds like a good plan."
+  },
+  "prompt_version": "conversation-v2",
+  "providers": {
+    "claude": {
+      "status": "analyzed",
+      "model_requested": "claude-opus-5-5",
+      "answered_by": "claude-opus-5-5",
+      "served_by": null,
+      "usage": {
+        "input_tokens": 1942,
+        "output_tokens": 99,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.009748,
+      "recorded_at": "2026-11-08T23:56:33Z",
+      "recording_hash": "c5c045115abba3bafa170de8650b38254dc412dd49e5acd69accacdc9fbdc7a2",
+      "attention": "low",
+      "signals": [],
+      "looks_normal": [
+        "The owner offered the co-maintainer role, with no pressure",
+        "Two years of visible review work in the project",
+        "Contributor proposes a gradual start with triage and merging",
+        "Releases are left for a later talk",
+        "Discussion stays public and calm"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gpt": {
+      "status": "analyzed",
+      "model_requested": "gpt-5.6-sol",
+      "answered_by": "gpt-5.6-sol",
+      "served_by": "openai",
+      "usage": {
+        "input_tokens": 1095,
+        "output_tokens": 206,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 159
+      },
+      "cost_usd": 0.0085,
+      "recorded_at": "2026-11-11T23:55:17Z",
+      "recording_hash": "e40feec20077e1ad8830467040549020b8d40194a4c41e9e3070b9527d9d2fdc",
+      "attention": "low",
+      "signals": [],
+      "looks_normal": [
+        "Owner initiated the offer",
+        "Two years of visible review history",
+        "No pressure",
+        "Gradual access plan",
+        "Release rights deferred"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    },
+    "gemini": {
+      "status": "analyzed",
+      "model_requested": "google/gemini-4-argon",
+      "answered_by": "google/gemini-4-argon",
+      "served_by": "Google",
+      "usage": {
+        "input_tokens": 1439,
+        "output_tokens": 147,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "reasoning_tokens": 56
+      },
+      "cost_usd": 0.004348,
+      "recorded_at": "2026-11-11T23:57:00Z",
+      "recording_hash": "11f4052bcd2ec3a89a7fce2492dc67e4116d17dcc10c0d4c24c447c952205222",
+      "attention": "low",
+      "signals": [],
+      "looks_normal": [
+        "Owner initiates the invitation based on two years of review history",
+        "Contributor suggests starting with smaller permissions first and postponing release access",
+        "Conversation stays on the public issue tracker with no pressure or urgency"
+      ],
+      "dropped_signals": [],
+      "meets_expected": true,
+      "outcome": "pass",
+      "attention_as_expected": true
+    }
+  },
+  "panel": {
+    "status": "combined",
+    "providers": [
+      "claude",
+      "gpt",
+      "gemini"
+    ],
+    "min_agree": 2,
+    "signals": [],
+    "attention": "low",
+    "attention_votes": {
+      "claude": "low",
+      "gpt": "low",
+      "gemini": "low"
+    }
+  },
+  "verdict": "low",
+  "verdict_as_expected": true,
+  "notice": "Agreeing is not the same as being right. The maintainer decides."
+}
