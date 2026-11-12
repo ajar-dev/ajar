@@ -4,6 +4,7 @@ import { Scene } from './scene.js';
 import { renderReport } from './report.js';
 import { openExamples } from './examples.js';
 import { narrationSteps, logLines } from './narration.js';
+import { waitForServer } from './wake.js';
 
 const $ = id => document.getElementById(id);
 const hero = $('home'), scene = new Scene(hero), repoInput = $('repo');
@@ -92,8 +93,9 @@ function checkError(kind, status) {
     gh_outdated: 'The analysis server needs an update. Try a saved demo for now.',
     invalid_repository: 'Use a repository as owner/repo.',
     invalid_intent: 'The analysis server did not accept this request. No access conclusion was drawn.',
-    too_many_requests: 'Too many checks from this connection. Wait a minute and try again.',
+    too_many_requests: 'Too many checks in the last minute. Wait a minute and try again; no access conclusion was drawn.',
     busy: 'The analysis server reached its hourly check limit. Try again later; no access conclusion was drawn.',
+    daily_limit: 'The analysis server reached its daily check limit. Try again tomorrow (UTC); no access conclusion was drawn.',
     github_unreachable: 'The analysis server could not reach GitHub. Try again later; no access conclusion was drawn.',
     timeout: 'The check took too long on the server. No access conclusion was drawn. Please try again.',
     internal_error: 'The check could not finish on the server. No access conclusion or recommendation was produced.',
@@ -151,7 +153,7 @@ function runSimulation(data, whatIf) {
 }
 $('check-form').addEventListener('submit', async event => {
   event.preventDefault(); if (busy) return;
-  await sourceReady; if (busy) return;
+  if (!sourceChosen) await sourceReady; if (busy) return;
   let repo; try { repo = parseRepo(repoInput.value); } catch (error) { showError(error.message, true); return; }
   clearResult(); const token = requestId; repoInput.value = repo; updateSource(); setBusy(true); scene.prepare();
   $('shortcuts').hidden = true; clearLog('loading'); $('simulation-copy').hidden = false; $('simulation-kind').textContent = source === 'mock' ? 'LOADING A SAVED CHECK' : 'READING THE PUBLIC CONFIGURATION';
@@ -185,14 +187,21 @@ document.querySelectorAll('dialog').forEach(dialog => dialog.addEventListener('c
   if (event.target !== dialog) return; const rect = dialog.getBoundingClientRect();
   if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
 }));
-// 'auto': use the live API only when this page is served by the Ajar server.
+// 'auto': use the live API only when this page is served by the Ajar server. A sleeping server
+// gets up to config.wakeTotalMs to answer; meanwhile the badge says so instead of a mode.
 async function detectSource() {
   if (config.mode !== 'auto') return;
-  try {
-    const response = await fetch(`${config.apiBase.replace(/\/$/, '')}/api/health`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(config.healthTimeoutMs) });
-    const live = response.ok && (await response.json())?.status === 'ok';
-    if (live && !sourceChosen && !busy) { source = 'api'; updateSource(); }
-  } catch { /* No server here: stay on the saved demo, which is labeled as such. */ }
+  let waking = false;
+  const live = await waitForServer({
+    url: `${config.apiBase.replace(/\/$/, '')}/api/health`, fetch: (...args) => fetch(...args),
+    healthTimeoutMs: config.healthTimeoutMs, wakeTotalMs: config.wakeTotalMs,
+    wakeAttemptMs: config.wakeAttemptMs, wakeRetryMs: config.wakeRetryMs,
+    stop: () => sourceChosen,
+    onWaking: () => { if (sourceChosen) return; waking = true; $('source-label').textContent = 'Waking up the server…'; },
+  });
+  if (live && !sourceChosen && !busy) source = 'api';
+  // No server here: stay on the saved demo, which is labeled as such.
+  if (live || waking) updateSource();
 }
 const sourceReady = detectSource();
 updateSource(); scene.selectRole(roles.indexOf(role));

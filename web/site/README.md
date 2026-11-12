@@ -14,7 +14,7 @@ Open http://127.0.0.1:8780 (Saved demo only). For live checks, run the Ajar serv
 
 ## Saved demo and API
 
-`js/config.js` defaults to `mode: 'auto'`. On load the page asks `GET /api/health`: when the Ajar server answers (`python -m ajar.server`, see `../../docs/deploy.md`), it starts in Live API; on a plain static server or offline it stays on Saved demo. `'api'` and `'mock'` force one source. The header switch changes between Saved demo and Live API for the current page session. Saved demo contains the two supplied check outputs in `mock/`; it does not analyze arbitrary repositories or present saved results as live.
+`js/config.js` defaults to `mode: 'auto'`. On load the page asks `GET /api/health`: when the Ajar server answers (`python -m ajar.server`, see `../../docs/deploy.md`), it starts in Live API; on a plain static server (404) it stays on Saved demo. If the first try fails without a 404 (a sleeping server), the source badge reads "Waking up the server…" and the page keeps trying for up to 25 seconds in all (`js/wake.js`, settings in `js/config.js`) before staying on Saved demo. `'api'` and `'mock'` force one source. The header switch changes between Saved demo and Live API for the current page session. Saved demo contains the two supplied check outputs in `mock/`; it does not analyze arbitrary repositories or present saved results as live.
 
 If a live check fails, the page shows the error and offers a button to open a saved demo check instead. It never switches to saved data without that click, and a saved check is always labeled as such.
 

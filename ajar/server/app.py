@@ -6,6 +6,7 @@ AJAR_GITHUB_TOKEN environment variable and never appears in a response or a log 
 from __future__ import annotations
 
 import asyncio
+import math
 import logging
 import os
 import re
@@ -36,9 +37,14 @@ NAME_RE = re.compile(r"^[A-Za-z0-9._-]{1,100}$")
 
 CACHE_SECONDS = 600
 CACHE_MAX = 500
-PER_IP_LIMIT, PER_IP_WINDOW = 10, 60
-GLOBAL_LIMIT, GLOBAL_WINDOW = 200, 3600  # default; AJAR_HOURLY_LIMIT changes the limit
+# Defaults; each one changes with its variable. Only checks that read GitHub count (cache hits,
+# invalid input and replies without a token do not).
+PER_IP_LIMIT, PER_IP_WINDOW = 30, 60          # AJAR_PER_IP_LIMIT: per minute, per client address
+GLOBAL_LIMIT, GLOBAL_WINDOW = 200, 3600       # AJAR_HOURLY_LIMIT: per hour, whole server
+DAILY_LIMIT, DAY_SECONDS = 1000, 86400        # AJAR_DAILY_LIMIT: per UTC day, whole server
+PER_IP_LIMIT_ENV = "AJAR_PER_IP_LIMIT"
 GLOBAL_LIMIT_ENV = "AJAR_HOURLY_LIMIT"
+DAILY_LIMIT_ENV = "AJAR_DAILY_LIMIT"
 QUERY_TIMEOUT = 20
 MAX_PARALLEL = 4
 
@@ -51,6 +57,7 @@ MESSAGES = {
     "no_default_branch": "This repository has no default branch to analyze. Nothing was concluded.",
     "too_many_requests": "Too many checks. Wait a minute and try again.",
     "busy": "The server has reached its hourly check limit. Try again later.",
+    "daily_limit": "The server has reached its daily check limit. Try again tomorrow (UTC).",
     "rate_limited": "The server reached GitHub's API limit. Try again later. Nothing was concluded.",
     "gh_not_logged_in": "The server's GitHub connection is not configured. Nothing was concluded.",
     "github_unreachable": "The server could not reach GitHub. Try again later. Nothing was concluded.",
@@ -59,7 +66,7 @@ MESSAGES = {
 }
 STATUS = {
     "invalid_repository": 400, "invalid_intent": 400, "not_found": 404, "forbidden": 403,
-    "no_default_branch": 422, "too_many_requests": 429, "busy": 429, "rate_limited": 503,
+    "no_default_branch": 422, "too_many_requests": 429, "busy": 429, "daily_limit": 429, "rate_limited": 503,
     "gh_not_logged_in": 503, "github_unreachable": 502, "timeout": 504, "internal_error": 500,
 }
 # Core error kinds -> public kinds. Anything not listed is an internal error.
@@ -91,15 +98,28 @@ def valid_repo(value: str | None) -> str | None:
     return value
 
 
-def hourly_limit(value: str | None) -> int:
-    """Checks per hour that read GitHub. Unset, empty or not a positive integer: the default."""
-    text = (value or "").strip()
-    if not text:
-        return GLOBAL_LIMIT
+def env_limit(name: str, value: str | None, default: int) -> int:
+    """A limit from an environment variable. Unset: the default. Empty, zero, negative or not an
+    integer: the default and a warning in the log (the server still starts)."""
+    if value is None:
+        return default
+    text = value.strip()
     if text.isascii() and text.isdigit() and int(text) > 0:
         return int(text)
-    log.warning("%s=%r is not a positive integer: using %d", GLOBAL_LIMIT_ENV, text[:20], GLOBAL_LIMIT)
-    return GLOBAL_LIMIT
+    log.warning("%s=%r is not a positive integer: using %d", name, text[:20], default)
+    return default
+
+
+def hourly_limit(value: str | None) -> int:
+    return env_limit(GLOBAL_LIMIT_ENV, value, GLOBAL_LIMIT)
+
+
+def per_ip_limit(value: str | None) -> int:
+    return env_limit(PER_IP_LIMIT_ENV, value, PER_IP_LIMIT)
+
+
+def daily_limit(value: str | None) -> int:
+    return env_limit(DAILY_LIMIT_ENV, value, DAILY_LIMIT)
 
 
 TOKEN_ENV = "AJAR_GITHUB_TOKEN"
@@ -137,36 +157,73 @@ class Window:
     def __init__(self, limit: int, seconds: float):
         self.limit, self.seconds, self.hits = limit, seconds, deque()
 
-    def allow(self, now: float) -> bool:
+    def full(self, now: float) -> bool:
         while self.hits and self.hits[0] <= now - self.seconds:
             self.hits.popleft()
-        if len(self.hits) >= self.limit:
-            return False
+        return len(self.hits) >= self.limit
+
+    def add(self, now: float) -> None:
         self.hits.append(now)
-        return True
+
+    def retry_after(self, now: float) -> int:
+        """Whole seconds until the oldest hit leaves the window (at least 1)."""
+        return max(1, math.ceil(self.hits[0] + self.seconds - now)) if self.hits else 1
 
     def idle(self, now: float) -> bool:
         return not self.hits or self.hits[-1] <= now - self.seconds
 
 
+class Day:
+    """Counter for one UTC day: at most `limit` hits, back to zero at 00:00 UTC."""
+
+    def __init__(self, limit: int):
+        self.limit, self.day, self.count = limit, None, 0
+
+    def full(self, wall: float) -> bool:
+        day = int(wall // DAY_SECONDS)
+        if day != self.day:
+            self.day, self.count = day, 0
+        return self.count >= self.limit
+
+    def add(self) -> None:
+        self.count += 1
+
+    @staticmethod
+    def retry_after(wall: float) -> int:
+        """Whole seconds until the next 00:00 UTC (at least 1)."""
+        return max(1, math.ceil(DAY_SECONDS - wall % DAY_SECONDS))
+
+
 class Limits:
-    def __init__(self, clock: Callable[[], float], global_limit: int = GLOBAL_LIMIT):
-        self.clock = clock
+    """Per-IP (per minute), whole-server per hour and whole-server per UTC day. In memory, one
+    process. A check counts in all three only when all three allow it."""
+
+    def __init__(self, clock: Callable[[], float], global_limit: int = GLOBAL_LIMIT,
+                 ip_limit: int = PER_IP_LIMIT, day_limit: int = DAILY_LIMIT,
+                 wall_clock: Callable[[], float] = time.time):
+        self.clock, self.wall_clock, self.ip_limit = clock, wall_clock, ip_limit
         self.lock = threading.Lock()
         self.per_ip: dict[str, Window] = {}
         self.total = Window(global_limit, GLOBAL_WINDOW)
+        self.daily = Day(day_limit)
 
-    def allow_ip(self, ip: str) -> bool:
-        now = self.clock()
+    def take(self, ip: str) -> tuple[str, int] | None:
+        """None when the check may read GitHub (and it is counted); else (kind, Retry-After)."""
+        now, wall = self.clock(), self.wall_clock()
         with self.lock:
             if len(self.per_ip) > 10000:
                 self.per_ip = {k: w for k, w in self.per_ip.items() if not w.idle(now)}
-            window = self.per_ip.setdefault(ip, Window(PER_IP_LIMIT, PER_IP_WINDOW))
-            return window.allow(now)
-
-    def allow_global(self) -> bool:
-        with self.lock:
-            return self.total.allow(self.clock())
+            window = self.per_ip.setdefault(ip, Window(self.ip_limit, PER_IP_WINDOW))
+            if window.full(now):
+                return "too_many_requests", window.retry_after(now)
+            if self.total.full(now):
+                return "busy", self.total.retry_after(now)
+            if self.daily.full(wall):
+                return "daily_limit", self.daily.retry_after(wall)
+            window.add(now)
+            self.total.add(now)
+            self.daily.add()
+            return None
 
 
 class Cache:
@@ -194,7 +251,8 @@ class Cache:
 
 
 def create_app_from_env() -> FastAPI:
-    """The app as the deploy runs it: token from server_token(), limit from AJAR_HOURLY_LIMIT.
+    """The app as the deploy runs it: token from server_token(), limits from AJAR_PER_IP_LIMIT,
+    AJAR_HOURLY_LIMIT and AJAR_DAILY_LIMIT.
     Used by `python -m ajar.server` and by the root app.py (`uvicorn app:app`)."""
     token = server_token()
     if not token:
@@ -209,13 +267,20 @@ def default_check(repo: str, intent: str, token: str, deadline: float) -> dict:
 
 def create_app(token: str | None = None, check: Callable[[str, str, str, float], dict] = default_check,
                clock: Callable[[], float] = time.monotonic, site_dir: Path = SITE_DIR,
-               query_timeout: float = QUERY_TIMEOUT, global_limit: int | None = None) -> FastAPI:
+               query_timeout: float = QUERY_TIMEOUT, global_limit: int | None = None,
+               ip_limit: int | None = None, day_limit: int | None = None,
+               wall_clock: Callable[[], float] = time.time) -> FastAPI:
     if token is None:
         token = os.environ.get(TOKEN_ENV, "").strip() or None
     if global_limit is None:
         global_limit = hourly_limit(os.environ.get(GLOBAL_LIMIT_ENV))
+    if ip_limit is None:
+        ip_limit = per_ip_limit(os.environ.get(PER_IP_LIMIT_ENV))
+    if day_limit is None:
+        day_limit = daily_limit(os.environ.get(DAILY_LIMIT_ENV))
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
-    limits, cache = Limits(clock, global_limit), Cache(clock)
+    limits = Limits(clock, global_limit, ip_limit, day_limit, wall_clock)
+    cache = Cache(clock)
     parallel = asyncio.Semaphore(MAX_PARALLEL)
 
     def reply(kind: str | None, body: dict | None = None, headers: dict | None = None) -> JSONResponse:
@@ -238,9 +303,6 @@ def create_app(token: str | None = None, check: Callable[[str, str, str, float],
 
     @app.get("/api/check")
     async def api_check(request: Request, repo: str | None = None, intent: str | None = None):
-        ip = request.client.host if request.client else "unknown"
-        if not limits.allow_ip(ip):
-            return reply("too_many_requests", headers={"Retry-After": str(PER_IP_WINDOW)})
         if valid_repo(repo) is None:
             return reply("invalid_repository")
         if intent not in INTENTS:
@@ -251,8 +313,10 @@ def create_app(token: str | None = None, check: Callable[[str, str, str, float],
             return JSONResponse(cached[1], status_code=cached[0])
         if not token:
             return reply("gh_not_logged_in")
-        if not limits.allow_global():
-            return reply("busy", headers={"Retry-After": "600"})
+        ip = request.client.host if request.client else "unknown"
+        blocked = limits.take(ip)
+        if blocked:
+            return reply(blocked[0], headers={"Retry-After": str(blocked[1])})
         deadline = clock() + query_timeout
         try:
             async with parallel:

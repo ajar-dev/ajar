@@ -168,20 +168,97 @@ class ServerTests(unittest.TestCase):
 
     # Limits
     def test_per_ip_limit(self):
-        app = self.make()
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("AJAR_PER_IP_LIMIT", None)
+            app = self.make()
         client = self.client(app, "198.51.100.7")
-        for n in range(10):
+        for n in range(30):
             self.assertEqual(self.get(client, f"/api/check?repo=a/r{n}&intent=prepare-release").status_code, 200)
         blocked = self.get(client, "/api/check?repo=a/other&intent=prepare-release")
         self.assertEqual(blocked.status_code, 429)
         self.assertEqual(blocked.json()["error"]["kind"], "too_many_requests")
+        self.assertEqual(blocked.json()["error"]["message"], server.MESSAGES["too_many_requests"])
         self.assertEqual(blocked.headers.get("Retry-After"), "60")
-        # Cached and invalid requests count too; another address is not affected.
-        self.assertEqual(self.get(client, "/api/check?repo=a/r0&intent=prepare-release").status_code, 429)
-        self.assertEqual(self.get(self.client(app, "198.51.100.8"), "/api/check?repo=a/r0&intent=prepare-release").status_code, 200)
+        # Cached and invalid requests do not count and still answer; another address is not affected.
+        self.assertEqual(self.get(client, "/api/check?repo=a/r0&intent=prepare-release").status_code, 200)
+        self.assertEqual(self.get(client, "/api/check?repo=a/b/c&intent=prepare-release").status_code, 400)
+        self.assertEqual(self.get(self.client(app, "198.51.100.8"), "/api/check?repo=a/other&intent=prepare-release").status_code, 200)
         self.clock.now += 61
-        self.assertEqual(self.get(client, "/api/check?repo=a/other&intent=prepare-release").status_code, 200)
-        self.assertEqual(len(self.check.calls), 11)
+        self.assertEqual(self.get(client, "/api/check?repo=a/other2&intent=prepare-release").status_code, 200)
+        self.assertEqual(len(self.check.calls), 32)
+
+    def test_per_ip_limit_counts_only_reads_and_comes_from_the_environment(self):
+        with mock.patch.dict(os.environ, {"AJAR_PER_IP_LIMIT": "2"}):
+            app = self.make()
+        client = self.client(app, "198.51.100.9")
+        self.assertEqual(self.get(client, "/api/check?repo=a/p0&intent=prepare-release").status_code, 200)
+        for _ in range(5):  # cache hits: never counted
+            self.assertEqual(self.get(client, "/api/check?repo=a/p0&intent=prepare-release").status_code, 200)
+        self.clock.now += 20
+        self.assertEqual(self.get(client, "/api/check?repo=a/p1&intent=prepare-release").status_code, 200)
+        blocked = self.get(client, "/api/check?repo=a/p2&intent=prepare-release")
+        self.assertEqual((blocked.status_code, blocked.json()["error"]["kind"]), (429, "too_many_requests"))
+        self.assertEqual(blocked.headers.get("Retry-After"), "40")  # the first read leaves the window in 40 s
+        self.assertEqual(len(self.check.calls), 2)
+
+    def test_daily_limit_by_utc_day(self):
+        wall = Clock()
+        wall.now = 1_700_000_000.0 - 1_700_000_000.0 % 86400 + 86400 - 100  # 100 s before 00:00 UTC
+        with mock.patch.dict(os.environ, {"AJAR_DAILY_LIMIT": "3"}):
+            app = self.make(wall_clock=wall)
+        for n in range(3):
+            client = self.client(app, f"10.3.{n}.1")
+            self.assertEqual(self.get(client, f"/api/check?repo=a/d{n}&intent=prepare-release").status_code, 200)
+        client = self.client(app, "10.3.9.1")
+        blocked = self.get(client, "/api/check?repo=a/d9&intent=prepare-release")
+        self.assertEqual(blocked.status_code, 429)
+        self.assertEqual(blocked.json()["error"], {"kind": "daily_limit", "message": server.MESSAGES["daily_limit"]})
+        self.assertEqual(blocked.headers.get("Retry-After"), "100")
+        self.assertLess(len(server.MESSAGES["daily_limit"]), 80)
+        # A cache hit still answers and is not counted; the blocked check counted nowhere.
+        self.assertEqual(self.get(client, "/api/check?repo=a/d1&intent=prepare-release").status_code, 200)
+        self.assertEqual(len(self.check.calls), 3)
+        # The hourly window has room, but the day does not, even an hour later.
+        self.clock.now += 3601
+        wall.now += 50
+        self.assertEqual(self.get(client, "/api/check?repo=a/d9&intent=prepare-release").json()["error"]["kind"], "daily_limit")
+        wall.now += 51  # past 00:00 UTC: a new day
+        self.assertEqual(self.get(client, "/api/check?repo=a/d9&intent=prepare-release").status_code, 200)
+        self.assertEqual(len(self.check.calls), 4)
+
+    def test_daily_limit_default_is_1000(self):
+        wall = Clock()
+        wall.now = 1_700_000_000.0 - 1_700_000_000.0 % 86400 + 10
+        with mock.patch.dict(os.environ, {}, clear=False):
+            for name in ("AJAR_DAILY_LIMIT", "AJAR_HOURLY_LIMIT", "AJAR_PER_IP_LIMIT"):
+                os.environ.pop(name, None)
+            app = self.make(wall_clock=wall, global_limit=100000, ip_limit=100000)
+        client = self.client(app)
+        for n in range(1000):
+            self.assertEqual(client.get(f"/api/check?repo=a/x{n}&intent=prepare-release").status_code, 200)
+        self.assertEqual(client.get("/api/check?repo=a/x-last&intent=prepare-release").json()["error"]["kind"], "daily_limit")
+
+    def test_hourly_limit_answers_with_retry_after(self):
+        app = self.make(global_limit=1)
+        self.assertEqual(self.get(self.client(app, "10.4.0.1"), "/api/check?repo=a/h0&intent=prepare-release").status_code, 200)
+        self.clock.now += 600
+        blocked = self.get(self.client(app, "10.4.0.2"), "/api/check?repo=a/h1&intent=prepare-release")
+        self.assertEqual((blocked.status_code, blocked.json()["error"]["kind"]), (429, "busy"))
+        self.assertEqual(blocked.headers.get("Retry-After"), "3000")
+
+    def test_new_limits_bad_values_use_the_default_and_warn(self):
+        for name, read, default in (("AJAR_PER_IP_LIMIT", server.per_ip_limit, 30),
+                                    ("AJAR_DAILY_LIMIT", server.daily_limit, 1000)):
+            self.assertEqual(read(None), default, name)
+            self.assertEqual(read(" 7 "), 7, name)
+            for bad in ("", "  ", "0", "-5", "abc", "1.5", "1e9", "²"):
+                with self.assertLogs("ajar.server", level="WARNING") as logs:
+                    self.assertEqual(read(bad), default, (name, bad))
+                self.assertIn(name, logs.output[0])
+            # And the server starts with the default.
+            with mock.patch.dict(os.environ, {name: "nope"}), self.assertLogs("ajar.server", level="WARNING"):
+                app = self.make()
+            self.assertEqual(self.get(self.client(app), "/api/check?repo=a/v&intent=prepare-release").status_code, 200)
 
     def test_global_limit_counts_only_reads_from_github(self):
         with mock.patch.dict(os.environ, {}, clear=False):

@@ -128,7 +128,9 @@ class FakeImage extends FakeElement {
   }
 }
 // Installs the fake globals. Returns a handle to drive animation frames and inspect the page.
-export function installFakeDom({ width = 1528, height = 698, files = {} } = {}) {
+// `health(attempt)` answers GET /api/health: return { ok, status, body } or throw (no connection).
+// Default: 404, like a plain static host with no Ajar server.
+export function installFakeDom({ width = 1528, height = 698, files = {}, health = () => ({ ok: false, status: 404 }) } = {}) {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const doc = { width, height, listeners: {}, hidden: false, rects: {} };
   const root = new FakeElement('html', doc); parseInto(root, html);
@@ -147,7 +149,7 @@ export function installFakeDom({ width = 1528, height = 698, files = {} } = {}) 
   });
   // Layout boxes the fit code measures (class name -> rect), roughly the desktop page.
   doc.rects = { hero: { x: 0, y: 0, width, height }, 'hero-panel': { x: 46, y: 84, width: 474, height: 420 }, 'site-header': { x: 0, y: 0, width, height: 88 }, 'hero-footer': { x: 25, y: height - 47, width: width - 50, height: 32 } };
-  let frames = [], now = 0;
+  let frames = [], now = 0, healthCalls = 0;
   const media = query => ({ matches: /min-width:\s*761px/.test(query) ? width >= 761 : /max-width:\s*600px/.test(query) ? width <= 600 : false, media: query, addEventListener() {}, removeEventListener() {} });
   const g = globalThis, saved = {};
   const set = (k, v) => { saved[k] = Object.getOwnPropertyDescriptor(g, k); Object.defineProperty(g, k, { value: v, configurable: true, writable: true }); };
@@ -162,6 +164,10 @@ export function installFakeDom({ width = 1528, height = 698, files = {} } = {}) 
   set('scrollTo', () => {});
   set('fetch', async url => {
     const path = String(url).replace(/^\.?\//, '');
+    if (path === 'api/health') {
+      const answer = await health(healthCalls++);
+      return { ok: answer.ok, status: answer.status, json: async () => { if (answer.body === undefined) throw new SyntaxError('not JSON'); return answer.body; } };
+    }
     if (!(path in files)) throw new TypeError(`fake fetch: no file for ${path}`);
     return { ok: true, status: 200, json: async () => JSON.parse(JSON.stringify(files[path])) };
   });
@@ -171,6 +177,7 @@ export function installFakeDom({ width = 1528, height = 698, files = {} } = {}) 
     // Run queued animation frames, advancing the clock by `step` ms each time.
     runFrames(count, step = 33) { for (let i = 0; i < count && frames.length; i++) { const queue = frames; frames = []; now += step; queue.forEach(cb => cb(now)); } },
     pending: () => frames.length,
+    healthCalls: () => healthCalls,
     restore() { for (const [k, d] of Object.entries(saved)) { if (d) Object.defineProperty(g, k, d); else delete g[k]; } },
   };
 }
