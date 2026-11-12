@@ -71,6 +71,28 @@ export function modelFor(data, role, whatIf = false) {
   };
   return { role, rank, caps, outcome, route: outcome === 'unavailable' ? [] : route, whatIf, selected, detail, summary: labels[outcome] };
 }
+// The report's one-line summary in plain English, built from the result's fields
+// (decision, roles, intent, capability statuses), never from its free text or the
+// repository name. Same rule for the saved demos and for live checks.
+const intentWords = { 'prepare-release': 'prepare the release', 'review-only': 'review pull requests and organize issues' };
+export function plainSummary(data) {
+  const r = data?.recommendation || {}, task = intentWords[data?.intent?.id] || 'cover this request';
+  const role = r.smallest_role, now = r.role_now, Role = title(role);
+  const give = now ? `Give ${now} for now.` : 'Give no role for now; take changes as pull requests from a fork.';
+  const reach = id => data?.roles?.[role]?.capabilities?.find(c => c.id === id)?.status;
+  switch (r.decision) {
+    case 'harden_first': return `${Role} is enough to ${task}, but it can also reach a credential with no approval step. ${give}`;
+    case 'confirm_first': return `${Role} is enough to ${task}, but some settings could not be read, so a path to a credential is not ruled out. ${give}`;
+    case 'grant_now': return credentialIds.some(id => reach(id) === 'gated')
+      ? `${Role} is enough to ${task}, and it reaches a credential only after another person approves. Give ${now}, with the protections below.`
+      : `${Role} is enough to ${task}, and it reaches no credential in this check. Give ${now}, with the protections below.`;
+    case 'no_role_needed': return data?.intent?.id === 'review-only'
+      ? 'No role is needed: reviews and comments on a public repository work without access.'
+      : 'No role is needed for this request on this repository.';
+    case 'no_role_confirmed': return `No role could be confirmed to ${task} in this check. ${give}`;
+    default: return 'See the capabilities below.';
+  }
+}
 export function pathText(model) {
   if (model.outcome !== 'reachable') return model.summary;
   const c = model.selected;

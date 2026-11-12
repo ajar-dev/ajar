@@ -4,6 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { openBrowser, MEASURE } from './browser-harness.mjs';
+import { TAGS, SCREENS } from './tag-sizes.mjs';
 
 let browser = null, reason = '';
 try { browser = await openBrowser(); if (!browser) reason = 'no Chromium found (set AJAR_CHROME)'; }
@@ -99,4 +100,51 @@ test('text sizes: nothing under 13 px, body copy at least 16 px (15 px on a phon
     }
     await page.close();
   }
+});
+
+// Name tags (tests/tags.test.mjs checks every frame with these sizes and scales): the page
+// draws tags no larger, and the world no smaller, than tests/tag-sizes.mjs says.
+const TAG_STATE = `(() => ({ scale: document.querySelector('#world').getBoundingClientRect().width / 2880,
+  tags: [...document.querySelectorAll('.actor-label')].map(e => [e.offsetWidth, e.offsetHeight]) }))()`;
+test('name tags and world scale match the sizes the every-frame tag test uses', { skip }, async () => {
+  for (const [w, h, idle, run, done] of SCREENS) {
+    const page = await browser.page(w, h), size = TAGS[w <= 600 ? 'narrow' : 'wide'];
+    const fits = (state, s, scale, label) => {
+      assert.ok(state.scale >= scale - .002, `${w}x${h} ${label}: world scale ${state.scale.toFixed(3)} < ${scale}`);
+      state.tags.forEach(([tw, th], i) => assert.ok(tw <= s.w[i] && th <= s.h, `${w}x${h} ${label}: tag ${i} is ${tw}x${th}`));
+    };
+    await page.evaluate(MEASURE);
+    fits(await page.evaluate(TAG_STATE), size, idle, 'start');
+    await page.evaluate(`(async () => { document.querySelector('#check-form').requestSubmit(); await new Promise(r => setTimeout(r, 3000)); })()`);
+    fits(await page.evaluate(TAG_STATE), size, run, 'during the check');
+    assert.equal(await page.evaluate(finishCheck('write')), 'done');
+    fits(await page.evaluate(TAG_STATE), size.inside, done, 'result');
+    // In the vault the tags stay readable: none under another tag or a door caption.
+    const covered = await page.evaluate(`(() => {
+      const touch = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      const tags = [...document.querySelectorAll('.actor-label')].filter(t => +getComputedStyle(t).opacity > .1).map(t => t.getBoundingClientRect());
+      const captions = [...document.querySelectorAll('.door-button>span')].map(c => c.getBoundingClientRect());
+      return { shown: tags.length, covered: tags.filter((t, i) => captions.some(c => touch(t, c)) || tags.some((u, j) => j !== i && touch(t, u))).length };
+    })()`);
+    assert.deepEqual(covered, { shown: 3, covered: 0 }, `${w}x${h}: tags in the vault`);
+    await page.close();
+  }
+});
+test('during a whole Write check on 1280x720, no two visible name tags overlap in any painted frame', { skip }, async () => {
+  const page = await browser.page(1280, 720);
+  await page.evaluate(MEASURE);
+  const found = await page.evaluate(`(async () => {
+    document.querySelector('#check-form').requestSubmit();
+    const copy = document.querySelector('#simulation-copy'), found = [];
+    const touch = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    for (let i = 0; i < 3000 && copy.dataset.phase !== 'done'; i++) {
+      await new Promise(r => requestAnimationFrame(r));
+      const tags = [...document.querySelectorAll('.actor')].map(el => { const tag = el.querySelector('.actor-label'); return { r: tag.getBoundingClientRect(), seen: +getComputedStyle(el).opacity * +getComputedStyle(tag).opacity }; });
+      for (let a = 0; a < 3; a++) for (let b = a + 1; b < 3; b++) if (tags[a].seen > .1 && tags[b].seen > .1 && touch(tags[a].r, tags[b].r)) found.push(a + '/' + b + ' at frame ' + i);
+    }
+    return { found, done: copy.dataset.phase };
+  })()`);
+  assert.equal(found.done, 'done');
+  assert.deepEqual(found.found, []);
+  await page.close();
 });

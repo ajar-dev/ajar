@@ -1,10 +1,11 @@
 import { leisureState,simulationFrame,resultFrame,doorCenters,choreography } from './motion.js';
 import { buildTimeline,progressAt } from './timeline.js';
-import { seesawMarkup,entryPropsMarkup } from './props.js';
+import { seesawMarkup,entryPropsMarkup,groundMarkup } from './props.js';
 import { layoutFor,houseTransform,sceneBounds } from './geometry.js';
 import { placeWorld,freeRegion } from './stage-fit.js';
 import { SpritePlayer,loadBank } from './sprite-player.js';
 import { AnimationClock } from './animation-clock.js';
+import { placeTags } from './tags.js';
 const names=['claude','chatgpt','gemini'],labels=['Claude','GPT','Gemini'];
 const colors=['#E8916A','#93A3F0','#86ACF2'],roles=['Read','Triage','Write','Maintain'];
 // How brightly a place is lit once a visit reports on it: a reached place glows warm,
@@ -20,6 +21,7 @@ export class Scene {
     this.clock=new AnimationClock();this.lastPaint=0;this.idleMs=0;this.resultMs=0;this.generation=0;
     this.ready=false;this.inView=true;this.scale=1;
     this.structure=document.createElement('div');this.structure.className='house-structure';
+    this.bg.querySelector('img[src$="park.webp"]').insertAdjacentHTML('afterend',groundMarkup(this.layout));
     this.structure.append(this.bg.querySelector('img[src$="house.webp"]'));this.bg.append(this.structure);
     this.structure.style.transform=houseTransform(this.layout);this.structure.insertAdjacentHTML('beforeend',entryPropsMarkup());
     this.entries=[...this.structure.querySelectorAll('[data-entry-id]')].map(group=>({id:group.dataset.entryId,kind:group.dataset.entryKind,group,panel:group.querySelector('[data-entry-panel]')}));
@@ -37,7 +39,7 @@ export class Scene {
       const image=new Image();image.alt='';image.decoding='async';sprite.append(image);
       const label=document.createElement('span');label.className='actor-label';label.style.setProperty('--actor-color',colors[i]);label.textContent=labels[i];
       body.append(sprite,label);anchor.append(body);this.fg.append(anchor);
-      return{anchor,body,sprite,image,player:new SpritePlayer(image,name)};
+      return{anchor,body,sprite,image,label,player:new SpritePlayer(image,name),size:new Map()};
     });
     this.doorItems=doorCenters.map((center,i)=>{
       // Warm light behind each door shows through the gaps around it (the logo's idea).
@@ -58,11 +60,11 @@ export class Scene {
       else{this.paintCurrent();this.start();}
     });
     this.viewport=matchMedia('(max-width:600px)');this.viewport.addEventListener('change',()=>this.reflow());
-    this.resize=new ResizeObserver(()=>{this.scale=this.fg.clientWidth/2880;this.paintCurrent();});this.resize.observe(this.fg);
+    this.resize=new ResizeObserver(()=>{this.scale=this.fg.clientWidth/2880;this.actors.forEach(a=>a.size.clear());this.captions=null;this.paintCurrent();});this.resize.observe(this.fg);
     this.frame=hero.querySelector('.scene-frame');this.wide=matchMedia('(min-width:761px)');
     this.fitParts=[hero,hero.querySelector('.hero-panel'),hero.querySelector('.site-header'),hero.querySelector('.hero-footer')];
     this.fitObserver=new ResizeObserver(()=>this.fit());this.fitParts.forEach(el=>this.fitObserver.observe(el));this.fitParts[1]?.addEventListener('transitionend',()=>this.fit());
-    this.wide.addEventListener('change',()=>this.fit());addEventListener('resize',()=>this.fit());document.fonts?.ready.then(()=>this.fit());this.fit();
+    this.wide.addEventListener('change',()=>this.fit());addEventListener('resize',()=>this.fit());document.fonts?.ready.then(()=>{this.actors.forEach(a=>a.size.clear());this.captions=null;this.fit();this.paintCurrent();});this.fit();
     this.intersection=new IntersectionObserver(([entry])=>{this.inView=entry.isIntersecting;if(this.inView)this.start();else this.stop();});this.intersection.observe(hero);
     document.addEventListener('visibilitychange',()=>{if(document.hidden)this.stop();else this.start();});
     const check=document.querySelector('#check-button');
@@ -98,6 +100,23 @@ export class Scene {
     data(item.anchor,'target',a.target||'');
     item.player.draw(a.red?'red':'normal',a.pose,this.clock.elapsed,this.reduce.matches);
   }
+  // Name tags never overlap (js/tags.js): measured once per state, placed every paint.
+  setTags(actors) {
+    const scale=this.scale||1,items=actors.map((a,i)=>{
+      const item=this.actors[i],key=String(Boolean(a.inside));
+      if(!item.size.has(key))item.size.set(key,{w:item.label.offsetWidth,h:item.label.offsetHeight});
+      const {w,h}=item.size.get(key);
+      return{x:a.x*scale,y:a.y*scale,w,h,opacity:a.opacity??1,moving:Boolean(a.moving),head:126*scale*(a.scale??1)};
+    });
+    // Door captions, in the same px as the characters (measured once per layout).
+    if(!this.captions){const f=this.fg.getBoundingClientRect();this.captions=this.doorItems.map(d=>{const r=d.marker.firstChild.getBoundingClientRect();return{x0:r.left-f.left,x1:r.right-f.left,y0:r.top-f.top,y1:r.bottom-f.top};});}
+    placeTags(items,this.captions).forEach((tag,i)=>{
+      const label=this.actors[i].label;
+      style(label,'opacity',tag.alpha.toFixed(3));
+      style(label,'transform',tag.up?`translate(-50%,${(tag.top-3).toFixed(1)}px)`:'translateX(-50%)');
+      data(this.actors[i].anchor,'tag',tag.up?'up':'');
+    });
+  }
   setDoor(i,open,sign='') {
     const d=this.doorItems[i];
     if(open!==d.open){d.open=open;d.image.src=`assets/scene/door-${open?'ajar':'closed'}.webp`;d.image.style.width=`${(open?94:122)/28.8}%`;d.image.style.left=`${(d.center-(open?65:61))/28.8}%`;data(d.light,'open',String(open));}
@@ -132,7 +151,7 @@ export class Scene {
   renderLeisure() {
     this.frozen=leisureState(this.idleMs/1000,this.reduce.matches,this.layout);
     attr(this.beam,'transform',`translate(1440 1450) rotate(${this.frozen.angle.toFixed(3)})`);
-    this.frozen.actors.forEach((a,i)=>this.setActor(i,a));data(this.hero,'sceneStage','playing-together');
+    this.frozen.actors.forEach((a,i)=>this.setActor(i,a));this.setTags(this.frozen.actors);data(this.hero,'sceneStage','playing-together');
   }
   prepare(){if(this.mode==='idle')this.renderLeisure();this.mode='prepared';this.stop();data(this.hero,'sceneStage','preparing');}
   reset() {
@@ -142,7 +161,8 @@ export class Scene {
   }
   selectRole(index){this.doorItems.forEach((d,i)=>attr(d.marker,'aria-pressed',String(i===index)));}
   reflow() {
-    this.layout=layoutFor(innerWidth);this.structure.style.transform=this.markers.style.transform=houseTransform(this.layout);
+    this.layout=layoutFor(innerWidth);this.captions=null;this.structure.style.transform=this.markers.style.transform=houseTransform(this.layout);
+    this.bg.querySelector('.ground-layer').outerHTML=groundMarkup(this.layout);
     this.fg.querySelector('.playground-layer').remove();this.fg.insertAdjacentHTML('afterbegin',seesawMarkup(this.layout));this.beam=this.fg.querySelector('[data-prop="seesaw-beam"]');
     this.frozen=leisureState(this.idleMs/1000,this.reduce.matches,this.layout);attr(this.beam,'transform',`translate(1440 1450) rotate(${this.frozen.angle.toFixed(3)})`);this.paintCurrent();
   }
@@ -150,7 +170,7 @@ export class Scene {
     if(this.active)this.drawProgress(progressAt(this.active.timeline,this.active.elapsed),this.active.elapsed);
     else if(this.mode==='result'&&this.lastModel)this.drawResult();
     else if(this.mode==='idle')this.renderLeisure();
-    else if(this.frozen)this.frozen.actors.forEach((a,i)=>this.setActor(i,a));
+    else if(this.frozen){this.frozen.actors.forEach((a,i)=>this.setActor(i,a));this.setTags(this.frozen.actors);}
   }
   start(){if(!this.raf&&this.ready&&!document.hidden&&this.inView&&this.mode!=='prepared'&&!this.reduce.matches){this.clock.pause();this.lastPaint=this.clock.elapsed;this.raf=requestAnimationFrame(now=>this.tick(now));}}
   stop(){cancelAnimationFrame(this.raf);this.raf=null;this.clock.pause();this.lastPaint=this.clock.elapsed;}
@@ -179,7 +199,7 @@ export class Scene {
     }).catch(()=>{if(generation===this.generation)onError('The animation assets could not load. Reload the page and try again.');});
   }
   applyFrame(f) {
-    data(this.hero,'sceneStage',f.stage);this.actors.forEach((_,i)=>this.setActor(i,{...f.actors[i],inside:f.inside,target:f.locations?.[i]}));
+    data(this.hero,'sceneStage',f.stage);const actors=f.actors.map((a,i)=>({...a,inside:f.inside,target:f.locations?.[i]}));actors.forEach((a,i)=>this.setActor(i,a));this.setTags(actors);
     this.doorItems.forEach((_,i)=>this.setDoor(i,Boolean(f.openDoor&&i===this.lastModel.rank),['blocked','approval','unknown'].includes(f.stage)&&i===this.lastModel.rank?f.stage==='unknown'?'?':'lock':''));this.setEntries(f);
   }
   // p: choreography progress; ms: elapsed simulation time (narration lines are released by time).

@@ -97,11 +97,11 @@ test('Claude tries the handle when checking release automation at a door, and la
   assert.ok(found.length>0,'no handle visit by Claude in any role');
   for(const [model,door] of found)for(const width of [390,1280]){
     const plan=choreography(model),l=layoutFor(width),start=leisureState(0,false,l);
-    const mid=simulationFrame(model,(door.t1+TIMING.contact/2)/plan.total,start,l).actors[0];
+    const mid=simulationFrame(model,(door.at+TIMING.contact/2)/plan.total,start,l).actors[0];
     assert.equal(mid.pose,'handle');
     const ground=housePoint({x:0,y:1400},l).y;
     assert.ok(Math.abs((ground-mid.y)-Math.max(0,111*l.house.scale-88))<1e-6);
-    const after=simulationFrame(model,(door.t1+TIMING.contact+1)/plan.total,start,l).actors[0];
+    const after=simulationFrame(model,(door.at+TIMING.contact+1)/plan.total,start,l).actors[0];
     assert.ok(Math.abs(after.y-ground)<1e-6||after.pose!=='idle');
   }
 });
@@ -114,7 +114,7 @@ test('at the end each character goes in by a way the result opened; with one way
     const ends=plan.legs.map(legs=>legs.find(l=>l.end));
     for(const e of ends)assert.ok(keys.includes(e.to),`${ways}: ${e.to}`);
     assert.deepEqual([...new Set(ends.map(e=>e.to))].sort(),[...keys].sort(),`${ways}: every open way is used`);
-    const arrivals=ends.map(e=>e.t1).sort((a,b)=>a-b);
+    const arrivals=ends.map(e=>e.at).sort((a,b)=>a-b);
     for(let k=1;k<3;k++)assert.ok(arrivals[k]-arrivals[k-1]>=TIMING.stagger-1e-9,`${ways}: one after another`);
     assert.equal(arrivals[0],plan.vaultAt);
     const f=simulationFrame(m,1);assert.ok(f.inside);assert.ok(f.actors.every(a=>a.opacity===1));

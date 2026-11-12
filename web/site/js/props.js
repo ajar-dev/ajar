@@ -82,3 +82,71 @@ export function entryPropsMarkup() {
     ${ladderMarkup('left-roof-ladder',left.x-54,roof.y+70)}${ladderMarkup('right-roof-ladder',right.x+60,roof.y+70)}
   </svg>`;
 }
+// The ground in front of the house, at night: it covers the plain lawn below the scene
+// (on wide, low screens that was a quarter of the screen) with a stone path from the
+// house toward the viewer, small warm path lights, grass in silhouette and a few
+// fireflies. Drawn in the same grid, far past the world's edges and bottom, so it fills
+// the hero on any screen. Nothing here sits where a character stands or walks.
+export function groundMarkup(layout) {
+  const h = layout.house, gx = x => x * h.scale + h.x, G = 1400 * h.scale + h.y;
+  const s = h.scale / 1.25, P = Math.max(4, Math.round(5 * s));
+  let seed = 7;
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const parts = [];
+  // Soil: plain from just under the porch down, with dithered rows so it is not flat.
+  parts.push(r(-2880, G + 14 * s, 8640, 4000, '#121b28'));
+  for (let y = G + 14 * s, k = 0; y < G + 900; y += P * 3, k++) {
+    const shade = k < 2 ? '#16202e' : '#0f1723';
+    for (let x = -2880 + (k % 2) * P * 4; x < 5760; x += P * 8) parts.push(r(x, y, P, P, shade));
+  }
+  // The path: flat stones from the house (between the Triage and Write doors) toward the
+  // viewer, wider as they come closer.
+  const top = gx(1440), stones = [];
+  for (let k = 0; k < 9; k++) {
+    const t = k / 8, y = G + (26 + 52 * k + 9 * k * k) * s, w = (150 + 420 * t) * s, cx = top - 160 * t * t * s;
+    const sh = (24 + 40 * t) * s;
+    stones.push(r(Math.round(cx - w / 2), Math.round(y), Math.round(w * .46), Math.round(sh), '#2d2a3b'));
+    stones.push(r(Math.round(cx + w * .04), Math.round(y + sh * .2), Math.round(w * .46), Math.round(sh), '#312e40'));
+    stones.push(r(Math.round(cx - w / 2), Math.round(y), Math.round(w * .46), Math.max(2, Math.round(sh * .18)), '#3b3749'));
+  }
+  // Path lights: a post and a warm lamp on each side, with a soft glow on the ground.
+  const lights = [];
+  for (const k of [1, 3, 5, 8]) {
+    const t = k / 8, y = G + (26 + 52 * k + 9 * k * k) * s, w = (150 + 420 * t) * s, cx = top - 160 * t * t * s, size = (1.1 + 1.5 * t) * s;
+    for (const side of [-1, 1]) {
+      const x = Math.round(cx + side * (w / 2 + 34 * size)), postH = 46 * size, lamp = 14 * size;
+      lights.push(`<ellipse cx="${x}" cy="${Math.round(y + postH * .55)}" rx="${Math.round(70 * size)}" ry="${Math.round(20 * size)}" fill="url(#lamp-pool)"/>`);
+      lights.push(`<circle class="lamp-glow" cx="${x}" cy="${Math.round(y - postH * .45)}" r="${Math.round(34 * size)}" fill="url(#lamp-glow)"/>`);
+      lights.push(r(Math.round(x - 3 * size), Math.round(y - postH * .4), Math.max(3, Math.round(6 * size)), Math.round(postH), '#0a0f17'));
+      lights.push(r(Math.round(x - lamp / 2), Math.round(y - postH * .4 - lamp), Math.round(lamp), Math.round(lamp), '#f2a24c'));
+      lights.push(r(Math.round(x - lamp / 4), Math.round(y - postH * .4 - lamp * .75), Math.round(lamp / 2), Math.round(lamp / 2), '#ffe2a6'));
+      lights.push(r(Math.round(x - lamp * .7), Math.round(y - postH * .4 - lamp - 4 * size), Math.round(lamp * 1.4), Math.max(3, Math.round(5 * size)), '#0a0f17'));
+    }
+  }
+  // Grass in silhouette: small tufts on the soil, taller ones along the bottom edge.
+  const grass = [];
+  const tuft = (x, y, size, fill) => {
+    const u = Math.max(2, Math.round(P * size));
+    grass.push(r(x, y - u * 3, u, u * 3, fill), r(x - u * 2, y - u * 2, u, u * 2, fill), r(x + u * 2, y - u * 2, u, u * 2, fill), r(x - u, y - u, u * 4, u, fill));
+  };
+  for (let i = 0; i < 420; i++) {
+    const x = Math.round(-2880 + rand() * 8640), d = rand(), y = Math.round(G + (50 + d * d * 560) * s);
+    if (Math.abs(x - (top - 80 * d * d * s)) < (130 + 260 * d) * s) continue;
+    tuft(x, y, .8 + d * 1.2, d > .5 ? '#0a111b' : '#0d1520');
+  }
+  for (let x = -2880; x < 5760; x += Math.round((26 + rand() * 30) * s)) tuft(x, Math.round(G + (640 + rand() * 60) * s), 1.6 + rand() * 1.2, '#070c14');
+  // Fireflies.
+  const flies = [];
+  for (let i = 0; i < 18; i++) {
+    const x = Math.round(-600 + rand() * 4000), y = Math.round(G + (70 + rand() * 260) * s);
+    flies.push(`<rect class="firefly" style="animation-delay:-${(rand() * 6).toFixed(2)}s" x="${x}" y="${y}" width="${P}" height="${P}" fill="#ffd27a"/>`);
+  }
+  return `<svg class="ground-layer" viewBox="0 0 2880 1800" aria-hidden="true">
+    <defs>
+      <radialGradient id="lamp-glow"><stop offset="0" stop-color="#ffc06a" stop-opacity=".55"/><stop offset="1" stop-color="#ffc06a" stop-opacity="0"/></radialGradient>
+      <radialGradient id="lamp-pool"><stop offset="0" stop-color="#f2a24c" stop-opacity=".28"/><stop offset="1" stop-color="#f2a24c" stop-opacity="0"/></radialGradient>
+    </defs>
+    <g shape-rendering="crispEdges">${parts.join('')}${stones.join('')}${grass.join('')}</g>
+    ${lights.join('')}${flies.join('')}
+  </svg>`;
+}

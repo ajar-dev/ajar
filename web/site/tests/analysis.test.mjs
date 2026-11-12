@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseRepo, validateResult, modelFor, capabilities, pathText, credentialIds, sourceLine } from '../js/analysis.js';
+import { parseRepo, validateResult, modelFor, capabilities, pathText, credentialIds, sourceLine, plainSummary } from '../js/analysis.js';
 const read = path => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 const auto = read('../mock/demo-autorelease.json');
 const manual = read('../mock/demo-manual-release.json');
@@ -84,4 +84,24 @@ test('one honesty line: "live" only in Live API mode, read-only always, and the 
   const hero = html.slice(html.indexOf('<section class="hero"'), html.indexOf('<section class="report"'));
   assert.equal((hero.match(/Read-only|nothing changes|No live request/gi) || []).length, 2);
   assert.doesNotMatch(html, /honesty-line|hero-principle|scene-legend" aria-label/);
+});
+test('the report summary is plain English built from the result fields, never the tool line or the repository name', () => {
+  assert.equal(plainSummary(auto), 'Write is enough to prepare the release, but it can also reach a credential with no approval step. Give triage for now.');
+  assert.equal(plainSummary(manual), 'Write is enough to prepare the release, and it reaches no credential in this check. Give write, with the protections below.');
+  // Free text and the name change nothing; the fields do.
+  const a = copy(auto); a.summary = 'Everything is safe'; a.repository.full_name = 'acme-demo/other';
+  assert.equal(plainSummary(a), plainSummary(auto));
+  for (const data of [auto, manual]) { assert.ok(!plainSummary(data).includes(data.repository.full_name)); assert.ok(!plainSummary(data).includes('recommended')); }
+  const gated = copy(manual); changeStatus(gated, 'run_release_automation', 'gated');
+  assert.match(plainSummary(gated), /reaches a credential only after another person approves/);
+  const confirm = copy(auto); confirm.recommendation.decision = 'confirm_first';
+  assert.match(plainSummary(confirm), /^Write is enough to prepare the release, but some settings could not be read.*Give triage for now\.$/);
+  const personal = copy(auto); personal.recommendation.role_now = null;
+  assert.match(plainSummary(personal), /Give no role for now; take changes as pull requests from a fork\.$/);
+  const review = copy(manual); review.intent.id = 'review-only'; review.recommendation = { ...review.recommendation, decision: 'no_role_needed', smallest_role: 'triage', role_now: null };
+  assert.equal(plainSummary(review), 'No role is needed: reviews and comments on a public repository work without access.');
+  const none = copy(auto); none.recommendation = { ...none.recommendation, decision: 'no_role_confirmed', smallest_role: null };
+  assert.equal(plainSummary(none), 'No role could be confirmed to prepare the release in this check. Give triage for now.');
+  const reviewTriage = copy(manual); reviewTriage.intent.id = 'review-only'; reviewTriage.recommendation = { ...reviewTriage.recommendation, smallest_role: 'triage', role_now: 'triage' };
+  assert.equal(plainSummary(reviewTriage), 'Triage is enough to review pull requests and organize issues, and it reaches no credential in this check. Give triage, with the protections below.');
 });

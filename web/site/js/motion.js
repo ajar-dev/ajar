@@ -38,8 +38,8 @@ export function leisureState(seconds,reduced=false,layout=layoutFor(1280)) {
 // Milliseconds. gap: between two narration lines. first: from the opening line to the
 // first visit (the characters notice, leave the seesaw and cross the courtyard).
 // contact: how long a character stays in its contact pose. stagger: one character
-// after the other at a way in. walk/fly: calm travel speed in grid units per ms.
-export const TIMING=Object.freeze({gap:1400,first:2100,react:500,contact:900,stagger:450,enter:420,inside:300,settle:1000,walk:.3,fly:.36,minMove:700});
+// after the other at the ways in; through: the same way in, once the one before is through. walk/fly: calm travel speed in grid units per ms.
+export const TIMING=Object.freeze({gap:1400,first:2100,react:500,contact:900,stagger:450,through:600,enter:420,inside:300,settle:1000,walk:.3,fly:.36,minMove:700});
 
 // Places, in the 2880 x 1800 house grid. A chain runs from the ground up to the place,
 // so walkers use the ladders and the roof instead of floating through the facade. The
@@ -57,7 +57,9 @@ const chains={
   skylight:[[...rightRoof,inspectionSites.skylight.point],[...leftRoof,inspectionSites.skylight.point]],
   chimney:[[inspectionSites.chimney.point]],
 };
-const chainsOf=key=>key.startsWith('door-')?[[base(doorCenters[Number(key.slice(5))])]]:chains[key];
+// 'hold:X:Y': a spot beside a place where a character waits out of someone's way.
+const holdPoint=key=>{const [,x,y]=key.split(':').map(Number);return{x,y};};
+const chainsOf=key=>key.startsWith('door-')?[[base(doorCenters[Number(key.slice(5))])]]:key.startsWith('hold:')?[[holdPoint(key)]]:chains[key];
 export const placePoint=key=>chainsOf(key)[0].at(-1);
 // Which ladder a vertical stretch uses: window ladders reach 1266, roof ladders go higher.
 const ladderFor=(a,b)=>Math.abs(a.x-b.x)>1e-6||Math.abs(a.y-b.y)<1e-6?null:(a.x<1440?'left':'right')+(Math.min(a.y,b.y)<1266-1e-6?'-roof':'');
@@ -98,7 +100,7 @@ function visitOrder(model,seed) {
 }
 // Candidates: a few seeded orders times the rotations of the three characters. Kept: the
 // chimney falls to Gemini, and (when possible) each character gets a door and another
-// place. Chosen: the calmest plan (lowest top travel speed); near-ties go to the seed.
+// place. Preferred: the calmest plans (lowest top travel speed); near-ties go to the seed.
 function orderVisits(model,cost) {
   const seed=seedOf(model),candidates=[];
   for(let v=0;v<6;v++){
@@ -114,7 +116,10 @@ function orderVisits(model,cost) {
   }
   const pool=candidates.some(c=>c.mixed)?candidates.filter(c=>c.mixed):candidates;
   const low=Math.min(...pool.map(c=>c.cost)),calm=pool.filter(c=>c.cost<=low*1.03+1e-9);
-  return calm[seed%calm.length].visits;
+  // In order of preference: the calm plans starting from the seeded one, then the rest
+  // from calmest up (buildPlan keeps the first one where nobody crowds anyone).
+  const rest=pool.filter(c=>!calm.includes(c)).sort((a,b)=>a.cost-b.cost);
+  return[...calm.slice(seed%calm.length),...calm.slice(0,seed%calm.length),...rest].map(c=>c.visits);
 }
 // The ways in that the result opened, in a fixed order (door, right window, roof hatch).
 export function openPaths(model) {
@@ -175,17 +180,90 @@ function buildPlan(model) {
     for(const v of visits){worst=Math.max(worst,duration(v.actor,at[v.actor],v.key)/Math.max(1,v.at-ready[v.actor]));at[v.actor]=v.key;ready[v.actor]=v.at+TIMING.contact;}
     return worst;
   };
-  const visits=orderVisits(model,cost),legs=[[],[],[]],cur=['seat','seat','seat'],free=[TIMING.react,TIMING.react,TIMING.react],count=[0,0,0];
-  function move(i,to,arrive,extra) {
+  // Two characters never stand at the same place, or so close that their name tags
+  // touch: a character that has finished at a place moves on right after its contact
+  // (and waits at its next place) whenever staying would crowd someone else. Repeated
+  // until no two stays crowd each other; a plan where that does not work gives way to
+  // the next preferred one.
+  let first=null;
+  for(const visits of orderVisits(model,cost)){
+    const modes=new Map();let built,clash;
+    for(let round=0;round<12;round++){
+      built=placeLegs(model,visits,modes,duration);clash=crowdedStay(built.legs);
+      if(!clash||!makeRoom(clash,built.legs,modes))break;
+    }
+    if(!clash)return built;
+    first??=built;
+  }
+  return first;
+}
+// Where two characters standing still would be too close, in house-grid units: on a
+// laptop screen the widest pair of name tags needs about 150 units side by side, and on
+// a phone 85 units one above the other. Neighbouring doors (230 apart) are not crowded;
+// on a phone their tags can still touch, and js/tags.js lifts one above its head.
+export const CROWD=Object.freeze({x:200,y:85});
+export const crowded=(a,b)=>Math.abs(a.x-b.x)<CROWD.x&&Math.abs(a.y-b.y)<CROWD.y;
+// Every still stay of each character: [from arrival to departure] at a place. An ending
+// stay lasts until the character has faded through its way in.
+export function stays(legs) {
+  return legs.map((list,i)=>list.map((l,k)=>({i,k,n:l.n,hold:Boolean(l.hold),key:l.to,point:placePoint(l.to),from:l.t1,to:list[k+1]?.t0??(l.end?l.at+150+TIMING.enter:Infinity)})));
+}
+// The first pair of stays that overlap in time at crowded places, earlier one first.
+function crowdedStay(legs) {
+  const all=stays(legs);
+  for(let i=0;i<3;i++)for(let j=i+1;j<3;j++)for(const A of all[i])for(const B of all[j]){
+    if(Math.min(A.to,B.to)<=Math.max(A.from,B.from)||!crowded(A.point,B.point))continue;
+    return A.from<=B.from?[A,B]:[B,A];
+  }
+  return null;
+}
+// One fix for a crowded pair (A was there first, B came): A moves on right after its
+// contact ('early'); if B only came because it left its last place early, or A leaving
+// early is not enough, that character steps aside instead and waits there ('aside').
+// Returns false when nothing more can be done.
+function makeRoom([A,B],legs,modes) {
+  const aside=(i,n,from)=>{
+    const m=modes.get(`${i}:${n}`),p=placePoint(legs[i].find(l=>l.n===n&&!l.hold).to);
+    if(m?.kind!=='early')return false;
+    let point;
+    if(i===2)point={x:p.x,y:p.y-CROWD.y-40};
+    else if(p.y>=1390)point={x:from.x+(p.x<=from.x?-1:1)*CROWD.x,y:GROUND};
+    else return false;
+    modes.set(`${i}:${n}`,{kind:'aside',point});return true;
+  };
+  const before=B.hold||B.n===undefined?undefined:modes.get(`${B.i}:${B.n-1}`);
+  if(before?.kind==='early')return aside(B.i,B.n-1,before.from);
+  if(A.hold||A.n===undefined||A.k+1>=legs[A.i].length)return false;
+  const m=modes.get(`${A.i}:${A.n}`);
+  if(!m){modes.set(`${A.i}:${A.n}`,{kind:'early',from:B.point});return true;}
+  return aside(A.i,A.n,m.from);
+}
+function placeLegs(model,visits,modes,duration) {
+  const legs=[[],[],[]],cur=['seat','seat','seat'],free=[TIMING.react,TIMING.react,TIMING.react],count=[0,0,0];
+  const L0=layoutFor(1280),S0=leisureState(0,false,L0);
+  // at: the scheduled moment (contact, or going in). An early move (soon) leaves right
+  // after the last contact at calm speed and arrives before at; the character waits there.
+  function move(i,to,at,extra,soon=false) {
     const need=Math.max(TIMING.minMove,duration(i,cur[i],to));
-    const t0=cur[i]===to?arrive:Math.max(free[i],arrive-need);
+    let t0=Math.max(free[i],at-need),t1=at;
+    if(cur[i]===to)t0=at;else if(soon){t0=Math.min(free[i],at);t1=Math.min(at,t0+need);}
     // Ladders this move uses; walking along the roof keeps the ladder it came up by.
     const used=i===2?[]:[...new Set(segmentsFor(i,cur[i],to,L0,S0).map(g=>g.ladder).filter(Boolean))];
     const prev=legs[i].at(-1),raised=k=>k!=='seat'&&placePoint(k).y<1300;
     const ladders=used.length||!raised(cur[i])?used:prev?.ladders||[];
-    legs[i].push({from:cur[i],to,t0,t1:arrive,ladders,...extra});cur[i]=to;free[i]=arrive+TIMING.contact;
+    legs[i].push({from:cur[i],to,t0,t1,at,ladders,...extra});cur[i]=to;free[i]=at+TIMING.contact;
   }
-  for(const v of visits)move(v.actor,v.key,v.at,{visit:v,n:count[v.actor]++,doorN:legs[v.actor].filter(l=>l.visit?.site==='doors').length});
+  // Right after a contact, a few steps aside to wait out of the way.
+  function hold(i,point,n) {
+    const key=`hold:${point.x}:${point.y}`,t0=free[i],t1=t0+Math.max(TIMING.minMove,duration(i,cur[i],key));
+    move(i,key,t1,{hold:true,n},true);legs[i].at(-1).t0=t0;free[i]=t1;
+  }
+  const leaving=i=>modes.get(`${i}:${count[i]-1}`)?.kind==='early';
+  for(const v of visits){
+    const i=v.actor,n=count[i];
+    move(i,v.key,v.at,{visit:v,n,doorN:legs[i].filter(l=>l.visit?.site==='doors').length},leaving(i));count[i]++;
+    const m=modes.get(`${i}:${n}`);if(m?.kind==='aside')hold(i,m.point,n);
+  }
   const vaultAt=(visits.at(-1)?.at??TIMING.first)+TIMING.gap;
   const paths=openPaths(model);
   if(!paths.length)return{visits,legs,vaultAt,total:vaultAt+TIMING.settle,paths,assigned:[],insideAt:null};
@@ -198,8 +276,15 @@ function buildPlan(model) {
   for(const i of [0,1,2])if(assigned[i]===null)assigned[i]=paths.reduce((best,p)=>duration(i,cur[i],p.key)<duration(i,cur[i],best.key)?p:best);
   const leads=new Set(paths.map(p=>visits.find(v=>v.check===p.check)?.actor));
   const order=[0,1,2].sort((a,b)=>(leads.has(b)-leads.has(a))||paths.indexOf(assigned[a])-paths.indexOf(assigned[b])||duration(a,cur[a],assigned[a].key)-duration(b,cur[b],assigned[b].key)||a-b);
-  order.forEach((i,j)=>move(i,assigned[i].key,vaultAt+j*TIMING.stagger,{end:true,order:j}));
-  const insideAt=vaultAt+2*TIMING.stagger+150+TIMING.enter+30;
+  // Two in a row through the same way: the second waits until the first is through,
+  // unless swapping the last two keeps the ways apart.
+  if(assigned[order[1]]===assigned[order[2]]&&assigned[order[0]]!==assigned[order[1]])[order[0],order[1]]=[order[1],order[0]];
+  let at=vaultAt;
+  order.forEach((i,j)=>{
+    if(j)at+=assigned[i]===assigned[order[j-1]]?TIMING.through:TIMING.stagger;
+    move(i,assigned[i].key,at,{end:true,order:j},leaving(i));
+  });
+  const insideAt=at+150+TIMING.enter+30;
   return{visits,legs,vaultAt,total:insideAt+TIMING.inside,paths,assigned,insideAt};
 }
 
@@ -219,23 +304,24 @@ function actorAt(i,t,plan,model,start,layout) {
   const seatPose=i===2?'alert':'ready';
   if(k<0)return{a:actor(start.actors[i],seatPose),touch:null,at:'seat'};
   const leg=legs[k];
-  if(t<leg.t1){
+  if(t<leg.t1&&leg.t1>leg.t0){
     const segs=segmentsFor(i,leg.from,leg.to,layout,start),u=ease((t-leg.t0)/(leg.t1-leg.t0||1));
     const p=along(segs,u);
-    return{a:actor(p,p.pose),touch:null,at:leg.to,moving:true,ladders:new Set(leg.ladders)};
+    return{a:actor(p,p.pose,{moving:true}),touch:null,at:leg.to,moving:true,ladders:new Set(leg.ladders)};
   }
   // Standing at a raised place keeps the ladder it came up by.
   const spot=hp(placePoint(leg.to)),ladders=new Set(i!==2&&placePoint(leg.to).y<1300?leg.ladders:[]);
   if(leg.end){
-    const enterStart=leg.t1+150,gone=clamp((t-enterStart)/TIMING.enter);
+    const enterStart=leg.at+150,gone=clamp((t-enterStart)/TIMING.enter);
     if(plan.insideAt!==null&&t>=plan.insideAt){
       const o=clamp((t-plan.insideAt)/TIMING.inside);
       return{a:actor(hp({x:insideX[i],y:1088}),'celebrate',{scale:.86,opacity:o}),touch:null,at:'inside',inside:true};
     }
+    if(t<leg.at)return{a:actor(spot,'idle'),touch:null,at:leg.to,ladders};
     return{a:actor({x:spot.x,y:spot.y},t<enterStart&&leg.order===0?'signal':'enter',{opacity:1-gone,scale:1-gone*.18}),touch:null,at:leg.to,ladders:gone<1?ladders:new Set()};
   }
-  const local=(t-leg.t1)/TIMING.contact;
-  if(leg.visit&&local<1){
+  const local=(t-leg.at)/TIMING.contact;
+  if(leg.visit&&local>=0&&local<1){
     const pose=contactPose(i,leg,local),p={...spot};
     if(pose==='handle')p.y-=Math.sin(clamp(local)*Math.PI)*Math.max(0,111*layout.house.scale-88);
     return{a:actor(p,pose),touch:leg.to,at:leg.to,ladders};
@@ -251,7 +337,7 @@ export function simulationFrame(model,progress,start=leisureState(0),layout=layo
   const used=new Set(states.flatMap(s=>[...(s.ladders||[])]));
   // A way in opens when the first character arrives at it, and stays open.
   const opened=new Set();
-  plan.legs.forEach(legs=>legs.forEach(l=>{if(l.end&&t>=l.t1)opened.add(l.to);}));
+  plan.legs.forEach(legs=>legs.forEach(l=>{if(l.end&&t>=l.at)opened.add(l.to);}));
   let stage;
   if(t<TIMING.react)stage='reacting';
   else if(t<TIMING.first)stage='leaving-play';

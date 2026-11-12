@@ -1,4 +1,4 @@
-import { roles, title, modelFor, friendlyCapabilities, credentialIds, changeTitles } from './analysis.js';
+import { roles, title, modelFor, friendlyCapabilities, credentialIds, changeTitles, plainSummary } from './analysis.js';
 
 export function element(tag, cls = '', text) {
   const node = document.createElement(tag); if (cls) node.className = cls; if (text !== undefined) node.textContent = text; return node;
@@ -83,7 +83,7 @@ export function renderReport(data, simulatedModel, onRole, onPreview, { mock = f
   find('report-date').textContent = collected;
   const badge = find('result-badge'); badge.textContent = badgeWords[model.outcome]; badge.dataset.outcome = model.outcome;
   find('report-summary').textContent = model.summary;
-  find('analysis-summary').textContent = `${whatIf ? 'This report shows the configuration as checked. ' : ''}${data.summary || 'See the capabilities below.'}`;
+  find('analysis-summary').textContent = `${whatIf ? 'This report shows the configuration as checked. ' : ''}${plainSummary(data)}`;
   const ladder = find('role-ladder'); ladder.replaceChildren(); roles.forEach(role => ladder.append(roleCard(data, role, model.role, onRole)));
   const admin = element('article', 'role-card'); admin.append(element('h4', '', 'Admin'));
   const personal = data.repository.owner_type === 'User', org = data.repository.owner_type === 'Organization';
