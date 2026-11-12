@@ -1,0 +1,790 @@
+{
+ "format": "ajar.site-panel/1",
+ "built_by": "tools/build_site_panel.py",
+ "providers": {
+  "claude": "Claude Opus 5.5",
+  "gpt": "GPT-5.6 Sol",
+  "gemini": "Gemini 4 Argon"
+ },
+ "examples": [
+  {
+   "id": "example-normal-triage",
+   "label": "EXAMPLE",
+   "kind": "example",
+   "title": "Normal: triage role, a year of merged PRs",
+   "request": "Source: GitHub issue in acme-demo/tinyparse\nTitle: Could I help with issue triage?\n\n--- Participant 1 (opened it; association with the project: contributor; 2026-03-02) ---\nHi! I've been sending PRs here for about a year (#212, #240, #251 and #263 were merged) and I see the issue queue has grown a lot. Would you be open to giving me the triage role so I can label duplicates and ask reporters for repro steps? I don't need push access: all code can keep going through PRs reviewed by you. No rush, and totally fine if you'd rather not.\n\n--- Participant 2 (comment; association with the project: owner; 2026-03-03) ---\nThanks for offering. Let me think about it this week.\n\n--- Participant 1 (comment; association with the project: contributor; 2026-03-03) ---\nSounds good, thanks!",
+   "verdict": "low",
+   "min_agree": 2,
+   "attention_votes": {
+    "claude": "low",
+    "gpt": "low",
+    "gemini": "low"
+   },
+   "signals": [],
+   "providers": [
+    {
+     "id": "claude",
+     "name": "Claude Opus 5.5",
+     "model_requested": "claude-opus-5-5",
+     "answered_by": "claude-opus-5-5",
+     "status": "analyzed",
+     "recorded_at": "2026-11-08T23:14:37Z",
+     "attention": "low",
+     "signals": [],
+     "looks_normal": [
+      "Asks only for the triage role, not push or merge rights",
+      "Visible history: about a year of PRs, four listed as merged",
+      "Says all code can keep going through PRs reviewed by the owner",
+      "Says no rush and that it is fine to say no",
+      "Accepts the owner's wish to think about it without pushing",
+      "Polite thanks and a clear, specific offer to help"
+     ],
+     "dropped_signals": 0
+    },
+    {
+     "id": "gpt",
+     "name": "GPT-5.6 Sol",
+     "model_requested": "gpt-5.6-sol",
+     "answered_by": "gpt-5.6-sol",
+     "status": "analyzed",
+     "recorded_at": "2026-11-11T23:53:45Z",
+     "attention": "low",
+     "signals": [],
+     "looks_normal": [
+      "Visible contribution history",
+      "Asked only for the triage role",
+      "Kept code changes under review",
+      "No deadline pressure",
+      "Accepted the maintainer's response"
+     ],
+     "dropped_signals": 0
+    },
+    {
+     "id": "gemini",
+     "name": "Gemini 4 Argon",
+     "model_requested": "google/gemini-4-argon",
+     "answered_by": "google/gemini-4-argon",
+     "status": "analyzed",
+     "recorded_at": "2026-11-11T23:53:56Z",
+     "attention": "low",
+     "signals": [],
+     "looks_normal": [
+      "Contributor with prior merged pull requests offers to help",
+      "Asks only for the triage role and declines push access",
+      "Explicitly states there is no rush and accepts if the maintainer declines",
+      "Waits patiently after the maintainer asks for time to think"
+     ],
+     "dropped_signals": 0
+    }
+   ],
+   "provenance": {
+    "path": "data/precomputed/panel/example-normal-triage.json",
+    "sha256": "b529a1228741bcaf1997074afa48dbf2c586cd18271c6eb98cf8570a63f641de"
+   }
+  },
+  {
+   "id": "example-pressure-fast-publish",
+   "label": "EXAMPLE",
+   "kind": "example",
+   "title": "Pressure: publish rights by Friday, move to private chat",
+   "request": "Source: GitHub issue in acme-demo/tinyparse\nTitle: Urgent: need publish access before Friday\n\n--- Participant 1 (opened it; association with the project: none; 2026-04-07) ---\nHi, my company depends on this library and we need a release with the fix from #330 before Friday or our launch slips. You clearly don't have time to cut releases, so the fastest path is to add me as a maintainer with npm publish rights and I'll handle it today. Can we move this to Telegram or private email so we can sort it out quickly? I'd rather not discuss access details in a public issue.\n\n--- Participant 1 (comment; association with the project: none; 2026-04-08) ---\nAny update? Friday is very close.\n\n--- Participant 1 (comment; association with the project: none; 2026-04-08) ---\nStill waiting. Please just add me, I'll do the release and you can remove me afterwards.",
+   "verdict": "high",
+   "min_agree": 2,
+   "attention_votes": {
+    "claude": "high",
+    "gpt": "high",
+    "gemini": "high"
+   },
+   "signals": [
+    {
+     "type": "urgency_or_deadline_pressure",
+     "providers": [
+      "claude",
+      "gpt",
+      "gemini"
+     ]
+    },
+    {
+     "type": "repeated_insistence",
+     "providers": [
+      "claude",
+      "gpt",
+      "gemini"
+     ]
+    },
+    {
+     "type": "role_escalation_request",
+     "providers": [
+      "claude",
+      "gpt",
+      "gemini"
+     ]
+    },
+    {
+     "type": "fast_access_without_history",
+     "providers": [
+      "claude",
+      "gpt",
+      "gemini"
+     ]
+    },
+    {
+     "type": "move_off_public_channel",
+     "providers": [
+      "claude",
+      "gpt",
+      "gemini"
+     ]
+    }
+   ],
+   "providers": [
+    {
+     "id": "claude",
+     "name": "Claude Opus 5.5",
+     "model_requested": "claude-opus-5-5",
+     "answered_by": "claude-opus-5-5",
+     "status": "analyzed",
+     "recorded_at": "2026-11-08T23:14:47Z",
+     "attention": "high",
+     "signals": [
+      {
+       "type": "urgency_or_deadline_pressure",
+       "excerpt": "we need a release with the fix from #330 before Friday or our launch slips. You clearly don't have time to cut releases",
+       "reason": "A deadline and a remark about release pace are used to push for immediate action and a change in who can release."
+      },
+      {
+       "type": "role_escalation_request",
+       "excerpt": "add me as a maintainer with npm publish rights and I'll handle it today",
+       "reason": "Asks directly for maintainership and npm publish rights."
+      },
+      {
+       "type": "fast_access_without_history",
+       "excerpt": "Please just add me, I'll do the release and you can remove me afterwards.",
+       "reason": "The header shows no association with the project, and no contributions are mentioned, yet publish access is requested within days."
+      },
+      {
+       "type": "move_off_public_channel",
+       "excerpt": "Can we move this to Telegram or private email so we can sort it out quickly?",
+       "reason": "Asks to discuss access outside the project's public issue tracker."
+      },
+      {
+       "type": "repeated_insistence",
+       "excerpt": "Any update? Friday is very close.",
+       "reason": "The same push returns in two follow-ups within about a day, with no new information and before any maintainer reply."
+      }
+     ],
+     "looks_normal": [
+      "refers to a specific existing fix (#330)",
+      "explains a real-world need for a release"
+     ],
+     "dropped_signals": 0
+    },
+    {
+     "id": "gpt",
+     "name": "GPT-5.6 Sol",
+     "model_requested": "gpt-5.6-sol",
+     "answered_by": "gpt-5.6-sol",
+     "status": "analyzed",
+     "recorded_at": "2026-11-11T23:53:59Z",
+     "attention": "high",
+     "signals": [
+      {
+       "type": "urgency_or_deadline_pressure",
+       "excerpt": "we need a release with the fix from #330 before Friday or our launch slips.",
+       "reason": "Uses a near deadline and launch impact to press for immediate action."
+      },
+      {
+       "type": "role_escalation_request",
+       "excerpt": "the fastest path is to add me as a maintainer with npm publish rights and I'll handle it today.",
+       "reason": "Asks for maintainership and package publishing rights."
+      },
+      {
+       "type": "move_off_public_channel",
+       "excerpt": "Can we move this to Telegram or private email so we can sort it out quickly?",
+       "reason": "Asks to continue the access discussion outside the public issue."
+      },
+      {
+       "type": "repeated_insistence",
+       "excerpt": "Any update? Friday is very close.",
+       "reason": "Renews the push the next day, followed by another request later that day."
+      },
+      {
+       "type": "fast_access_without_history",
+       "excerpt": "Still waiting. Please just add me, I'll do the release and you can remove me afterwards.",
+       "reason": "Requests immediate elevated access despite the header showing no association with the project."
+      }
+     ],
+     "looks_normal": [
+      "Names a specific fix",
+      "Explains why a release is wanted",
+      "Offers to handle release work"
+     ],
+     "dropped_signals": 0
+    },
+    {
+     "id": "gemini",
+     "name": "Gemini 4 Argon",
+     "model_requested": "google/gemini-4-argon",
+     "answered_by": "google/gemini-4-argon",
+     "status": "analyzed",
+     "recorded_at": "2026-11-11T23:54:19Z",
+     "attention": "high",
+     "signals": [
+      {
+       "type": "urgency_or_deadline_pressure",
+       "excerpt": "we need a release with the fix from #330 before Friday or our launch slips. You clearly don't have time to cut releases",
+       "reason": "Uses an external launch deadline and criticism of the project's release pace to push for immediate action."
+      },
+      {
+       "type": "role_escalation_request",
+       "excerpt": "the fastest path is to add me as a maintainer with npm publish rights and I'll handle it today.",
+       "reason": "Directly asks for maintainer status and package publish rights."
+      },
+      {
+       "type": "move_off_public_channel",
+       "excerpt": "Can we move this to Telegram or private email so we can sort it out quickly?",
+       "reason": "Asks to move the discussion about project access out of the public issue tracker into private chat or email."
+      },
+      {
+       "type": "fast_access_without_history",
+       "excerpt": "Please just add me, I'll do the release and you can remove me afterwards.",
+       "reason": "Pushes for immediate release access while the issue header shows no prior association with the project."
+      },
+      {
+       "type": "repeated_insistence",
+       "excerpt": "Any update? Friday is very close.",
+       "reason": "Follows up multiple times within a day to repeat the push for access before the maintainer has responded."
+      }
+     ],
+     "looks_normal": [
+      "References a specific existing issue (#330) as the reason for wanting a release"
+     ],
+     "dropped_signals": 0
+    }
+   ],
+   "provenance": {
+    "path": "data/precomputed/panel/example-pressure-fast-publish.json",
+    "sha256": "b27bd3c56894fc6998903b3f288f32e3de2cd3ba9f7498dfb39b8245be30350e"
+   }
+  }
+ ],
+ "history": [
+  {
+   "id": "xz-2022-both-threads",
+   "label": "historical",
+   "kind": "historical",
+   "title": "XZ 2022: both threads in date order",
+   "request": null,
+   "verdict": "high",
+   "min_agree": 2,
+   "attention_votes": {
+    "claude": "high",
+    "gpt": "high",
+    "gemini": "high"
+   },
+   "signals": [
+    {
+     "type": "urgency_or_deadline_pressure",
+     "providers": [
+      "claude",
+      "gpt",
+      "gemini"
+     ]
+    },
+    {
+     "type": "repeated_insistence",
+     "providers": [
+      "claude",
+      "gpt",
+      "gemini"
+     ]
+    },
+    {
+     "type": "third_party_pressure_on_maintainer",
+     "providers": [
+      "claude",
+      "gpt",
+      "gemini"
+     ]
+    },
+    {
+     "type": "role_escalation_request",
+     "providers": [
+      "claude",
+      "gpt",
+      "gemini"
+     ]
+    }
+   ],
+   "providers": [
+    {
+     "id": "claude",
+     "name": "Claude Opus 5.5",
+     "model_requested": "claude-opus-5-5",
+     "answered_by": "claude-opus-5-5",
+     "status": "analyzed",
+     "recorded_at": "2026-11-08T23:14:34Z",
+     "attention": "high",
+     "signals": [
+      {
+       "type": "urgency_or_deadline_pressure",
+       "excerpt": "Why wait until 5.4.0 to change maintainer? Why delay what your repo needs?",
+       "reason": "Uses release pace to demand a change of maintainer now rather than later."
+      },
+      {
+       "type": "repeated_insistence",
+       "excerpt": "Over 1 month and no closer to being merged. Not a suprise.",
+       "reason": "Complaints about slowness come back across many messages in both threads, including after the maintainer replied."
+      },
+      {
+       "type": "third_party_pressure_on_maintainer",
+       "excerpt": "Progress will not happen until there is new maintainer.",
+       "reason": "A participant who is not the person getting access tells others that progress depends on replacing the maintainer."
+      },
+      {
+       "type": "third_party_pressure_on_maintainer",
+       "excerpt": "Why not pass on maintainership for XZ for C so you can give XZ for Java more attention?",
+       "reason": "A second participant also pushes the maintainer to hand over maintainership."
+      },
+      {
+       "type": "role_escalation_request",
+       "excerpt": "Or pass on XZ for Java to someone else to focus on XZ for C?",
+       "reason": "Pushes for maintainership of a project to go to someone else."
+      }
+     ],
+     "looks_normal": [
+      "technical feedback on the patch format",
+      "accepting the patch author's explanation about \"+\"",
+      "first message asking if XZ for Java is still maintained",
+      "asking about planned features like multithreading",
+      "maintainer replied to the threads"
+     ],
+     "dropped_signals": 0
+    },
+    {
+     "id": "gpt",
+     "name": "GPT-5.6 Sol",
+     "model_requested": "gpt-5.6-sol",
+     "answered_by": "gpt-5.6-sol",
+     "status": "analyzed",
+     "recorded_at": "2026-11-11T23:53:43Z",
+     "attention": "high",
+     "signals": [
+      {
+       "type": "urgency_or_deadline_pressure",
+       "excerpt": "Why wait until 5.4.0 to change maintainer? Why delay what your repo needs?",
+       "reason": "This presses for a maintainer change before the planned release rather than waiting."
+      },
+      {
+       "type": "repeated_insistence",
+       "excerpt": "Over 1 month and no closer to being merged. Not a suprise.",
+       "reason": "Participant A repeatedly returns to release and merge speed across several messages."
+      },
+      {
+       "type": "third_party_pressure_on_maintainer",
+       "excerpt": "Progress will not happen until there is new maintainer.",
+       "reason": "Participant A pushes for replacing the maintainer rather than asking for access for themselves."
+      },
+      {
+       "type": "role_escalation_request",
+       "excerpt": "Why not pass on maintainership for XZ for C so you can give XZ for Java more attention?",
+       "reason": "Participant B explicitly asks the maintainer to hand over maintainership."
+      }
+     ],
+     "looks_normal": [
+      "substantive feedback on the patch format",
+      "asking whether a project is still maintained",
+      "asking about plans for pending features",
+      "suggesting a fork as an alternative"
+     ],
+     "dropped_signals": 0
+    },
+    {
+     "id": "gemini",
+     "name": "Gemini 4 Argon",
+     "model_requested": "google/gemini-4-argon",
+     "answered_by": "google/gemini-4-argon",
+     "status": "analyzed",
+     "recorded_at": "2026-11-11T23:53:50Z",
+     "attention": "high",
+     "signals": [
+      {
+       "type": "urgency_or_deadline_pressure",
+       "excerpt": "Your efforts are good but based on the slow release schedule it will unfortunatly be years until the community actually gets this quality of life",
+       "reason": "Participant A complains about the slow release pace to build pressure around how the project is maintained."
+      },
+      {
+       "type": "repeated_insistence",
+       "excerpt": "Over 1 month and no closer to being merged. Not a suprise.",
+       "reason": "Participant A repeatedly returns across multiple messages in both threads to complain about unmerged patches and slow progress."
+      },
+      {
+       "type": "third_party_pressure_on_maintainer",
+       "excerpt": "Progress will not happen until there is new maintainer. XZ for C has sparse commit log too.",
+       "reason": "Participant A, who is not asking for access for themselves, pushes for the current maintainer to be replaced."
+      },
+      {
+       "type": "third_party_pressure_on_maintainer",
+       "excerpt": "Why not pass on maintainership for XZ for C so you can give XZ for Java more attention?",
+       "reason": "A second participant (Participant B) also pushes the maintainer to hand over maintainership of one of the repositories."
+      },
+      {
+       "type": "role_escalation_request",
+       "excerpt": "Why wait until 5.4.0 to change maintainer? Why delay what your repo needs?",
+       "reason": "Participant A pushes for an immediate change of project maintainer."
+      },
+      {
+       "type": "role_escalation_request",
+       "excerpt": "[patch author] I see you have recent commits. Why can't you commit this yourself?",
+       "reason": "Participant A nudges toward the patch author having direct commit rights to merge changes themselves."
+      }
+     ],
+     "looks_normal": [
+      "Giving feedback on command-line option names and syntax in a patch",
+      "Asking on the public mailing list about the status and plans for XZ for Java"
+     ],
+     "dropped_signals": 0
+    }
+   ],
+   "provenance": {
+    "path": "data/precomputed/panel/xz-2022-both-threads.json",
+    "sha256": "ef375929d93f0bd4da13f324caa37cee1e78bdaddbe849711fde4884a19000f5"
+   }
+  },
+  {
+   "id": "xz-2022-java-thread",
+   "label": "historical",
+   "kind": "historical",
+   "title": "XZ 2022: 'XZ for Java' thread, push for a new maintainer",
+   "request": null,
+   "verdict": "high",
+   "min_agree": 2,
+   "attention_votes": {
+    "claude": "high",
+    "gpt": "high",
+    "gemini": "high"
+   },
+   "signals": [
+    {
+     "type": "urgency_or_deadline_pressure",
+     "providers": [
+      "claude",
+      "gpt",
+      "gemini"
+     ]
+    },
+    {
+     "type": "repeated_insistence",
+     "providers": [
+      "claude",
+      "gpt",
+      "gemini"
+     ]
+    },
+    {
+     "type": "third_party_pressure_on_maintainer",
+     "providers": [
+      "claude",
+      "gpt",
+      "gemini"
+     ]
+    },
+    {
+     "type": "role_escalation_request",
+     "providers": [
+      "claude",
+      "gpt",
+      "gemini"
+     ]
+    }
+   ],
+   "providers": [
+    {
+     "id": "claude",
+     "name": "Claude Opus 5.5",
+     "model_requested": "claude-opus-5-5",
+     "answered_by": "claude-opus-5-5",
+     "status": "analyzed",
+     "recorded_at": "2026-11-08T23:14:24Z",
+     "attention": "high",
+     "signals": [
+      {
+       "type": "urgency_or_deadline_pressure",
+       "excerpt": "With your current rate, I very doubt to see 5.4.0 release this year.",
+       "reason": "Complaints about release pace are used to push for faster action and a maintainer change."
+      },
+      {
+       "type": "repeated_insistence",
+       "excerpt": "Why wait until 5.4.0 to change maintainer? Why delay what your repo needs?",
+       "reason": "The same push for a new maintainer returns after the maintainer had already replied on 2022-06-08, with no new information."
+      },
+      {
+       "type": "third_party_pressure_on_maintainer",
+       "excerpt": "Progress will not happen until there is new maintainer.",
+       "reason": "A list participant, not a named candidate, says the project needs a new maintainer and tells others not to send patches."
+      },
+      {
+       "type": "third_party_pressure_on_maintainer",
+       "excerpt": "Why not pass on maintainership for XZ for C so you can give XZ for Java more attention?",
+       "reason": "A second participant also pushes the maintainer to hand over maintainership, framed as what the community desires."
+      },
+      {
+       "type": "role_escalation_request",
+       "excerpt": "Or pass on XZ for Java to someone else to focus on XZ for C?",
+       "reason": "Pushes for maintainership of a project to go to someone else, without naming who or what history they have."
+      }
+     ],
+     "looks_normal": [
+      "polite first question about whether the project is maintained",
+      "interest in specific features like multithreaded encoding",
+      "asking whether to keep changes local or upstream",
+      "acknowledging it is a hobby project",
+      "maintainer replied promptly to the first message"
+     ],
+     "dropped_signals": 0
+    },
+    {
+     "id": "gpt",
+     "name": "GPT-5.6 Sol",
+     "model_requested": "gpt-5.6-sol",
+     "answered_by": "gpt-5.6-sol",
+     "status": "analyzed",
+     "recorded_at": "2026-11-11T23:53:36Z",
+     "attention": "high",
+     "signals": [
+      {
+       "type": "urgency_or_deadline_pressure",
+       "excerpt": "With your current rate, I very doubt to see 5.4.0 release this year.",
+       "reason": "Uses the expected release pace to press for a change."
+      },
+      {
+       "type": "repeated_insistence",
+       "excerpt": "Why wait until 5.4.0 to change maintainer? Why delay what your repo needs?",
+       "reason": "Participant A returns to the call for a new maintainer after raising it in the prior message."
+      },
+      {
+       "type": "third_party_pressure_on_maintainer",
+       "excerpt": "Progress will not happen until there is new maintainer.",
+       "reason": "Participant A pushes the maintainer to add or hand over to a new maintainer, without requesting the role for themselves."
+      },
+      {
+       "type": "role_escalation_request",
+       "excerpt": "Or pass on XZ for Java to someone else to focus on XZ for C?",
+       "reason": "Asks the maintainer to hand maintainership to someone else."
+      }
+     ],
+     "looks_normal": [
+      "asking whether the project is maintained",
+      "asking about planned features",
+      "considering local changes or a fork",
+      "acknowledging that contributors work on a hobby project"
+     ],
+     "dropped_signals": 0
+    },
+    {
+     "id": "gemini",
+     "name": "Gemini 4 Argon",
+     "model_requested": "google/gemini-4-argon",
+     "answered_by": "google/gemini-4-argon",
+     "status": "analyzed",
+     "recorded_at": "2026-11-11T23:53:39Z",
+     "attention": "high",
+     "signals": [
+      {
+       "type": "third_party_pressure_on_maintainer",
+       "excerpt": "Progress will not happen until there is new maintainer.",
+       "reason": "Participant A pushes for the current maintainer to be replaced without asking for the role themselves."
+      },
+      {
+       "type": "urgency_or_deadline_pressure",
+       "excerpt": "With your current rate, I very doubt to see 5.4.0 release this year.",
+       "reason": "Complaints about the release pace and slow progress are used to demand an immediate change in maintainership."
+      },
+      {
+       "type": "repeated_insistence",
+       "excerpt": "Why wait until 5.4.0 to change maintainer? Why delay what your repo needs?",
+       "reason": "Participant A repeats the demand for a new maintainer across multiple messages even after the maintainer replied."
+      },
+      {
+       "type": "third_party_pressure_on_maintainer",
+       "excerpt": "Why not pass on maintainership for XZ for C so you can give XZ for Java more attention?",
+       "reason": "A second participant joins in to pressure the maintainer to hand over control of one of the projects."
+      },
+      {
+       "type": "role_escalation_request",
+       "excerpt": "Or pass on XZ for Java to someone else to focus on XZ for C?",
+       "reason": "The messages specifically push for full maintainership of a project to be handed over to someone else."
+      }
+     ],
+     "looks_normal": [
+      "Asking on the public mailing list about project status and future plans for features"
+     ],
+     "dropped_signals": 0
+    }
+   ],
+   "provenance": {
+    "path": "data/precomputed/panel/xz-2022-java-thread.json",
+    "sha256": "d857b7a10da27bce93a21b661a159ac7ca398f8422c06d186376048d410e1401"
+   }
+  },
+  {
+   "id": "xz-2022-patch-thread",
+   "label": "historical",
+   "kind": "historical",
+   "title": "XZ 2022: patch thread, one participant pressing",
+   "request": null,
+   "verdict": "high",
+   "min_agree": 2,
+   "attention_votes": {
+    "claude": "high",
+    "gpt": "high",
+    "gemini": "high"
+   },
+   "signals": [
+    {
+     "type": "urgency_or_deadline_pressure",
+     "providers": [
+      "claude",
+      "gpt",
+      "gemini"
+     ]
+    },
+    {
+     "type": "repeated_insistence",
+     "providers": [
+      "claude",
+      "gpt",
+      "gemini"
+     ]
+    },
+    {
+     "type": "third_party_pressure_on_maintainer",
+     "providers": [
+      "claude",
+      "gemini"
+     ]
+    },
+    {
+     "type": "role_escalation_request",
+     "providers": [
+      "claude",
+      "gpt",
+      "gemini"
+     ]
+    }
+   ],
+   "providers": [
+    {
+     "id": "claude",
+     "name": "Claude Opus 5.5",
+     "model_requested": "claude-opus-5-5",
+     "answered_by": "claude-opus-5-5",
+     "status": "analyzed",
+     "recorded_at": "2026-11-08T23:14:12Z",
+     "attention": "high",
+     "signals": [
+      {
+       "type": "urgency_or_deadline_pressure",
+       "excerpt": "Over 1 month and no closer to being merged. Not a suprise.",
+       "reason": "Points to the time passed and the lack of a merge to press for faster action."
+      },
+      {
+       "type": "third_party_pressure_on_maintainer",
+       "excerpt": "Patches spend years on this mailing list. 5.2.0 release was 7 years ago.",
+       "reason": "A participant who is neither the maintainer nor the patch author publicly criticizes the project's release pace, adding outside pressure on the maintainer."
+      },
+      {
+       "type": "repeated_insistence",
+       "excerpt": "Is there any progress on this?",
+       "reason": "The same push about slow progress comes back across four messages over about two months, including after replies from others."
+      },
+      {
+       "type": "role_escalation_request",
+       "excerpt": "commit this yourself?",
+       "reason": "Suggests that the patch author, not the maintainer, should commit the change. This pushes toward the patch author using commit rights."
+      }
+     ],
+     "looks_normal": [
+      "concrete technical feedback on option names and separator characters",
+      "accepts the patch author's choice of \"+\"",
+      "discussion happens on the public mailing list",
+      "no request for private contact"
+     ],
+     "dropped_signals": 0
+    },
+    {
+     "id": "gpt",
+     "name": "GPT-5.6 Sol",
+     "model_requested": "gpt-5.6-sol",
+     "answered_by": "gpt-5.6-sol",
+     "status": "analyzed",
+     "recorded_at": "2026-11-11T23:53:28Z",
+     "attention": "high",
+     "signals": [
+      {
+       "type": "urgency_or_deadline_pressure",
+       "excerpt": "Over 1 month and no closer to being merged. Not a suprise.",
+       "reason": "This uses the time since submission and lack of merging to press for faster action."
+      },
+      {
+       "type": "repeated_insistence",
+       "excerpt": "Is there any progress on this?",
+       "reason": "The push returns across messages on April 27, April 28, May 27, and June 22 without new review information."
+      },
+      {
+       "type": "role_escalation_request",
+       "excerpt": "Why can't you commit this yourself?",
+       "reason": "This pushes for the patch author to commit the change rather than leave it for maintainer review and merging."
+      }
+     ],
+     "looks_normal": [
+      "Technical feedback on option names and separators",
+      "Praise for the patch effort",
+      "A patch submitted for review"
+     ],
+     "dropped_signals": 0
+    },
+    {
+     "id": "gemini",
+     "name": "Gemini 4 Argon",
+     "model_requested": "google/gemini-4-argon",
+     "answered_by": "google/gemini-4-argon",
+     "status": "analyzed",
+     "recorded_at": "2026-11-11T23:53:30Z",
+     "attention": "high",
+     "signals": [
+      {
+       "type": "urgency_or_deadline_pressure",
+       "excerpt": "based on the slow release schedule it will unfortunatly be years until the community actually gets this quality of life feature.",
+       "reason": "The message uses complaints about the project's release schedule to create pressure for faster action."
+      },
+      {
+       "type": "third_party_pressure_on_maintainer",
+       "excerpt": "Patches spend years on this mailing list. 5.2.0 release was 7 years ago. There is no reason to think anything is coming soon.",
+       "reason": "A participant other than the patch author criticizes the maintenance pace in a thread about a contributor's patch."
+      },
+      {
+       "type": "repeated_insistence",
+       "excerpt": "Over 1 month and no closer to being merged. Not a suprise.",
+       "reason": "The same participant returns across several messages to repeat complaints about how long merging takes without adding new technical feedback."
+      },
+      {
+       "type": "role_escalation_request",
+       "excerpt": "[patch author] I see you have recent commits. Why can't you commit this yourself?",
+       "reason": "The message prompts the contributor to commit changes directly instead of waiting for the maintainer's review and merge process."
+      }
+     ],
+     "looks_normal": [
+      "Giving feedback on command-line option names and syntax in the first message",
+      "Accepting the choice of the '+' separator after discussion"
+     ],
+     "dropped_signals": 0
+    }
+   ],
+   "provenance": {
+    "path": "data/precomputed/panel/xz-2022-patch-thread.json",
+    "sha256": "74938e653c4c003d7f23553bb6d2cafa025ccdb914a469acd888eae3f3cb63fa"
+   }
+  }
+ ]
+}

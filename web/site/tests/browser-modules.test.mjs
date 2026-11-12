@@ -12,8 +12,8 @@ const auto = read('demo-autorelease'), manual = read('demo-manual-release');
 const tick = () => new Promise(resolve => setImmediate(resolve));
 async function settle(n = 20) { for (let i = 0; i < n; i++) await tick(); }
 
-const reviews = JSON.parse(readFileSync(new URL('../data/reviews.json', import.meta.url)));
-const page = installFakeDom({ files: { 'mock/demo-autorelease.json': auto, 'mock/demo-manual-release.json': manual, 'data/reviews.json': reviews } });
+const panel = JSON.parse(readFileSync(new URL('../data/panel.json', import.meta.url)));
+const page = installFakeDom({ files: { 'mock/demo-autorelease.json': auto, 'mock/demo-manual-release.json': manual, 'data/panel.json': panel } });
 test.after(() => page.restore());
 const logText = () => page.root.querySelectorAll('#simulation-log li').map(li => li.textContent.slice(1));
 async function runToEnd() {
@@ -74,4 +74,73 @@ test('the about, example and history dialogs open without errors', async () => {
     if (name !== 'about') assert.ok(page.$('examples-content').querySelectorAll('*').length > 0, name);
     dialog.close();
   }
+});
+
+const levels = { low: 'Low', medium: 'Medium', high: 'High' };
+function checkPanel(record, label) {
+  const content = page.$('examples-content');
+  const result = content.querySelector('.panel-result');
+  assert.equal(result.dataset.level, record.verdict, label);
+  assert.equal(result.querySelector('.attention').textContent, `Review attention: ${levels[record.verdict]}`, label);
+  assert.equal(result.querySelector('.case-label').textContent, record.label, label);
+  const same = Object.values(record.attention_votes).filter(v => v === record.verdict).length;
+  assert.equal(result.querySelector('.panel-votes').textContent, `${same} of 3 AIs gave ${levels[record.verdict]}.`, label);
+  assert.deepEqual(result.querySelectorAll('.panel-signals li').map(li => li.dataset.type), record.signals.map(s => s.type), label);
+  const cards = content.querySelectorAll('.ai-card');
+  assert.deepEqual(cards.map(c => c.dataset.provider), ['claude', 'gpt', 'gemini'], label);
+  for (const [i, card] of cards.entries()) {
+    const p = record.providers[i];
+    assert.equal(card.querySelector('h5').textContent, p.name);
+    assert.equal(card.querySelector('.model-id').textContent, p.answered_by);
+    assert.equal(card.querySelector('.ai-card-head .attention').textContent, levels[record.attention_votes[p.id]], `${label} ${p.id} vote`);
+    assert.match(card.querySelector('.ai-avatar').src, /assets\/actors\/masters\/(claude|chatgpt|gemini)-normal-idle\.svg$/);
+    assert.deepEqual(card.querySelectorAll('.ai-signals li').map(li => li.dataset.type), (p.signals || []).map(s => s.type));
+    for (const [j, li] of card.querySelectorAll('.ai-signals li').entries()) assert.match(li.textContent, new RegExp(p.signals[j].reason.slice(0, 20).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+  }
+  const notice = content.querySelector('.panel-notice').textContent;
+  assert.match(notice, /Pre-computed\. Each AI answered on its own; the result shows what at least 2 agreed on\./);
+  assert.match(notice, /Agreement is not proof\. Ajar flags patterns in the request, never the person\./);
+}
+
+test('example requests show the panel level, each AI vote and its reasons', async () => {
+  page.root.querySelector('[data-open="requests"]').click();
+  await settle();
+  checkPanel(panel.examples[0], 'scoped request');
+  page.$('example-tab-1').click(); await settle();
+  checkPanel(panel.examples[1], 'pressured request');
+  assert.match(page.$('examples-content').querySelector('.case-badge').textContent, /PRE-COMPUTED EXAMPLE/);
+  page.$('examples-dialog').close();
+});
+
+test('the XZ replay shows the panel for each saved 2022 analysis', async () => {
+  page.root.querySelector('[data-open="history"]').click();
+  await settle();
+  page.$('example-tab-1').click(); await settle();
+  const select = page.$('examples-content').querySelector('select');
+  for (const [i, record] of panel.history.entries()) {
+    select.value = String(i); select.dispatch('change');
+    checkPanel(record, record.id);
+  }
+  page.$('examples-dialog').close();
+});
+
+test('a refusal or an invalid answer shows as such, with no level and no vote', async () => {
+  const { aiCard, statusWords } = await import('../js/examples.js');
+  const declined = aiCard({ id: 'claude', name: 'Claude Opus 5.5', model_requested: 'claude-opus-5-5', answered_by: 'claude-opus-5-5', status: 'declined', error_kind: 'refusal' });
+  assert.equal(declined.dataset.status, 'declined');
+  assert.equal(declined.querySelector('.ai-card-head .attention').textContent, 'Declined');
+  assert.equal(declined.querySelector('.ai-status').textContent, statusWords.declined);
+  assert.match(statusWords.declined, /^Declined to answer\. Not counted as a vote\.$/);
+  assert.equal(declined.querySelectorAll('.ai-signals li').length, 0);
+  const invalid = aiCard({ id: 'gemini', name: 'Gemini 4 Argon', model_requested: 'google/gemini-4-argon', answered_by: 'google/gemini-4-argon', status: 'invalid_format' });
+  assert.equal(invalid.querySelector('.ai-status').textContent, 'Answered in an invalid format. Not counted as a vote.');
+  assert.doesNotMatch(invalid.textContent, /Low|Medium|High/);
+});
+
+test('the repository check ends with no modal and the report link in the card', async () => {
+  page.root.querySelector('button[data-role="write"]').click();
+  await settle(); await runToEnd();
+  assert.equal(page.$('view-report').hidden, false);
+  assert.equal(page.root.querySelectorAll('dialog[open]').length, 0);
+  assert.ok(page.$('view-report').closest('.hero-panel'));
 });

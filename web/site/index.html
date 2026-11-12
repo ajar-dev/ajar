@@ -39,6 +39,7 @@
       <p class="eyebrow">THE SMALLEST ACCESS THAT WORKS</p>
       <h1>See what they could do<br><em>before</em> you click Add.</h1>
       <p class="hero-deck">Find the smallest GitHub role that lets someone help.</p>
+      <ol class="how-steps" aria-label="How the check works"><li>Pick a repo</li><li>Pick a role</li><li>See what that role can reach</li></ol>
       <form id="check-form" novalidate>
         <label class="field-label" for="repo">GitHub repository</label>
         <div class="repo-field">
@@ -56,10 +57,13 @@
         </div>
         <p class="source-note" id="source-note">Saved checks from two demo repositories. No live request is made in this mode.</p>
       </form>
-      <div class="shortcuts" id="shortcuts">
-        <button class="text-button" data-open="history">Replay the XZ case <span aria-hidden="true">↗</span></button>
-        <span class="separator" aria-hidden="true"></span>
-        <button class="text-button" data-open="requests">See an example request <span aria-hidden="true">↗</span></button>
+      <div class="shortcuts" id="shortcuts" role="group" aria-labelledby="shortcuts-title">
+        <p class="shortcuts-title" id="shortcuts-title">Got an access request? <strong>See how 3 AIs read it</strong></p>
+        <div class="shortcuts-links">
+          <button class="text-button" data-open="history">Replay the XZ case <span aria-hidden="true">↗</span></button>
+          <span class="separator" aria-hidden="true"></span>
+          <button class="text-button" data-open="requests">See an example request <span aria-hidden="true">↗</span></button>
+        </div>
       </div>
       <div class="simulation-copy" id="simulation-copy" hidden>
         <p class="simulation-kind" id="simulation-kind">ACCESS SIMULATION</p>
@@ -74,6 +78,7 @@
     </div>
     <div class="scene-door-controls" id="door-controls" aria-label="Repository role doors"></div>
     <footer class="hero-footer">
+      <p class="scene-legend" aria-label="Scene legend"><span><i class="legend-door" aria-hidden="true"></i>Doors = roles</span><span><i class="legend-vault" aria-hidden="true"></i>Vault = credentials and releases</span><span><i class="legend-unknown" aria-hidden="true">?</i>= couldn’t confirm</span></p>
       <p class="hero-principle">Read-only. Nothing is changed on GitHub.</p>
       <p class="honesty-line"><span id="honesty-source">Saved demo data. No live request is made in this mode.</span> AI reviews here are pre-computed examples, marked as such.</p>
     </footer>
@@ -98,8 +103,13 @@
   </section>
 </main>
 
-<dialog id="about-dialog" aria-labelledby="about-title"><div class="dialog-top"><p class="eyebrow">A LITTLE CONTEXT</p><button class="close-dialog" aria-label="Close explanation" data-close>×</button></div><h2 id="about-title">A GitHub role is more<br>than its name.</h2><div class="about-steps"><p><strong>1. Read the configuration.</strong> Ajar reads permissions, workflows, approvals and repository protections.</p><p><strong>2. Follow what the role reaches.</strong> The house is the repository. Four doors illustrate access levels; the vault represents credentials used by workflows.</p><p><strong>3. Choose the smallest step.</strong> See the role to grant now, the changes needed before more access, and the risk that remains.</p></div><p class="dialog-note">Claude and GPT play on the seesaw while Gemini floats above. During a check, the three together stand in for one collaborator with the role you chose. Each spot they visit is one ability from the result: doors for the role levels and release automation, windows and the side hatch for tags and secrets, chimney, skylight and roof hatch for releases and workflows. They never visit a spot without a result behind it, and unknown is shown as “?”, never as safe. The characters are illustrated guides, not live AI agents and not a test run against the repository. Permission calculations are rule-based. AI reviews of access requests are saved examples, clearly marked. Ajar never changes repository settings.</p><button class="primary-button" data-close>Got it <span aria-hidden="true">→</span></button></dialog>
+<dialog id="about-dialog" aria-labelledby="about-title"><div class="dialog-top"><p class="eyebrow">HOW IT WORKS</p><button class="close-dialog" aria-label="Close explanation" data-close>×</button></div><h2 id="about-title">Two parts.<br>Only one uses AI.</h2><div class="about-steps">
+<p><strong>1. The code checks the repository.</strong> Ajar reads the repository’s configuration on GitHub (permissions, workflows, approvals, protections) and works out what each role can reach. Fixed rules, no AI. That is the house scene and the access report.</p>
+<p><strong>2. AI reads only the access request.</strong> When someone asks for access, AI reads the text of the request and points out pressure patterns seen in past takeovers. It never analyzes the repository, and it talks about the request, never the person.</p>
+<p><strong>3. Three AIs vote without talking.</strong> Claude Opus 5.5, GPT-5.6 Sol and Gemini 4 Argon each read the request on their own, without seeing the others. The code counts the votes: a level or a signal is shown only when at least 2 agree; otherwise “no agreement”.</p>
+<p><strong>4. Here, or in your terminal.</strong> This site is the live demo for public repositories. In your terminal, <code>ajar check OWNER/REPO</code> runs on your own repository, private ones included, with your own GitHub login.</p>
+</div><section class="about-experimental" aria-labelledby="experimental-title"><h3 id="experimental-title">Experimental: file check</h3><p id="experimental-text">The same 3 AIs can also be asked which files in a change deserve a careful look. In a small blind test with 8 files (3 with a planted problem, 5 normal), the panel flagged 3 of 3 and 0 of 5. Alone, Claude declined 2 files and Gemini raised 1 false alarm; a declined file still counts as needing review. A test this small is not a general measure of accuracy. Not part of this site.</p></section><p class="dialog-note">In the scene, the three characters together stand in for one collaborator with the role you chose. Doors are roles, the vault is credentials and releases, and “?” means the check couldn’t confirm something, so it is never treated as safe. The characters are illustrated guides, not AI agents and not a test run against the repository. The AI results on this site are pre-computed; no AI is called here. Ajar never changes repository settings.</p><button class="primary-button" data-close>Got it <span aria-hidden="true">→</span></button></dialog>
 
-<dialog id="examples-dialog" aria-labelledby="examples-title"><div class="dialog-top"><p class="eyebrow" id="examples-kicker">PRE-COMPUTED EXAMPLE</p><button class="close-dialog" aria-label="Close examples" data-close>×</button></div><h2 id="examples-title">The request matters, too.</h2><p class="dialog-deck" id="examples-deck">Look at the pattern in a request, never judge the person who wrote it.</p><div id="examples-content"></div><p class="dialog-note">Pre-computed example. These are saved Claude reviews. GPT and Gemini are not presented as having reviewed or agreed. No new AI call is made here. The maintainer decides.</p></dialog>
+<dialog id="examples-dialog" aria-labelledby="examples-title"><div class="dialog-top"><p class="eyebrow" id="examples-kicker">PRE-COMPUTED EXAMPLE</p><button class="close-dialog" aria-label="Close examples" data-close>×</button></div><h2 id="examples-title">The request matters, too.</h2><p class="dialog-deck" id="examples-deck">Look at the pattern in a request, never judge the person who wrote it.</p><div id="examples-content"></div><p class="dialog-note">Saved answers: no AI is called when you open this. The maintainer decides.</p></dialog>
 <noscript><p class="noscript-note">JavaScript is needed for the access check. You can still read about Ajar in the <a href="https://github.com/ajar-dev/genhacks">project repository</a>.</p></noscript>
 </body></html>

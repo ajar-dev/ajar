@@ -74,17 +74,6 @@ test('unsupported schemas and malformed roles fail before any animation conclusi
 test('all three credential channels independently drive an open result', () => {
   for (const id of credentialIds) { const j = copy(manual); changeStatus(j, id, 'yes'); assert.equal(modelFor(j, 'write').outcome, 'reachable'); }
 });
-test('saved reviews reproduce actual precomputed analyses and do not invent model consensus', () => {
-  const bundle = read('../data/reviews.json');
-  for (const item of [...bundle.examples, ...bundle.history]) {
-    const original = read(`../../../${item.provenance.path}`);
-    assert.deepEqual(item.analysis, original.result.analysis); assert.equal(item.provider.name, 'claude'); assert.equal(item.panel.providers, 1);
-    if (item.kind === 'historical') {
-      assert.equal(item.request, null);
-      assert.doesNotMatch(JSON.stringify(item.analysis), /mental health|personal address|burnout/i);
-    }
-  }
-});
 test('the honesty line says "live" only in Live API mode, and the page starts in saved demo wording', () => {
   assert.equal(sourceLine('api'), 'Permission analysis runs live on any public repo.');
   assert.equal(sourceLine('mock'), 'Saved demo data. No live request is made in this mode.');

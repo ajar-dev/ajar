@@ -78,10 +78,20 @@ ajar review request.txt                                # or a text file, or - fo
 
 ## How it works
 
+Two parts, and only one uses AI:
+- The repository check is code, not AI: it reads the configuration and works out what each role can reach.
+- The AI reads only the access request, never the repository. Three AIs answer on their own and the code counts the votes.
+
+The website is the live demo for public repositories. In your terminal, `ajar check` runs on your own repositories, private ones included, with your own `gh` login.
+
 - Reading: only GET requests through `gh api`, with your own `gh` login. It reads the repository, workflow files, rulesets, branch protection and environments. Ajar never sees or stores your token.
 - Calculation, no AI: fixed rules based on GitHub's documentation decide what each role reaches, and every line has evidence (a workflow file and line, an API endpoint or a docs page). Protections are simulated to show what each one would change.
 - AI: only in `review`. The conversation is sent to Claude; when it comes from GitHub, accounts are replaced by "Participant N". The answer must use a fixed list of 7 signals, each quoted excerpt must appear in the conversation, and answers with words that judge a person are rejected.
 - 3-AI panel (precomputed, `data/precomputed/panel/`): Claude Opus 5.5, GPT-5.6 Sol (called directly at OpenAI) and Gemini 4 Argon (called through OpenRouter, pinned to Google AI Studio / Google Vertex with fallbacks off) each read the same request alone, with the same frozen instructions. A signal is shown only when at least 2 of them report it; the attention level is the one at least 2 gave, otherwise "no agreement". Agreeing is not the same as being right. The website never calls an AI live. `review --provider gpt|gemini` uses keys `GENHACKS_OPENAI_KEY` and `GENHACKS_OPENROUTER_KEY`.
+
+## Experimental: file check
+
+The same 3 AIs can also be asked which files in a change deserve a careful look (`ajar.review.core.review_files`; not a command and not on the website yet). In a small blind test with 8 files (3 with a planted problem, 5 normal), the panel flagged 3 of 3 and 0 of 5. Alone, Claude declined 2 files and Gemini raised 1 false alarm; a declined file still counts as needing review. A test this small is not a general measure of accuracy. Only the votes are in the repository (`data/precomputed/panel/mode2-blind.json`); the files and the answer key are not.
 
 ## How is this different from OpenSSF Scorecard?
 
@@ -89,7 +99,7 @@ Scorecard gives a repository an overall security score. Ajar answers a narrower 
 
 ## Limits
 
-- The AI analyses shown in the demo are precomputed (recorded Claude answers in `data/precomputed/`), not generated live.
+- The AI results on the website are precomputed 3-AI panel answers (`web/site/data/panel.json`, built by `tools/build_site_panel.py` from `data/precomputed/panel/`), not generated live. Agreement is not proof.
 - Unknown never counts as safe: anything that could not be read is listed and treated as a risk.
 - It is not a vulnerability scanner. It looks at access and configuration, not at the code.
 - It sees only what the GitHub API shows your account; organization settings and other people's secrets are usually out of reach.

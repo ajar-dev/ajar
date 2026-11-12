@@ -27,7 +27,9 @@ test('every character position, the house and the seesaw stay inside the protect
 });
 test('the fitted world keeps the protected box inside the free region on every checked screen',()=>{
   // Free regions measured from the page layout (card column or band, header, footer).
-  const screens=[[1366,768,{x:465,y:88,w:887,h:620}],[1440,900,{x:490,y:88,w:936,h:752}],[1528,698,{x:519,y:88,w:995,h:552}],[1920,1080,{x:582,y:88,w:1324,h:932}],[390,844,{x:7,y:470,w:376,h:290}],[390,844,{x:7,y:560,w:376,h:200}]];
+  const screens=[[1366,768,{x:465,y:88,w:887,h:620}],[1440,900,{x:490,y:88,w:936,h:752}],[1528,698,{x:519,y:88,w:995,h:552}],[1920,1080,{x:582,y:88,w:1324,h:932}],[390,844,{x:7,y:470,w:376,h:290}],[390,844,{x:7,y:560,w:376,h:200}],
+    // Nov 12, with the 3-step strip, the AI entry and the scene legend (measured by tests/layout.test.mjs's harness).
+    [1366,768,{x:492,y:92,w:860,h:586}],[1440,900,{x:518,y:92,w:908,h:718}],[1528,698,{x:548,y:92,w:967,h:516}],[1920,1080,{x:556,y:92,w:1350,h:898}],[390,844,{x:7,y:502,w:376,h:206}]];
   for(const [w,h,region] of screens){
     const l=layoutFor(w),b=sceneBounds(l),p=placeWorld(b,region,{w,h});
     const sx=p.left+b.x*p.scale,sy=p.top+b.y*p.scale;

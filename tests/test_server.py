@@ -419,7 +419,7 @@ class ServerTests(unittest.TestCase):
         index = self.get(client, "/")
         self.assertEqual(index.status_code, 200)
         self.assertIn("<title>Ajar", index.text)
-        for path in ("/js/app.js", "/js/config.js", "/css/site.css", "/data/reviews.json", "/mock/demo-autorelease.json"):
+        for path in ("/js/app.js", "/js/config.js", "/css/site.css", "/data/panel.json", "/mock/demo-autorelease.json"):
             self.assertEqual(self.get(client, path).status_code, 200, path)
         for path in ("/package.json", "/package-lock.json", "/README.md", "/tests/motion.test.mjs", "/tools/pack-sprites.py",
                      "/docs", "/redoc", "/openapi.json", "/js/../../../CLAUDE.md", "/js/%2e%2e/%2e%2e/%2e%2e/CLAUDE.md"):
@@ -449,7 +449,7 @@ class ServerTests(unittest.TestCase):
         app = self.make()
         version = app.state.site_version
         client = self.client(app)
-        for relative in ("js/scene.js", "js/motion.js", "css/site.css", "assets/scene/sky.webp", "data/reviews.json"):
+        for relative in ("js/scene.js", "js/motion.js", "css/site.css", "assets/scene/sky.webp", "data/panel.json"):
             response = self.get(client, f"/v/{version}/{relative}")
             self.assertEqual(response.status_code, 200, relative)
             self.assertEqual(response.headers["cache-control"], "public, max-age=31536000, immutable")
