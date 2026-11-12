@@ -1,10 +1,11 @@
 export const roles = ['read', 'triage', 'write', 'maintain'];
 export const credentialIds = ['run_release_automation', 'run_credentialed_workflow', 'read_repo_secrets'];
 export const statuses = new Set(['yes', 'no', 'gated', 'unknown']);
-// The first half of the hero's honesty line. "Live" only while checks go to the Ajar server.
+// The one honesty line under the scene: where the data comes from, and that nothing is changed.
+// "Live" only while checks go to the Ajar server.
 export const sourceLine = source => source === 'api'
-  ? 'Permission analysis runs live on any public repo.'
-  : 'Saved demo data. No live request is made in this mode.';
+  ? 'Live check · Read-only: nothing changes on GitHub.'
+  : 'Saved demo · Read-only: nothing changes on GitHub.';
 export const title = text => String(text || '').replace(/^./, s => s.toUpperCase());
 export function parseRepo(value) {
   let text = String(value || '').trim();

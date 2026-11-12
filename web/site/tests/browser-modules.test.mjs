@@ -108,7 +108,7 @@ test('example requests show the panel level, each AI vote and its reasons', asyn
   checkPanel(panel.examples[0], 'scoped request');
   page.$('example-tab-1').click(); await settle();
   checkPanel(panel.examples[1], 'pressured request');
-  assert.match(page.$('examples-content').querySelector('.case-badge').textContent, /PRE-COMPUTED EXAMPLE/);
+  assert.match(page.$('examples-content').querySelector('.panel-notice').textContent, /^Pre-computed\./);
   page.$('examples-dialog').close();
 });
 

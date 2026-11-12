@@ -1,29 +1,14 @@
-// Narration for the access simulation. Every line comes from the check result:
-// a scene spot is one capability id, and the line states that capability's status
-// for the simulated role. The characters stand in for one collaborator with that
-// role, so the narration never names them. Lines are timed to the moment a
-// character reaches the spot (sampled from simulationFrame), so the text and the
-// picture describe the same check.
-import { simulationFrame } from './motion.js';
+// Narration for the access simulation. Every line comes from the check result: each
+// visit in the choreography checks one capability id, and the line states that
+// capability's status for the simulated role. The characters stand in for one
+// collaborator with that role, so the narration never names them. A line is released
+// at the exact moment its character arrives (the visit's time in the plan), so the
+// text and the picture describe the same check.
+import { choreography, simulationFrame, TIMING } from './motion.js';
 import { title } from './analysis.js';
+import { doorChecks, doorEntryCheck, siteChecks, siteNames, placeName } from './checks.js';
+export { doorChecks, doorEntryCheck, siteChecks, siteNames };
 
-// Which capability each spot checks. Doors follow the role ladder (one capability
-// that each level adds); the chosen role's door also checks release automation,
-// because that is the result that opens it.
-export const doorChecks = ['propose_via_fork', 'triage_issues_prs', 'push_branches', 'change_rulesets'];
-export const doorEntryCheck = 'run_release_automation';
-export const siteChecks = Object.freeze({
-  'left-window': 'create_tags',
-  'side-hatch': 'overwrite_repo_secrets',
-  'right-window': 'read_repo_secrets',
-  chimney: 'replace_release_assets',
-  skylight: 'trigger_tag_workflows',
-  'roof-hatch': 'run_credentialed_workflow',
-});
-export const siteNames = Object.freeze({
-  doors: 'Doors', 'left-window': 'Left window', 'side-hatch': 'Side hatch', 'right-window': 'Right window',
-  chimney: 'Chimney', skylight: 'Skylight', 'roof-hatch': 'Roof hatch',
-});
 // [what the role can do, short noun for "Blocked: … stops …" and "Couldn't confirm: …"]
 const phrases = {
   propose_via_fork: ['propose changes from a fork', 'fork proposals'],
@@ -56,9 +41,10 @@ function blockingChange(id, model, data) {
   const changes = [...(data?.recommendation?.required_changes || []), ...(data?.protections?.changes || []), ...(data?.protections?.required_if_raised || [])];
   return changes.find(c => (c.effects || []).some(e => e.id === id && e.before !== 'no' && e.after === 'no')) || null;
 }
-export function checkLine(site, id, model, data) {
+// key: 'door-N' or a site id. The line starts with the place the character reached.
+export function checkLine(key, id, model, data) {
   const cap = model.caps?.[id], status = cap?.status || 'unknown', [verb, noun] = phrases[id];
-  const name = siteNames[site];
+  const name = placeName(key);
   if (status === 'yes') return { status, text: `${name}: can ${verb}` };
   if (status === 'gated') return { status, text: `${name}: can ${verb} only after another person approves` };
   if (status === 'no') {
@@ -67,48 +53,45 @@ export function checkLine(site, id, model, data) {
   }
   return { status: 'unknown', text: `Couldn't confirm: ${noun}; ${unknownReason(model, data)}. Treated as not safe.` };
 }
-export function vaultLine(model, data) {
+const list = names => names.length < 3 ? names.join(' and ') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+// The vault line. When the route opens it names the way (or ways) in that the result opened.
+export function vaultLine(model, data, plan = choreography(model)) {
   switch (model.outcome) {
-    case 'reachable': return { status: 'yes', text: 'Vault: workflow credential reachable' };
+    case 'reachable': {
+      const ways = plan.paths.map(p => `the ${p.key.startsWith('door-') ? placeName(p.key) : placeName(p.key).toLowerCase()}`);
+      return { status: 'yes', text: `Vault: credential reachable. ${ways.length > 1 ? 'Ways' : 'Way'} in: ${list(ways)}` };
+    }
     case 'approval': return { status: 'gated', text: 'Vault: a credential needs another person’s approval' };
     case 'blocked': return { status: 'no', text: 'Vault: no credential reachable in this check' };
     default: return { status: 'unknown', text: `Couldn't confirm: vault access; ${unknownReason(model, data)}. Treated as not safe.` };
   }
 }
-const contactPoses = new Set(['knock', 'handle', 'push', 'probe', 'inspect']);
-// Every moment a character makes contact with a spot, in order: {p, actor, site, door}.
-export function contacts(model, end = .66, step = .0005) {
-  const found = [], last = [null, null, null];
-  for (let p = 0; p < end; p += step) {
-    const f = simulationFrame(model, p);
-    f.actors.forEach((a, i) => {
-      const touching = i === 0 ? f.attempts[0] : contactPoses.has(a.pose) && Boolean(f.locations?.[i]);
-      const key = touching ? (i === 0 ? `door-${f.attemptDoor}` : f.locations[i]) : null;
-      if (key && key !== last[i]) found.push({ p, actor: i, site: i === 0 ? 'doors' : f.locations[i], door: i === 0 ? f.attemptDoor : null });
+// Every moment a character makes contact with a place, read back from the frames:
+// {p, actor, key}. Used by the tests to prove each line has a matching contact.
+export function contacts(model, step = .0005) {
+  const plan = choreography(model), found = [], last = [null, null, null];
+  for (let p = 0; p < plan.vaultAt / plan.total; p += step) {
+    simulationFrame(model, p).touch.forEach((key, i) => {
+      if (key && key !== last[i]) found.push({ p, actor: i, key });
       last[i] = key;
     });
   }
   return found;
 }
 export function narrationSteps(model, data) {
-  const steps = [{ p: 0, status: 'info', text: `Simulating ${title(model.role)} access…` }];
+  const steps = [{ p: 0, ms: 0, status: 'info', text: `Simulating ${title(model.role)} access…` }];
   if (model.outcome === 'unavailable') return steps;
-  const touch = contacts(model), lastDoor = model.route[model.route.length - 1];
-  for (const c of touch) {
-    if (c.site === 'doors') {
-      steps.push({ p: c.p, site: 'doors', id: doorChecks[c.door], ...checkLine('doors', doorChecks[c.door], model, data) });
-      if (c.door === lastDoor) {
-        const p = c.p + (.66 - c.p) * .35;
-        steps.push({ p, site: 'doors', id: doorEntryCheck, ...checkLine('doors', doorEntryCheck, model, data) });
-      }
-    } else steps.push({ p: c.p, site: c.site, id: siteChecks[c.site], ...checkLine(c.site, siteChecks[c.site], model, data) });
+  const plan = choreography(model);
+  for (const v of plan.visits) {
+    steps.push({ p: v.at / plan.total, ms: v.at, actor: v.actor, key: v.key, site: v.site, door: v.door, id: v.check, ...checkLine(v.key, v.check, model, data) });
   }
-  steps.push({ p: .66, site: 'vault', ...vaultLine(model, data) });
-  return steps.sort((a, b) => a.p - b.p);
+  steps.push({ p: plan.vaultAt / plan.total, ms: plan.vaultAt, site: 'vault', ...vaultLine(model, data, plan) });
+  return steps;
 }
+export const LINE_GAP_MS = TIMING.gap;
 // What the log shows: consecutive "Couldn't confirm" steps fold into one line
 // ("Couldn't confirm 9 paths for Read. Treated as not safe."). The steps themselves
-// stay one per spot, so each spot in the scene still gets its own "?".
+// stay one per place, so each place in the scene still gets its own "?".
 export function logLines(steps, role) {
   const lines = [];
   for (const step of steps) {

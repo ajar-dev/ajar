@@ -1,12 +1,15 @@
-import { leisureState,simulationFrame,resultFrame,doorCenters } from './motion.js';
+import { leisureState,simulationFrame,resultFrame,doorCenters,choreography } from './motion.js';
 import { buildTimeline,progressAt } from './timeline.js';
 import { seesawMarkup,entryPropsMarkup } from './props.js';
-import { layoutFor,houseTransform,sceneBounds,inspectionSites } from './geometry.js';
+import { layoutFor,houseTransform,sceneBounds } from './geometry.js';
 import { placeWorld,freeRegion } from './stage-fit.js';
 import { SpritePlayer,loadBank } from './sprite-player.js';
 import { AnimationClock } from './animation-clock.js';
 const names=['claude','chatgpt','gemini'],labels=['Claude','GPT','Gemini'];
-const colors=['#D37A58','#7E91E8','#7299E8'],roles=['Read','Triage','Write','Maintain'];
+const colors=['#E8916A','#93A3F0','#86ACF2'],roles=['Read','Triage','Write','Maintain'];
+// How brightly a place is lit once a visit reports on it: a reached place glows warm,
+// an unconfirmed one shows an amber "?", a closed one stays dim.
+const litRank={no:0,unknown:1,gated:2,yes:3};
 const lockSVG='<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="9" width="12" height="8" rx="1"/><path d="M6 9V6a4 4 0 0 1 8 0v3m-4 3v2"/></svg>';
 const style=(el,key,value)=>{if(el.style[key]!==value)el.style[key]=value;};
 const attr=(el,key,value)=>{if(el.getAttribute(key)!==value)el.setAttribute(key,value);};
@@ -20,7 +23,9 @@ export class Scene {
     this.structure.append(this.bg.querySelector('img[src$="house.webp"]'));this.bg.append(this.structure);
     this.structure.style.transform=houseTransform(this.layout);this.structure.insertAdjacentHTML('beforeend',entryPropsMarkup());
     this.entries=[...this.structure.querySelectorAll('[data-entry-id]')].map(group=>({id:group.dataset.entryId,kind:group.dataset.entryKind,group,panel:group.querySelector('[data-entry-panel]')}));
-    this.leftLadder=this.structure.querySelector('[data-prop="left-ladder"]');this.ladder=this.structure.querySelector('[data-prop="ladder"]');this.roofLadder=this.structure.querySelector('[data-prop="roof-ladder"]');
+    this.ladders=Object.fromEntries([['left','left-ladder'],['right','right-ladder'],['leftRoof','left-roof-ladder'],['rightRoof','right-roof-ladder']].map(([k,id])=>[k,this.structure.querySelector(`[data-prop="${id}"]`)]));
+    // The vault glows when the check reaches it.
+    this.vault=document.createElement('div');this.vault.className='vault-light';this.structure.append(this.vault);this.lit=new Map();
     this.fg=document.createElement('div');this.fg.className='world foreground-world';this.fg.setAttribute('aria-hidden','true');hero.append(this.fg);
     this.fg.innerHTML=seesawMarkup(this.layout);this.beam=this.fg.querySelector('[data-prop="seesaw-beam"]');
     this.markers=document.createElement('div');this.markers.className='house-markers';this.markers.style.transform=houseTransform(this.layout);this.fg.append(this.markers);
@@ -35,12 +40,14 @@ export class Scene {
       return{anchor,body,sprite,image,player:new SpritePlayer(image,name)};
     });
     this.doorItems=doorCenters.map((center,i)=>{
-      const image=new Image();image.alt='';image.className='door-image';image.style.left=`${(center-65)/28.8}%`;image.style.width=`${130/28.8}%`;image.src='assets/scene/door-closed.webp';this.structure.append(image);
+      // Warm light behind each door shows through the gaps around it (the logo's idea).
+      const light=document.createElement('div');light.className='door-light';light.style.left=`${(center-70)/28.8}%`;light.style.width=`${140/28.8}%`;this.structure.append(light);
+      const image=new Image();image.alt='';image.className='door-image';image.style.left=`${(center-61)/28.8}%`;image.style.width=`${122/28.8}%`;image.src='assets/scene/door-closed.webp';this.structure.append(image);
       const marker=document.createElement('div');marker.className='door-button';marker.style.left=`${center/28.8}%`;
       const caption=document.createElement('span');caption.textContent=roles[i];
       const symbol=document.createElement('div');symbol.className='door-symbol';symbol.innerHTML=lockSVG+'<span hidden>?</span>';
       marker.append(caption,symbol);this.markers.append(marker);
-      return{image,marker,symbol,lock:symbol.querySelector('svg'),question:symbol.querySelector('span'),open:false,sign:''};
+      return{image,light,marker,symbol,lock:symbol.querySelector('svg'),question:symbol.querySelector('span'),open:false,sign:'',center};
     });
     this.reset();
     this.normal=loadBank('normal').then(()=>{
@@ -93,22 +100,34 @@ export class Scene {
   }
   setDoor(i,open,sign='') {
     const d=this.doorItems[i];
-    if(open!==d.open){d.open=open;d.image.src=`assets/scene/door-${open?'ajar':'closed'}.webp`;d.image.style.width=`${(open?94:130)/28.8}%`;}
+    if(open!==d.open){d.open=open;d.image.src=`assets/scene/door-${open?'ajar':'closed'}.webp`;d.image.style.width=`${(open?94:122)/28.8}%`;d.image.style.left=`${(d.center-(open?65:61))/28.8}%`;data(d.light,'open',String(open));}
     if(sign!==d.sign){
       d.sign=sign;d.symbol.classList.toggle('is-shown',Boolean(sign));style(d.lock,'display',sign==='?'?'none':'');d.question.hidden=sign!=='?';
     }
   }
   setEntries(f) {
-    const shake=this.reduce.matches?0:Math.sin(this.clock.elapsed/1200*Math.PI*2)*2;
+    const shake=this.reduce.matches?0:Math.sin(this.clock.elapsed/1200*Math.PI*2)*2,touch=f.touch||[];
     for(const entry of this.entries){
-      const open=f.openSites?.includes(entry.id)||false;
-      const who=inspectionSites[entry.id].actor;
-      const trying=Boolean(f.attempts?.[who]&&f.locations?.[who]===entry.id);
-      const transform=open?(entry.kind==='window'?'translate(9 0) scale(.25 1)':'rotate(-65 4 4)'):trying?(who===1?`translate(${shake.toFixed(2)} 0)`:`translate(0 ${(Math.abs(shake)*.3).toFixed(2)})`):'';
+      const open=f.openSites?.includes(entry.id)||false,trying=touch.includes(entry.id);
+      const transform=open?(entry.kind==='window'?'translate(9 0) scale(.25 1)':'rotate(-65 4 4)'):trying?(entry.kind==='window'||entry.kind==='hatch'?`translate(${shake.toFixed(2)} 0)`:`translate(0 ${(Math.abs(shake)*.3).toFixed(2)})`):'';
       attr(entry.panel,'transform',transform);data(entry.group,'active',String(trying));data(entry.group,'open',String(open));
     }
-    for(const [i,d] of this.doorItems.entries())style(d.image,'transform',f.attempts?.[0]&&f.attemptDoor===i?`translateX(${(shake*.4).toFixed(2)}px)`:'');
-    attr(this.leftLadder,'opacity',f.ladderSide==='left'?'.9':'0');attr(this.ladder,'opacity',f.ladderSide==='right'&&!f.roofLadder?'.9':'0');attr(this.roofLadder,'opacity',f.roofLadder?'.9':'0');
+    for(const [i,d] of this.doorItems.entries())style(d.image,'transform',touch.includes(`door-${i}`)?`translateX(${(shake*.4).toFixed(2)}px)`:'');
+    const ladders=f.ladders||{};for(const [k,el] of Object.entries(this.ladders))attr(el,'opacity',ladders[k]?'.95':'0');
+  }
+  // Light up the place a narration line reports on (key: 'door-N' or a site id).
+  light(step) {
+    if(step.site==='vault'){data(this.vault,'lit',step.status);return;}
+    if(!step.key)return;
+    const before=this.lit.get(step.key);
+    if(before!==undefined&&litRank[before]>=litRank[step.status])return;
+    this.lit.set(step.key,step.status);
+    const target=step.key.startsWith('door-')?this.doorItems[Number(step.key.slice(5))].light:this.entries.find(e=>e.id===step.key)?.group;
+    if(target)data(target,'lit',step.status);
+  }
+  clearLights() {
+    this.lit.clear();delete this.vault.dataset.lit;
+    for(const d of this.doorItems){delete d.light.dataset.lit;}for(const e of this.entries)delete e.group.dataset.lit;
   }
   renderLeisure() {
     this.frozen=leisureState(this.idleMs/1000,this.reduce.matches,this.layout);
@@ -119,7 +138,7 @@ export class Scene {
   reset() {
     this.generation++;this.active=null;this.mode='idle';this.resultMs=0;this.skipPending=false;this.lastMessage='';this.stop();
     data(this.hero,'tone','normal');this.hero.classList.remove('is-running');
-    this.setEntries({});this.doorItems.forEach((d,i)=>{this.setDoor(i,false);d.marker.removeAttribute('aria-pressed');});this.renderLeisure();this.start();
+    this.setEntries({});this.clearLights();this.doorItems.forEach((d,i)=>{this.setDoor(i,false);d.marker.removeAttribute('aria-pressed');});this.renderLeisure();this.start();
   }
   selectRole(index){this.doorItems.forEach((d,i)=>attr(d.marker,'aria-pressed',String(i===index)));}
   reflow() {
@@ -151,11 +170,11 @@ export class Scene {
   }
   play(model,onPhase,onFinish,onError=()=>{}) {
     if(this.mode!=='prepared')this.prepare();const generation=++this.generation;this.lastModel=model;this.resultMs=0;this.skipPending=false;this.selectRole(model.rank);
-    this.step=0;if(model.steps?.length)onPhase(model.steps[0]);
+    this.step=0;this.clearLights();if(model.steps?.length)onPhase(model.steps[0]);
     Promise.all([this.normal,this.warmRed()]).then(()=>{
       if(generation!==this.generation)return;
       this.mode='playing';this.hero.classList.add('is-running');data(this.hero,'tone','checking');
-      this.active={model,elapsed:0,onPhase,onFinish,timeline:buildTimeline(model.steps?.length?model.steps:[{p:0}],model.outcome)};this.lastMessage='';this.drawProgress(0,0);
+      this.active={model,elapsed:0,onPhase,onFinish,timeline:buildTimeline(model.steps?.length?model.steps:[{p:0,ms:0}],choreography(model).total)};this.lastMessage='';this.drawProgress(0,0);
       if(this.reduce.matches||model.outcome==='unavailable'||this.skipPending){this.skipPending=false;this.skip();}else this.start();
     }).catch(()=>{if(generation===this.generation)onError('The animation assets could not load. Reload the page and try again.');});
   }
@@ -168,7 +187,8 @@ export class Scene {
     if(!this.active)return;const f=simulationFrame(this.active.model,p,this.frozen,this.layout);this.applyFrame(f);
     if(f.inside)data(this.hero,'tone','alert');
     // One narration line per checked spot, released when a character reaches it.
-    const steps=this.active.model.steps||[];const times=this.active.timeline.times;while(this.step+1<steps.length&&times[this.step+1]<=ms)this.active.onPhase(steps[++this.step]);
+    const steps=this.active.model.steps||[];const times=this.active.timeline.times;
+    while(this.step+1<steps.length&&times[this.step+1]<=ms){const step=steps[++this.step];this.light(step);this.active.onPhase(step);}
   }
   drawResult(){this.applyFrame(resultFrame(this.lastModel,this.resultMs/1000,this.layout,this.frozen));}
   skip(){if(this.active){this.drawProgress(1,Infinity);this.finish();}else if(this.mode==='prepared'){this.skipPending=true;}}

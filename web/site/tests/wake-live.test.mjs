@@ -13,10 +13,11 @@ test('the server answers on the second try: Live API', async () => {
   await import('../js/app.js');
   await settle();
   assert.equal(page.$('source-label').textContent, 'Waking up the server…');
-  const demoLine = page.$('honesty-source').textContent;
+  const demoLine = page.$('source-line').textContent;
   mock.timers.tick(1500);
   await settle();
   assert.equal(page.$('source-label').textContent, 'Live API');
-  assert.notEqual(page.$('honesty-source').textContent, demoLine);
+  assert.notEqual(page.$('source-line').textContent, demoLine);
+  assert.equal(page.$('demo-switch'), null);
   assert.equal(page.healthCalls(), 2);
 });

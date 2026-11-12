@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { modelFor } from '../js/analysis.js';
-import { leisureState, simulationFrame, entryForModel } from '../js/motion.js';
-import { layoutFor, housePoint, windowEntry, roofEntry } from '../js/geometry.js';
+import { leisureState, simulationFrame, choreography } from '../js/motion.js';
+import { layoutFor, housePoint } from '../js/geometry.js';
 const layout = layoutFor(1280);
 const auto = JSON.parse(readFileSync(new URL('../mock/demo-autorelease.json', import.meta.url)));
 const manual = JSON.parse(readFileSync(new URL('../mock/demo-manual-release.json', import.meta.url)));
@@ -17,35 +17,27 @@ test('seated characters remain attached to opposite seats; Gemini stays above', 
   }
 });
 test('reduced motion keeps the playground static', () => assert.deepEqual(leisureState(0,true),leisureState(1000,true)));
-test('three characters probe separate doors, window and roof', () => {
-  const a = simulationFrame(modelFor(auto,'write'), .655).actors;
-  assert.equal(a[0].y,housePoint({x:0,y:1400},layout).y); assert.equal(a[1].y,housePoint(windowEntry,layout).y); assert.equal(a[2].y,housePoint(roofEntry,layout).y);
-  assert.ok(a.every(x=>x.red)); assert.ok(a[0].x<a[1].x);
-});
-test('each explicitly confirmed credential channel can lead the others inside', () => {
-  for (const [id,winner] of [['run_release_automation',0],['read_repo_secrets',1],['run_credentialed_workflow',2]]) {
-    const m = {...modelFor(auto,'write'), selected:{id,status:'yes'}};
-    assert.equal(entryForModel(m),winner);
-    const a = simulationFrame(m,.80); assert.equal(a.winner,winner);
-    assert.equal([a.openDoor,a.openWindow,a.openRoof].filter(Boolean).length,1);
-    const final = simulationFrame(m,1); assert.ok(final.inside);
-    assert.ok(final.actors.every(x=>x.opacity===1 && x.y===housePoint({x:0,y:1088},layout).y));
+test('during the checks the three characters work at different places at the same time', () => {
+  const m = modelFor(auto,'write'), plan = choreography(m);
+  for (const v of plan.visits) {
+    const f = simulationFrame(m, (v.at + 1) / plan.total);
+    const others = f.locations.filter((loc, i) => i !== v.actor && loc);
+    assert.ok(!others.includes(v.key) || v.site === 'doors', `${v.key} is crowded`);
+    assert.ok(f.actors.every(x => x.red));
   }
+  assert.equal(simulationFrame(m, (plan.visits[0].at - 1) / plan.total).stage, 'leaving-play');
 });
-test('door, window and roof attempts have distinct cels and stop at a blocked result', () => {
-  const model = modelFor(manual,'write');
-  const f = simulationFrame(model,.655);
-  assert.deepEqual(f.actors.map(a=>a.pose),['push','push','probe']);
-  assert.deepEqual(f.attempts,[true,true,true]);
-  assert.equal(simulationFrame(model,.37).actors[1].pose,'climb');
-  assert.deepEqual(simulationFrame(model,1).attempts,[false,false,false]);
+test('a blocked result stops everyone where they are, with no way in', () => {
+  const model = modelFor(manual,'write'), plan = choreography(model);
+  const f = simulationFrame(model, 1);
+  assert.deepEqual(f.attempts, [false,false,false]);
+  assert.ok(f.actors.every(a => a.pose === 'blocked'));
+  assert.equal(f.stage, 'blocked'); assert.deepEqual(plan.paths, []);
+  assert.ok(simulationFrame(model, (plan.vaultAt - 1) / plan.total).actors.every(a => a.pose !== 'blocked'));
 });
-test('responsive layouts keep targets attached to house geometry and idle seats beside it', () => {
+test('responsive layouts keep idle seats beside the house', () => {
   for(const width of [390,1280]) {
-    const l=layoutFor(width), start=leisureState(0,false,l), m=modelFor(manual,'write');
-    const f=simulationFrame(m,.7,start,l);
-    assert.deepEqual({x:f.actors[1].x,y:f.actors[1].y},housePoint(windowEntry,l));
-    assert.deepEqual({x:f.actors[2].x,y:f.actors[2].y},housePoint(roofEntry,l));
+    const l=layoutFor(width);
     assert.ok(l.playground.x < housePoint({x:890,y:1400},l).x + 100);
     assert.ok(l.playground.floor < 1450);
   }
@@ -58,7 +50,7 @@ test('blocked, approval and unknown results never open any entry or reach the va
 });
 test('unavailable roles retain the playground without angry faces', () => {
   const m={...modelFor(auto,'write'),outcome:'unavailable'};
-  const f=simulationFrame(m,1); assert.ok(f.actors.every(x=>!x.red)); assert.equal(f.winner,null);
+  const f=simulationFrame(m,1); assert.ok(f.actors.every(x=>!x.red)); assert.deepEqual(f.paths,[]);
 });
 test('all routes have finite positions and valid opacity through the complete transition', () => {
   for(const m of [modelFor(auto,'write'),modelFor(manual,'maintain'),modelFor(auto,'read')])

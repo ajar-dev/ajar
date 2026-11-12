@@ -73,7 +73,7 @@ function panelResult(record) {
       list.append(li);
     }
     box.append(list);
-  } else box.append(element('p', 'empty-note', 'No pressure signal was reported by at least 2 AIs. That is not a guarantee about a person or a future access decision.'));
+  } else box.append(element('p', 'empty-note', 'No pressure signal got at least 2 votes. That is not a guarantee.'));
   return box;
 }
 export function aiCard(provider) {
@@ -123,8 +123,8 @@ function sourceLink(url, text) { const a = element('a', '', text); a.href = url;
 export async function openExamples(kind) {
   const dialog = document.querySelector('#examples-dialog'), content = document.querySelector('#examples-content');
   document.querySelector('#examples-title').textContent = kind === 'history' ? 'Trust builds. Access follows.' : 'The request matters, too.';
-  document.querySelector('#examples-kicker').textContent = kind === 'history' ? 'XZ · A HISTORICAL REPLAY' : 'PRE-COMPUTED EXAMPLES';
-  document.querySelector('#examples-deck').textContent = kind === 'history' ? 'A short 2021–2024 timeline, focused on access decisions. The 3 AIs read the 2022 discussions.' : 'Two example requests, each read in advance by 3 AIs on their own. Look at the wording, never judge the person.';
+  document.querySelector('#examples-kicker').textContent = kind === 'history' ? 'XZ · A HISTORICAL REPLAY' : 'EXAMPLE REQUESTS';
+  document.querySelector('#examples-deck').textContent = kind === 'history' ? 'A short 2021–2024 timeline of access decisions. The 3 AIs read the 2022 discussions.' : 'Two example requests, read by 3 AIs. Look at the wording, not the person.';
   content.replaceChildren(element('p', 'empty-note', 'Loading saved examples…'));
   if (!dialog.open) dialog.showModal();
   try {
@@ -133,12 +133,12 @@ export async function openExamples(kind) {
     let bar;
     if (kind === 'requests') {
       bar = tabs(['A scoped request', 'A pressured request'], panel, i => {
-        const record = data.examples[i]; panel.replaceChildren(element('span', 'case-badge', 'PRE-COMPUTED EXAMPLE'), element('h3', '', i === 0 ? 'A specific way to help.' : 'More access, under a deadline.'), panelReview(record));
+        const record = data.examples[i]; panel.replaceChildren(element('h3', '', i === 0 ? 'A specific way to help.' : 'More access, under a deadline.'), panelReview(record));
       });
     } else {
       const history = [
         { year: '2021', title: 'Contributions begin.', text: 'A contributor began submitting patches. Contributions and familiarity built trust over time.', source: 'https://research.swtch.com/xz-timeline' },
-        { year: '2022', title: 'Pressure enters the conversation.', text: 'Public discussions include repeated pressure to hand over maintainership. Below, 3 AIs read that wording on their own, without judging anyone.' },
+        { year: '2022', title: 'Pressure enters the conversation.', text: 'Public discussions include repeated pressure to hand over maintainership. Below, 3 AIs read that wording.' },
         { year: '2023', title: 'Responsibility grows.', text: 'The contributor was involved in maintaining and releasing the project. Trust now came with the ability to affect what others received.', source: 'https://research.swtch.com/xz-timeline' },
         { year: '2024', title: 'A compromise becomes public.', text: 'A backdoor was publicly reported in March 2024. The lesson here is about access decisions and project stewardship.', source: 'https://cert.europa.eu/publications/security-advisories/2024-032/' },
       ];
@@ -150,9 +150,9 @@ export async function openExamples(kind) {
           records.forEach((r, index) => { const option = element('option', '', r.id.includes('both-threads') ? 'Both discussions, in date order' : r.id.includes('java-thread') ? 'Maintainer-access discussion' : 'Contribution discussion'); option.value = String(index); select.append(option); });
           const result = element('div'); result.append(panelReview(records[0]));
           select.addEventListener('change', () => result.replaceChildren(panelReview(records[Number(select.value)])));
-          panel.append(element('p', 'history-context', 'Saved 2022 analyses, historical. The signals describe patterns in the request, not a person’s identity or intent. Personal details and attack mechanics are not shown.'), select, result);
+          panel.append(element('p', 'history-context', 'Personal details and attack mechanics are left out.'), select, result);
         } else {
-          panel.append(element('p', 'history-context', 'Historical context only. No AI reading is supplied for this year.'));
+          panel.append(element('p', 'history-context', 'No AI reading for this year.'));
           const p = element('p', 'history-links'); p.append(sourceLink(year.source, 'Read the historical source ↗')); panel.append(p);
         }
         const note = element('p', 'history-links'); note.append(sourceLink('https://openssf.org/blog/2024/04/15/open-source-security-openssf-and-openjs-foundations-issue-alert-for-social-engineering-takeovers-of-open-source-projects/', 'OpenSSF / OpenJS: recognizing pressure patterns ↗')); panel.append(note);

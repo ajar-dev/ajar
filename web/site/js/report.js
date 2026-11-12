@@ -43,7 +43,7 @@ function roleCard(data, role, selectedRole, onRole) {
     card.append(element('p', 'role-caption', 'BASELINE · NOT SEPARATELY CALCULATED'));
     const list = element('ul', 'role-list');
     list.append(capabilityItem({ id: 'view_code', summary: 'Browse public repository code', status: data.repository.visibility === 'public' ? 'yes' : 'unknown' }), capabilityItem({ id: 'credential_reach', summary: 'Credential reach is not assessed for read', status: 'unknown' }));
-    card.append(list, element('p', 'role-note', 'The CLI calculates triage, write and maintain. Read is shown as context, without a safety conclusion.')); return card;
+    card.append(list, element('p', 'role-note', 'Ajar calculates triage, write and maintain. Read is shown for context only.')); return card;
   }
   card.append(element('p', 'role-caption', item.available === false ? 'UNAVAILABLE ON THIS REPOSITORY' : item.available === 'unknown' ? 'AVAILABILITY UNKNOWN' : role === selectedRole ? 'CURRENTLY SIMULATED' : 'CALCULATED FROM THIS REPOSITORY'));
   if (item.available === false) {
@@ -83,13 +83,13 @@ export function renderReport(data, simulatedModel, onRole, onPreview, { mock = f
   find('report-date').textContent = collected;
   const badge = find('result-badge'); badge.textContent = badgeWords[model.outcome]; badge.dataset.outcome = model.outcome;
   find('report-summary').textContent = model.summary;
-  find('analysis-summary').textContent = `${whatIf ? 'The animation above previews recommended changes. This report describes the current, checked configuration. ' : ''}Tool summary: ${data.summary || 'See the capabilities below.'}`;
+  find('analysis-summary').textContent = `${whatIf ? 'This report shows the configuration as checked. ' : ''}${data.summary || 'See the capabilities below.'}`;
   const ladder = find('role-ladder'); ladder.replaceChildren(); roles.forEach(role => ladder.append(roleCard(data, role, model.role, onRole)));
   const admin = element('article', 'role-card'); admin.append(element('h4', '', 'Admin'));
   const personal = data.repository.owner_type === 'User', org = data.repository.owner_type === 'Organization';
   admin.append(element('p', 'role-caption', personal ? 'UNAVAILABLE ON PERSONAL REPOSITORIES' : 'FULL-CONTROL CONTEXT'));
   admin.append(element('p', 'role-note', personal ? 'This role does not exist on a personal account.' : org ? 'Everything, including settings and secrets.' : 'Owner type is unknown; admin availability cannot be confirmed.'));
-  admin.append(element('p', 'role-note', 'A fixed context line, not an admin calculation from the CLI.')); ladder.append(admin);
+  admin.append(element('p', 'role-note', 'Shown for context. Ajar does not calculate admin.')); ladder.append(admin);
   const r = data.recommendation;
   const headings = { grant_now: `Start with ${r.role_now ? title(r.role_now) : 'no additional role'}.`, harden_first: `Start with ${r.role_now ? title(r.role_now) : 'no access yet'}.`, confirm_first: 'Confirm the missing information first.', no_role_needed: 'No additional role is needed.', no_role_confirmed: 'No role could be confirmed.' };
   find('recommendation-title').textContent = headings[r.decision] || 'Review before granting access.';

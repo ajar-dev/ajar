@@ -3,15 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#f5f2e8">
+  <meta name="theme-color" content="#070b18">
   <meta name="description" content="Before you grant GitHub access, see what each role can reach. Ajar recommends the smallest role and the protections to add first.">
   <title>Ajar — the smallest access that works</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/site.css">
   <link rel="stylesheet" href="css/animations.css">
-  <link rel="preload" href="assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/polish.css">
-  <link rel="stylesheet" href="css/stage.css">
   <link rel="preload" href="assets/scene/house.webp" as="image">
   <script type="module" src="js/app.js"></script>
 </head>
@@ -36,33 +34,30 @@
       </nav>
     </header>
     <div class="hero-panel">
-      <p class="eyebrow">THE SMALLEST ACCESS THAT WORKS</p>
-      <h1>See what they could do<br><em>before</em> you click Add.</h1>
-      <p class="hero-deck">Find the smallest GitHub role that lets someone help.</p>
-      <ol class="how-steps" aria-label="How the check works"><li>Pick a repo</li><li>Pick a role</li><li>See what that role can reach</li></ol>
+      <h1>See what they could do <em>before</em> you click Add.</h1>
+      <p class="hero-deck">Find the smallest GitHub role that still lets someone help.</p>
+      <ol class="how-steps" aria-label="How the check works"><li>Pick a repo</li><li>Pick a role</li><li>See what it can reach</li></ol>
       <form id="check-form" novalidate>
-        <label class="field-label" for="repo">GitHub repository</label>
+        <div class="field-row"><label class="field-label" for="repo">GitHub repository</label><span id="demo-slot"></span></div>
         <div class="repo-field">
           <svg class="repo-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6v12m10-12v4a4 4 0 0 1-4 4H7"/><circle cx="7" cy="4" r="2"/><circle cx="7" cy="20" r="2"/><circle cx="17" cy="4" r="2"/></svg>
-          <input id="repo" name="repo" type="text" aria-label="GitHub repository" placeholder="owner/repo" value="ajar-dev/demo-autorelease" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="source-note form-error" required>
+          <input id="repo" name="repo" type="text" placeholder="owner/repo" value="ajar-dev/demo-autorelease" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="source-line form-error" required>
           <button class="primary-button" id="check-button" type="submit"><span>Check access</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h13m-5-5 5 5-5 5"/></svg></button>
         </div>
         <p id="form-error" class="form-error" role="alert" hidden></p>
         <div class="role-picker" role="group" aria-label="Role to simulate">
-          <span>Simulate</span>
+          <span>Role</span>
           <button type="button" data-role="read" aria-pressed="false">Read</button>
           <button type="button" data-role="triage" aria-pressed="false">Triage</button>
           <button type="button" data-role="write" aria-pressed="true">Write</button>
           <button type="button" data-role="maintain" aria-pressed="false">Maintain</button>
         </div>
-        <p class="source-note" id="source-note">Saved checks from two demo repositories. No live request is made in this mode.</p>
       </form>
       <div class="shortcuts" id="shortcuts" role="group" aria-labelledby="shortcuts-title">
-        <p class="shortcuts-title" id="shortcuts-title">Got an access request? <strong>See how 3 AIs read it</strong></p>
+        <p class="shortcuts-title" id="shortcuts-title">Got an access request? <strong>See how 3 AIs read it.</strong></p>
         <div class="shortcuts-links">
           <button class="text-button" data-open="history">Replay the XZ case <span aria-hidden="true">↗</span></button>
-          <span class="separator" aria-hidden="true"></span>
-          <button class="text-button" data-open="requests">See an example request <span aria-hidden="true">↗</span></button>
+          <button class="text-button" data-open="requests">Read an example <span aria-hidden="true">↗</span></button>
         </div>
       </div>
       <div class="simulation-copy" id="simulation-copy" hidden>
@@ -78,9 +73,7 @@
     </div>
     <div class="scene-door-controls" id="door-controls" aria-label="Repository role doors"></div>
     <footer class="hero-footer">
-      <p class="scene-legend" aria-label="Scene legend"><span><i class="legend-door" aria-hidden="true"></i>Doors = roles</span><span><i class="legend-vault" aria-hidden="true"></i>Vault = credentials and releases</span><span><i class="legend-unknown" aria-hidden="true">?</i>= couldn’t confirm</span></p>
-      <p class="hero-principle">Read-only. Nothing is changed on GitHub.</p>
-      <p class="honesty-line"><span id="honesty-source">Saved demo data. No live request is made in this mode.</span> AI reviews here are pre-computed examples, marked as such.</p>
+      <p class="source-line" id="source-line">Saved demo · Read-only: nothing changes on GitHub.</p>
     </footer>
   </section>
 
@@ -93,23 +86,29 @@
       <div class="role-ladder" id="role-ladder"></div>
       <div class="recommendation-grid">
         <section class="recommendation" aria-labelledby="recommendation-title"><p class="section-kicker">02 / THE SMALLEST STEP</p><h3 id="recommendation-title"></h3><p id="recommendation-body"></p><div id="required-changes"></div></section>
-        <section class="protection-section" aria-labelledby="protection-title"><p class="section-kicker">03 / BEFORE MORE ACCESS</p><h3 id="protection-title">Put a few things in place.</h3><p id="protection-context"></p><div id="protections"></div><button class="subtle-button" id="preview-protections" hidden>Simulate the recommended protections <span aria-hidden="true">↗</span></button><p class="fine-print">A what-if calculation only. No settings are applied.</p></section>
+        <section class="protection-section" aria-labelledby="protection-title"><p class="section-kicker">03 / BEFORE MORE ACCESS</p><h3 id="protection-title">Put a few things in place.</h3><p id="protection-context"></p><div id="protections"></div><button class="subtle-button" id="preview-protections" hidden>Simulate the recommended protections <span aria-hidden="true">↗</span></button><p class="fine-print">A what-if calculation. Nothing is applied.</p></section>
       </div>
       <section class="residual-section" aria-labelledby="residual-title"><p class="section-kicker">04 / WHAT REMAINS</p><h3 id="residual-title">A smaller role is still a decision.</h3><p id="residual-risk"></p></section>
       <section class="unknown-section" aria-labelledby="unknown-title"><div><p class="section-kicker">05 / THE LIMITS</p><h3 id="unknown-title">Unknown never means protected.</h3></div><div id="unknowns"></div></section>
-      <section class="evidence-section" aria-labelledby="evidence-title"><h3 id="evidence-title">Every conclusion has a trail.</h3><p>Expand a role or a protection to see its supporting files, API reads and documentation.</p><div id="alerts"></div><button class="text-button" id="download-json">Download the full JSON report <span aria-hidden="true">↓</span></button></section>
+      <section class="evidence-section" aria-labelledby="evidence-title"><h3 id="evidence-title">Every conclusion has a trail.</h3><p>Open a role or a protection to see the files, API reads and docs behind it.</p><div id="alerts"></div><button class="text-button" id="download-json">Download the full JSON report <span aria-hidden="true">↓</span></button></section>
       <footer class="report-footer"><a class="brand" href="#home">Ajar.</a><p>The maintainer decides.</p><a href="https://github.com/ajar-dev/genhacks" target="_blank" rel="noopener noreferrer">Built for GenHacks 2026 <span aria-hidden="true">↗</span></a></footer>
     </div>
   </section>
 </main>
 
 <dialog id="about-dialog" aria-labelledby="about-title"><div class="dialog-top"><p class="eyebrow">HOW IT WORKS</p><button class="close-dialog" aria-label="Close explanation" data-close>×</button></div><h2 id="about-title">Two parts.<br>Only one uses AI.</h2><div class="about-steps">
-<p><strong>1. The code checks the repository.</strong> Ajar reads the repository’s configuration on GitHub (permissions, workflows, approvals, protections) and works out what each role can reach. Fixed rules, no AI. That is the house scene and the access report.</p>
-<p><strong>2. AI reads only the access request.</strong> When someone asks for access, AI reads the text of the request and points out pressure patterns seen in past takeovers. It never analyzes the repository, and it talks about the request, never the person.</p>
-<p><strong>3. Three AIs vote without talking.</strong> Claude Opus 5.5, GPT-5.6 Sol and Gemini 4 Argon each read the request on their own, without seeing the others. The code counts the votes: a level or a signal is shown only when at least 2 agree; otherwise “no agreement”.</p>
-<p><strong>4. Here, or in your terminal.</strong> This site is the live demo for public repositories. In your terminal, <code>ajar check OWNER/REPO</code> runs on your own repository, private ones included, with your own GitHub login.</p>
-</div><section class="about-experimental" aria-labelledby="experimental-title"><h3 id="experimental-title">Experimental: file check</h3><p id="experimental-text">The same 3 AIs can also be asked which files in a change deserve a careful look. In a small blind test with 8 files (3 with a planted problem, 5 normal), the panel flagged 3 of 3 and 0 of 5. Alone, Claude declined 2 files and Gemini raised 1 false alarm; a declined file still counts as needing review. A test this small is not a general measure of accuracy. Not part of this site.</p></section><p class="dialog-note">In the scene, the three characters together stand in for one collaborator with the role you chose. Doors are roles, the vault is credentials and releases, and “?” means the check couldn’t confirm something, so it is never treated as safe. The characters are illustrated guides, not AI agents and not a test run against the repository. The AI results on this site are pre-computed; no AI is called here. Ajar never changes repository settings.</p><button class="primary-button" data-close>Got it <span aria-hidden="true">→</span></button></dialog>
+<p><strong>1. Code checks the repository.</strong> Ajar reads the repository’s settings on GitHub (permissions, workflows, approvals, protections) and works out what each role can reach. Fixed rules, no AI. That is the house scene and the access report.</p>
+<p><strong>2. AI reads only the access request.</strong> When someone asks for access, AI reads the request and points out pressure patterns seen in past takeovers. It never analyzes the repository, and it talks about the request, never the person.</p>
+<p><strong>3. Three AIs vote separately.</strong> Claude Opus 5.5, GPT-5.6 Sol and Gemini 4 Argon each read the request alone. The code counts the votes: a level or a signal shows only when at least 2 agree. Otherwise you see “no agreement”.</p>
+<p><strong>4. Here, or in your terminal.</strong> This site is the live demo for public repositories. In your terminal, <code>ajar check OWNER/REPO</code> runs on your own repositories, private ones included, with your own GitHub login.</p>
+</div><section class="about-scene" aria-labelledby="scene-title"><h3 id="scene-title">Reading the scene</h3><ul class="scene-legend">
+<li><i class="legend-door" aria-hidden="true"></i><span><strong>Doors are roles.</strong> Each step up the ladder adds a door.</span></li>
+<li><i class="legend-window" aria-hidden="true"></i><span><strong>Windows, hatches and the roof</strong> are other ways in: tags, secrets, release files and workflows.</span></li>
+<li><i class="legend-vault" aria-hidden="true"></i><span><strong>The vault</strong> holds credentials and releases.</span></li>
+<li><i class="legend-light" aria-hidden="true"></i><span><strong>A place lights up</strong> when the role can reach it.</span></li>
+<li><i class="legend-unknown" aria-hidden="true">?</i><span><strong>“?” means Ajar couldn’t confirm it.</strong> Unknown never counts as safe.</span></li>
+</ul><p class="dialog-note">The three characters stand in for one person with the role you chose. They are guides, not AI agents, and nothing runs against the repository. The AI results on this site are pre-computed; no AI is called here.</p></section><section class="about-experimental" aria-labelledby="experimental-title"><h3 id="experimental-title">Experimental: file check</h3><p id="experimental-text">The same 3 AIs can also be asked which files in a change deserve a careful look. In a small blind test with 8 files (3 with a planted problem, 5 normal), the panel flagged 3 of 3 and 0 of 5. Alone, Claude declined 2 files and Gemini raised 1 false alarm; a declined file still counts as needing review. A test this small is not a general measure of accuracy. Not part of this site.</p></section><button class="primary-button" data-close>Got it <span aria-hidden="true">→</span></button></dialog>
 
-<dialog id="examples-dialog" aria-labelledby="examples-title"><div class="dialog-top"><p class="eyebrow" id="examples-kicker">PRE-COMPUTED EXAMPLE</p><button class="close-dialog" aria-label="Close examples" data-close>×</button></div><h2 id="examples-title">The request matters, too.</h2><p class="dialog-deck" id="examples-deck">Look at the pattern in a request, never judge the person who wrote it.</p><div id="examples-content"></div><p class="dialog-note">Saved answers: no AI is called when you open this. The maintainer decides.</p></dialog>
+<dialog id="examples-dialog" aria-labelledby="examples-title"><div class="dialog-top"><p class="eyebrow" id="examples-kicker">EXAMPLE REQUESTS</p><button class="close-dialog" aria-label="Close examples" data-close>×</button></div><h2 id="examples-title">The request matters, too.</h2><p class="dialog-deck" id="examples-deck">Look at the wording, not the person.</p><div id="examples-content"></div><p class="dialog-note">The maintainer decides.</p></dialog>
 <noscript><p class="noscript-note">JavaScript is needed for the access check. You can still read about Ajar in the <a href="https://github.com/ajar-dev/genhacks">project repository</a>.</p></noscript>
 </body></html>

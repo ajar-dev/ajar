@@ -12,7 +12,13 @@ const box=a=>({x0:a.x-70,x1:a.x+70,y0:a.y-115,y1:a.y+55});
 const inside=(b,r)=>b.x0>=r.x&&b.x1<=r.x+r.w&&b.y0>=r.y&&b.y1<=r.y+r.h;
 test('every character position, the house and the seesaw stay inside the protected scene box',()=>{
   const models=[];for(const d of [auto,manual])for(const r of ['read','triage','write','maintain'])for(const w of [false,true])models.push(modelFor(d,r,w));
-  for(const id of ['run_release_automation','read_repo_secrets','run_credentialed_workflow'])models.push({...modelFor(auto,'maintain'),selected:{id,status:'yes'}});
+  // Every combination of open ways in, so each ending route is sampled.
+  const ways=['run_release_automation','read_repo_secrets','run_credentialed_workflow'];
+  for(let mask=1;mask<8;mask++)for(const role of ['write','maintain']){
+    const j=JSON.parse(JSON.stringify(auto));
+    for(const c of j.roles[role].capabilities)if(ways.includes(c.id))c.status=mask&(1<<ways.indexOf(c.id))?'yes':'no';
+    models.push(modelFor(j,role));
+  }
   for(const width of [390,1280]){
     const l=layoutFor(width),b=sceneBounds(l);
     for(let t=0;t<30;t+=.1)for(const a of leisureState(t,false,l).actors)assert.ok(inside(box(a),b),`${width}: idle ${a.x},${a.y}`);

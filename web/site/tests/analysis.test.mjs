@@ -74,13 +74,14 @@ test('unsupported schemas and malformed roles fail before any animation conclusi
 test('all three credential channels independently drive an open result', () => {
   for (const id of credentialIds) { const j = copy(manual); changeStatus(j, id, 'yes'); assert.equal(modelFor(j, 'write').outcome, 'reachable'); }
 });
-test('the honesty line says "live" only in Live API mode, and the page starts in saved demo wording', () => {
-  assert.equal(sourceLine('api'), 'Permission analysis runs live on any public repo.');
-  assert.equal(sourceLine('mock'), 'Saved demo data. No live request is made in this mode.');
-  assert.doesNotMatch(sourceLine('mock'), /live on any/);
+test('one honesty line: "live" only in Live API mode, read-only always, and the page starts in saved demo wording', () => {
+  assert.equal(sourceLine('api'), 'Live check · Read-only: nothing changes on GitHub.');
+  assert.equal(sourceLine('mock'), 'Saved demo · Read-only: nothing changes on GitHub.');
+  assert.doesNotMatch(sourceLine('mock'), /live/i);
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const line = html.match(/<p class="honesty-line">([\s\S]*?)<\/p>/)[1];
-  assert.match(line, /<span id="honesty-source">Saved demo data\. No live request is made in this mode\.<\/span>/);
-  assert.match(line, /AI reviews here are pre-computed examples, marked as such\./);
-  assert.doesNotMatch(html, /runs live on any public repo/);
+  assert.match(html, /<p class="source-line" id="source-line">Saved demo · Read-only: nothing changes on GitHub\.<\/p>/);
+  // Said once, in one place: no second read-only or demo notice on the start screen.
+  const hero = html.slice(html.indexOf('<section class="hero"'), html.indexOf('<section class="report"'));
+  assert.equal((hero.match(/Read-only|nothing changes|No live request/gi) || []).length, 2);
+  assert.doesNotMatch(html, /honesty-line|hero-principle|scene-legend" aria-label/);
 });

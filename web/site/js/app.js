@@ -20,17 +20,17 @@ function setBusy(value) {
 }
 function updateSource() {
   $('source-label').textContent = source === 'mock' ? 'Saved demo' : 'Live API';
-  $('honesty-source').textContent = sourceLine(source);
+  $('source-line').textContent = sourceLine(source);
   $('source-toggle').setAttribute('aria-label', source === 'mock' ? 'Use the live API instead of saved demo data' : 'Use saved demo data instead of the live API');
-  const note = $('source-note'); note.replaceChildren();
+  // Saved demo: a quiet switch between the two demo repositories, next to the field label.
+  const slot = $('demo-slot'); slot.replaceChildren();
   if (source === 'mock') {
-    note.append(document.createTextNode('Saved demo check. '));
     const demo = document.createElement('button'); demo.type = 'button'; demo.id = 'demo-switch'; demo.className = 'inline-button';
     const manual = repoInput.value.toLowerCase() === examples[1];
-    demo.textContent = manual ? 'Try the automated-release example ↗' : 'Try the manual-release example ↗';
+    demo.textContent = manual ? 'Try the auto-release demo' : 'Try the manual-release demo';
     demo.addEventListener('click', () => { if (busy) return; clearResult(); repoInput.value = manual ? examples[0] : examples[1]; updateSource(); });
-    note.append(demo);
-  } else note.textContent = 'Check the current configuration of a public repository. No repository settings are changed.';
+    slot.append(demo);
+  }
 }
 // The narration log: one line per checked spot, newest last. The status marker is
 // part of the text for screen readers ("?" for unknown, never a safe-looking mark).
@@ -132,15 +132,15 @@ function runSimulation(data, whatIf) {
   $('report').hidden = true; document.body.classList.add('scroll-locked'); document.body.classList.remove('has-result');
   window.scrollTo({ top: 0, behavior: 'instant' });
   $('shortcuts').hidden = true; $('simulation-copy').hidden = false; $('view-report').hidden = true;
-  $('simulation-kind').textContent = whatIf ? 'WHAT-IF · RECOMMENDED PROTECTIONS · NOTHING APPLIED' : source === 'mock' ? 'SAVED DEMO · ACCESS SIMULATION' : 'LIVE CHECK · ACCESS SIMULATION';
-  $('simulation-detail').textContent = whatIf ? 'This previews the server’s simulated configuration changes.' : `Repository: ${data.repository.full_name}`;
+  $('simulation-kind').textContent = whatIf ? 'WHAT-IF · RECOMMENDED PROTECTIONS' : source === 'mock' ? 'SAVED DEMO · ACCESS SIMULATION' : 'LIVE CHECK · ACCESS SIMULATION';
+  $('simulation-detail').textContent = whatIf ? 'Previewing the recommended protections. Nothing is applied.' : `Repository: ${data.repository.full_name}`;
   $('skip-animation').hidden = false; $('skip-animation').textContent = 'Skip animation';
   clearLog('steps'); $('simulation-message').textContent = '';
   hero.dataset.result = 'running';
   scene.play(model, logStep, finished => {
     hero.dataset.result = finished.outcome; $('simulation-copy').dataset.phase = 'done';
     $('simulation-message').textContent = finished.summary;
-    $('simulation-detail').textContent = `${whatIf ? 'What-if only. The report below shows the checked configuration. ' : ''}${pathText(finished)}${finished.outcome === 'blocked' ? ' Other abilities and remaining risks are listed below.' : ''}`;
+    $('simulation-detail').textContent = `${pathText(finished)}${finished.outcome === 'blocked' ? ' The report lists what this role can still do.' : ''}`;
     $('skip-animation').hidden = true; $('view-report').hidden = false;
     document.body.classList.remove('scroll-locked'); document.body.classList.add('has-result');
     renderReport(data, finished, selectRole, simulatedRole => {
@@ -157,9 +157,9 @@ $('check-form').addEventListener('submit', async event => {
   let repo; try { repo = parseRepo(repoInput.value); } catch (error) { showError(error.message, true); return; }
   clearResult(); const token = requestId; repoInput.value = repo; updateSource(); setBusy(true); scene.prepare();
   $('shortcuts').hidden = true; clearLog('loading'); $('simulation-copy').hidden = false; $('simulation-kind').textContent = source === 'mock' ? 'LOADING A SAVED CHECK' : 'READING THE PUBLIC CONFIGURATION';
-  $('simulation-message').textContent = source === 'mock' ? 'Loading the saved repository check…' : 'Reading repository permissions and protections…';
-  $('simulation-detail').textContent = 'The access simulation starts only after a valid report is returned.';
-  $('skip-animation').hidden = false; $('skip-animation').textContent = 'Cancel read';
+  $('simulation-message').textContent = source === 'mock' ? 'Loading the saved check…' : 'Reading permissions and protections…';
+  $('simulation-detail').textContent = 'The simulation starts when the report arrives.';
+  $('skip-animation').hidden = false; $('skip-animation').textContent = 'Cancel';
   const request = new AbortController(); controller = request; let timedOut = false;
   const timer = setTimeout(() => { timedOut = true; request.abort(); }, config.timeoutMs);
   try {

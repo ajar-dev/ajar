@@ -17,14 +17,14 @@ test('the server never answers: the saved demo after 25 seconds', async () => {
   await import('../js/app.js');
   await settle();
   assert.equal(page.$('source-label').textContent, 'Waking up the server…');
-  assert.equal(page.$('honesty-source').textContent, sourceLine('mock'));
+  assert.equal(page.$('source-line').textContent, sourceLine('mock'));
   let waited = 0;
   while (page.$('source-label').textContent === 'Waking up the server…' && waited < 40000) {
     mock.timers.tick(500); waited += 500; await settle(5);
   }
   assert.equal(page.$('source-label').textContent, 'Saved demo');
-  assert.equal(page.$('honesty-source').textContent, sourceLine('mock'));
+  assert.equal(page.$('source-line').textContent, sourceLine('mock'));
   assert.ok(waited >= 24000 && waited <= 26000, `gave up after ${waited} ms`);
   assert.ok(page.healthCalls() > 2);
-  assert.equal(page.$('source-note').textContent.startsWith('Saved demo check. '), true);
+  assert.equal(page.$('demo-switch').textContent, 'Try the manual-release demo');
 });
