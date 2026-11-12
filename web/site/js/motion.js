@@ -1,6 +1,5 @@
 import { layoutFor,housePoint,doorCenters,windowEntry,roofEntry,inspectionSites } from './geometry.js';
 export { doorCenters } from './geometry.js';
-export const SIMULATION_MS=24000;
 export const clamp=x=>Math.max(0,Math.min(1,x));
 const ease=x=>{x=clamp(x);return x*x*(3-2*x);};
 const point=(a,b,t)=>{t=ease(t);return{x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t};};

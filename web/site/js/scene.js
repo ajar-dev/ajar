@@ -1,4 +1,5 @@
-import { leisureState,simulationFrame,resultFrame,SIMULATION_MS,doorCenters } from './motion.js';
+import { leisureState,simulationFrame,resultFrame,doorCenters } from './motion.js';
+import { buildTimeline,progressAt } from './timeline.js';
 import { seesawMarkup,entryPropsMarkup } from './props.js';
 import { layoutFor,houseTransform,sceneBounds,inspectionSites } from './geometry.js';
 import { placeWorld,freeRegion } from './stage-fit.js';
@@ -127,7 +128,7 @@ export class Scene {
     this.frozen=leisureState(this.idleMs/1000,this.reduce.matches,this.layout);attr(this.beam,'transform',`translate(1440 1450) rotate(${this.frozen.angle.toFixed(3)})`);this.paintCurrent();
   }
   paintCurrent() {
-    if(this.active)this.drawProgress(this.active.elapsed/SIMULATION_MS);
+    if(this.active)this.drawProgress(progressAt(this.active.timeline,this.active.elapsed),this.active.elapsed);
     else if(this.mode==='result'&&this.lastModel)this.drawResult();
     else if(this.mode==='idle')this.renderLeisure();
     else if(this.frozen)this.frozen.actors.forEach((a,i)=>this.setActor(i,a));
@@ -141,9 +142,9 @@ export class Scene {
       const delta=this.clock.elapsed-this.lastPaint;this.lastPaint=this.clock.elapsed;
       if(this.mode==='idle'){this.idleMs+=delta;this.renderLeisure();}
       else if(this.active){
-        this.active.elapsed+=delta;const p=this.active.elapsed/SIMULATION_MS;
-        this.drawProgress(Math.min(1,p));
-        if(p>=1||(this.active.model.outcome!=='reachable'&&p>=.78)){this.drawProgress(1);this.finish();}
+        const a=this.active;a.elapsed+=delta;
+        if(a.elapsed>=a.timeline.total){this.drawProgress(1,Infinity);this.finish();}
+        else this.drawProgress(progressAt(a.timeline,a.elapsed),a.elapsed);
       }else if(this.mode==='result'){this.resultMs+=delta;this.drawResult();}
     }
     if(!this.raf&&this.mode!=='prepared')this.raf=requestAnimationFrame(next=>this.tick(next));
@@ -154,7 +155,7 @@ export class Scene {
     Promise.all([this.normal,this.warmRed()]).then(()=>{
       if(generation!==this.generation)return;
       this.mode='playing';this.hero.classList.add('is-running');data(this.hero,'tone','checking');
-      this.active={model,elapsed:0,onPhase,onFinish};this.lastMessage='';this.drawProgress(0);
+      this.active={model,elapsed:0,onPhase,onFinish,timeline:buildTimeline(model.steps?.length?model.steps:[{p:0}],model.outcome)};this.lastMessage='';this.drawProgress(0,0);
       if(this.reduce.matches||model.outcome==='unavailable'||this.skipPending){this.skipPending=false;this.skip();}else this.start();
     }).catch(()=>{if(generation===this.generation)onError('The animation assets could not load. Reload the page and try again.');});
   }
@@ -162,14 +163,15 @@ export class Scene {
     data(this.hero,'sceneStage',f.stage);this.actors.forEach((_,i)=>this.setActor(i,{...f.actors[i],inside:f.inside,target:f.locations?.[i]}));
     this.doorItems.forEach((_,i)=>this.setDoor(i,Boolean(f.openDoor&&i===this.lastModel.rank),['blocked','approval','unknown'].includes(f.stage)&&i===this.lastModel.rank?f.stage==='unknown'?'?':'lock':''));this.setEntries(f);
   }
-  drawProgress(p) {
+  // p: choreography progress; ms: elapsed simulation time (narration lines are released by time).
+  drawProgress(p,ms=Infinity) {
     if(!this.active)return;const f=simulationFrame(this.active.model,p,this.frozen,this.layout);this.applyFrame(f);
     if(f.inside)data(this.hero,'tone','alert');
     // One narration line per checked spot, released when a character reaches it.
-    const steps=this.active.model.steps||[];while(this.step+1<steps.length&&steps[this.step+1].p<=p+1e-9)this.active.onPhase(steps[++this.step]);
+    const steps=this.active.model.steps||[];const times=this.active.timeline.times;while(this.step+1<steps.length&&times[this.step+1]<=ms)this.active.onPhase(steps[++this.step]);
   }
   drawResult(){this.applyFrame(resultFrame(this.lastModel,this.resultMs/1000,this.layout,this.frozen));}
-  skip(){if(this.active){this.drawProgress(1);this.finish();}else if(this.mode==='prepared'){this.skipPending=true;}}
+  skip(){if(this.active){this.drawProgress(1,Infinity);this.finish();}else if(this.mode==='prepared'){this.skipPending=true;}}
   finish() {
     const a=this.active;if(!a)return;this.active=null;this.mode='result';this.resultMs=0;
     const m=a.model;data(this.hero,'tone',m.outcome==='reachable'?'alert':m.outcome==='unknown'?'unknown':'normal');this.hero.classList.remove('is-running');
