@@ -425,6 +425,89 @@ class ServerTests(unittest.TestCase):
                      "/docs", "/redoc", "/openapi.json", "/js/../../../CLAUDE.md", "/js/%2e%2e/%2e%2e/%2e%2e/CLAUDE.md"):
             self.assertEqual(self.get(client, path).status_code, 404, path)
 
+    # Site cache (blue/green slot swap + Cloudflare: docs/deploy.md, "Cache do site")
+    def test_index_revalidates_and_loads_versioned_paths(self):
+        app = self.make()
+        version = app.state.site_version
+        client = self.client(app)
+        for path in ("/", "/index.html"):
+            page = self.get(client, path)
+            self.assertEqual(page.status_code, 200)
+            self.assertEqual(page.headers["cache-control"], "no-cache", path)
+            self.assertIn(f'src="/v/{version}/js/app.js"', page.text)
+            self.assertIn(f'href="/v/{version}/css/site.css"', page.text)
+            self.assertIn(f'src="/v/{version}/assets/scene/sky.webp"', page.text)
+            self.assertNotRegex(page.text, r'(src|href)="(\./)?(assets|css|js|data|mock)/')
+            self.assertIn('href="#home"', page.text)
+            again = self.get(client, path, headers={"If-None-Match": page.headers["etag"]})
+            self.assertEqual(again.status_code, 304)
+        gallery = self.get(client, "/animations.html")
+        self.assertEqual(gallery.headers["cache-control"], "no-cache")
+        self.assertIn(f'src="/v/{version}/js/animation-gallery.js"', gallery.text)
+
+    def test_versioned_file_has_long_cache_and_the_right_content(self):
+        app = self.make()
+        version = app.state.site_version
+        client = self.client(app)
+        for relative in ("js/scene.js", "js/motion.js", "css/site.css", "assets/scene/sky.webp", "data/reviews.json"):
+            response = self.get(client, f"/v/{version}/{relative}")
+            self.assertEqual(response.status_code, 200, relative)
+            self.assertEqual(response.headers["cache-control"], "public, max-age=31536000, immutable")
+            self.assertEqual(response.content, (server.SITE_DIR / relative).read_bytes(), relative)
+            self.assertEqual(response.headers["x-content-type-options"], "nosniff")
+        self.assertIn("javascript", self.get(client, f"/v/{version}/js/app.js").headers["content-type"])
+        # Another version (the other slot during a swap, or an old page): served, never kept long.
+        other = self.get(client, "/v/0123456789ab/js/scene.js")
+        self.assertEqual(other.status_code, 200)
+        self.assertEqual(other.headers["cache-control"], "no-cache")
+
+    def test_old_paths_still_work_and_revalidate(self):
+        client = self.client(self.make())
+        for path in ("/js/app.js", "/js/scene.js", "/css/site.css", "/assets/favicon.svg", "/mock/demo-autorelease.json"):
+            response = self.get(client, path)
+            self.assertEqual(response.status_code, 200, path)
+            self.assertEqual(response.headers["cache-control"], "no-cache", path)
+
+    def test_version_changes_when_a_site_file_changes(self):
+        import shutil
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as tmp:
+            site = Path(tmp) / "site"
+            shutil.copytree(server.SITE_DIR, site, ignore=shutil.ignore_patterns("node_modules", "tests", "tools"))
+            first = server.site_version(site)
+            self.assertRegex(first, r"^[0-9a-f]{12}$")
+            self.assertEqual(server.site_version(site), first)
+            self.assertEqual(server.site_version(site), server.site_version(server.SITE_DIR))
+            motion = site / "js" / "motion.js"
+            motion.write_text(motion.read_text() + "\n// changed\n")
+            second = server.site_version(site)
+            self.assertNotEqual(second, first)
+            (site / "assets" / "new.txt").write_text("x")
+            self.assertNotEqual(server.site_version(site), second)
+            app = self.make(site_dir=site)
+            self.assertEqual(app.state.site_version, server.site_version(site))
+            page = self.get(self.client(app), "/")
+            self.assertIn(f'src="/v/{app.state.site_version}/js/app.js"', page.text)
+
+    def test_versioned_paths_never_leave_the_site_folders(self):
+        app = self.make()
+        version = app.state.site_version
+        client = self.client(app)
+        for path in (f"/v/{version}/js/%2e%2e/%2e%2e/%2e%2e/CLAUDE.md", f"/v/{version}/js/%2e%2e/index.html",
+                     f"/v/{version}/js/%2e%2e/package.json", f"/v/{version}/%2e%2e/%2e%2e/CLAUDE.md",
+                     "/v/%2e%2e/%2e%2e/%2e%2e/CLAUDE.md", "/v/%2e%2e/js/app.js", "/v/./js/app.js",
+                     f"/v/{version}/index.html", f"/v/{version}/package.json", f"/v/{version}/tests/motion.test.mjs",
+                     f"/v/{version}/tools/pack-sprites.py", f"/v/{version}//etc/passwd", f"/v/{version}/js",
+                     f"/v/{version}/js/", f"/v/{version}/js/%5c..%5c..%5cCLAUDE.md", f"/v/{version}/js/nothing.js",
+                     "/v/a%2fb/js/app.js", "/v/x.y/js/app.js", "/v/" + "a" * 65 + "/js/app.js"):
+            response = self.get(client, path)
+            self.assertEqual(response.status_code, 404, path)
+            self.assertNotIn("immutable", response.headers.get("cache-control", ""), path)
+        self.assertIsNone(server.site_file(server.SITE_DIR, "js/../../../CLAUDE.md"))
+        self.assertIsNone(server.site_file(server.SITE_DIR, "/etc/passwd"))
+        self.assertIsNotNone(server.site_file(server.SITE_DIR, "js/app.js"))
+
     def test_same_origin_only_and_security_headers(self):
         client = self.client(self.make())
         response = self.get(client, "/api/check?repo=a/b&intent=prepare-release", headers={"Origin": "https://evil.example"})

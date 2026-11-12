@@ -6,6 +6,7 @@ AJAR_GITHUB_TOKEN environment variable and never appears in a response or a log 
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import math
 import logging
 import os
@@ -18,7 +19,7 @@ from pathlib import Path
 from typing import Callable
 
 from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from ..core import check_repository
@@ -31,6 +32,16 @@ log = logging.getLogger("ajar.server")
 SITE_DIR = Path(__file__).resolve().parents[2] / "web" / "site"
 SITE_DIRS = ("assets", "css", "js", "data", "mock")
 SITE_PAGES = ("index.html", "animations.html")
+# Site files are also served under /v/<version>/, where <version> is a hash of their content.
+# Why: every deploy swaps the blue/green slot and Cloudflare keeps a copy of any file sent without
+# Cache-Control, so one load could mix an old js/scene.js with a new js/motion.js (seen 11/11/2026).
+# A new version means new paths, so nothing old is reused. See docs/deploy.md, "Cache do site".
+VERSION_PREFIX = "/v/"
+VERSION_RE = re.compile(r"^[A-Za-z0-9]{1,64}$")
+LONG_CACHE = "public, max-age=31536000, immutable"
+REVALIDATE = "no-cache"
+# src="css/..." or href="./js/..." in a page -> src="/v/<version>/css/..."
+PAGE_LINK_RE = re.compile(r'\b(src|href)="(?:\./)?((?:%s)/)' % "|".join(SITE_DIRS))
 
 OWNER_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$")
 NAME_RE = re.compile(r"^[A-Za-z0-9._-]{1,100}$")
@@ -87,6 +98,43 @@ SECURITY_HEADERS = {
     "X-Frame-Options": "DENY",
     "Cross-Origin-Opener-Policy": "same-origin",
 }
+
+
+def site_version(site_dir: Path) -> str:
+    """12 hex digits of a SHA-256 over the path and content of every file in SITE_DIRS. Computed
+    when the server starts: any change to a site file gives a new version (and new /v/ paths)."""
+    site = Path(site_dir)
+    digest = hashlib.sha256()
+    for folder in SITE_DIRS:
+        base = site / folder
+        if not base.is_dir():
+            continue
+        for path in sorted(p for p in base.rglob("*") if p.is_file()):
+            digest.update(path.relative_to(site).as_posix().encode() + b"\0")
+            digest.update(path.read_bytes())
+            digest.update(b"\0")
+    return digest.hexdigest()[:12]
+
+
+def versioned_page(html: str, version: str) -> str:
+    """The page with its links to site files moved under /v/<version>/. The file on disk keeps
+    relative links, so a plain static server (the dev preview) still works without the prefix."""
+    return PAGE_LINK_RE.sub(lambda m: f'{m.group(1)}="{VERSION_PREFIX}{version}/{m.group(2)}', html)
+
+
+def site_file(site_dir: Path, relative: str) -> Path | None:
+    """The file for a path under /v/<version>/, or None. Only files inside SITE_DIRS; empty parts,
+    ".", "..", backslashes and NUL are refused before anything touches the disk."""
+    parts = relative.split("/")
+    if not parts or parts[0] not in SITE_DIRS:
+        return None
+    if any(part in ("", ".", "..") or "\\" in part or "\0" in part for part in parts):
+        return None
+    base = (Path(site_dir) / parts[0]).resolve()
+    path = (Path(site_dir) / relative).resolve()
+    if not path.is_relative_to(base) or not path.is_file():
+        return None
+    return path
 
 
 def valid_repo(value: str | None) -> str | None:
@@ -295,6 +343,9 @@ def create_app(token: str | None = None, check: Callable[[str, str, str, float],
             response.headers.setdefault(name, value)
         if request.url.path.startswith("/api/"):
             response.headers["Cache-Control"] = "no-store"
+        elif "cache-control" not in response.headers:
+            # Pages, "/", the old paths without /v/ and errors: always revalidate.
+            response.headers["Cache-Control"] = REVALIDATE
         return response
 
     @app.get("/api/health")
@@ -345,13 +396,46 @@ def create_app(token: str | None = None, check: Callable[[str, str, str, float],
         return JSONResponse(body, status_code=status)
 
     site = Path(site_dir)
+    version = site_version(site)
+    app.state.site_version = version
+    pages = {}
+    for page in SITE_PAGES:
+        if (site / page).is_file():
+            body = versioned_page((site / page).read_text(encoding="utf-8"), version).encode("utf-8")
+            pages[page] = (body, '"%s"' % hashlib.sha256(body).hexdigest()[:16])
+
+    def page_response(page: str, request: Request) -> Response:
+        if page not in pages:
+            return Response(status_code=404)
+        body, etag = pages[page]
+        headers = {"ETag": etag, "Cache-Control": REVALIDATE}
+        if request.headers.get("if-none-match") == etag:
+            return Response(status_code=304, headers=headers)
+        return Response(body, media_type="text/html; charset=utf-8", headers=headers)
 
     @app.get("/")
-    async def index():
-        return FileResponse(site / "index.html")
+    async def index(request: Request):
+        return page_response("index.html", request)
+
+    def page_route(page: str):
+        async def route(request: Request):
+            return page_response(page, request)
+        return route
 
     for page in SITE_PAGES:
-        app.add_api_route(f"/{page}", (lambda p: (lambda: FileResponse(site / p)))(page), methods=["GET"])
+        app.add_api_route(f"/{page}", page_route(page), methods=["GET"])
+
+    @app.get(VERSION_PREFIX + "{asked}/{relative:path}")
+    async def versioned(asked: str, relative: str):
+        path = site_file(site, relative) if VERSION_RE.fullmatch(asked) else None
+        if path is None:
+            return Response(status_code=404)
+        # Long cache only for this server's own version. Another version (the other slot during a
+        # swap, or an old page) still gets the file, but never a copy kept for a year under that path.
+        cache = LONG_CACHE if asked == version else REVALIDATE
+        return FileResponse(path, headers={"Cache-Control": cache})
+
+    # Old paths without /v/ (pages loaded before this change): still served, always revalidated.
     for folder in SITE_DIRS:
         if (site / folder).is_dir():
             app.mount(f"/{folder}", StaticFiles(directory=site / folder), name=folder)
