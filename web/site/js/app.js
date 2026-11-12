@@ -3,7 +3,7 @@ import { parseRepo, validateResult, modelFor, pathText, roles, sourceLine } from
 import { Scene } from './scene.js';
 import { renderReport } from './report.js';
 import { openExamples } from './examples.js';
-import { narrationSteps } from './narration.js';
+import { narrationSteps, logLines } from './narration.js';
 
 const $ = id => document.getElementById(id);
 const hero = $('home'), scene = new Scene(hero), repoInput = $('repo');
@@ -34,14 +34,19 @@ function updateSource() {
 // The narration log: one line per checked spot, newest last. The status marker is
 // part of the text for screen readers ("?" for unknown, never a safe-looking mark).
 const statusMarks = { yes: '!', gated: '◐', no: '–', unknown: '?', info: '›' };
-function clearLog(phase) { $('simulation-log').replaceChildren(); $('simulation-copy').dataset.phase = phase; }
+// Consecutive "Couldn't confirm" steps share one line (see logLines).
+let shownSteps = [];
+function clearLog(phase) { shownSteps = []; $('simulation-log').replaceChildren(); $('simulation-copy').dataset.phase = phase; }
 function logStep(step) {
-  const log = $('simulation-log'), item = document.createElement('li');
-  item.dataset.status = step.status || 'info';
-  const mark = document.createElement('span'); mark.className = 'step-mark'; mark.setAttribute('aria-hidden', 'true'); mark.textContent = statusMarks[item.dataset.status] || '›';
-  item.append(mark, document.createTextNode(step.text)); log.append(item);
+  shownSteps.push(step);
+  const log = $('simulation-log'), lines = logLines(shownSteps, role);
+  log.replaceChildren(...lines.map(line => {
+    const item = document.createElement('li'); item.dataset.status = line.status;
+    const mark = document.createElement('span'); mark.className = 'step-mark'; mark.setAttribute('aria-hidden', 'true'); mark.textContent = statusMarks[line.status] || '›';
+    item.append(mark, document.createTextNode(line.text)); return item;
+  }));
   log.scrollTop = log.scrollHeight;
-  $('simulation-message').textContent = step.text;
+  $('simulation-message').textContent = lines.at(-1).text;
 }
 function selectRole(next) {
   if (!roles.includes(next) || busy) return;

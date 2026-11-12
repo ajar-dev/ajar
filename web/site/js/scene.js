@@ -1,6 +1,6 @@
 import { leisureState,simulationFrame,resultFrame,SIMULATION_MS,doorCenters } from './motion.js';
 import { seesawMarkup,entryPropsMarkup } from './props.js';
-import { layoutFor,houseTransform,sceneBounds } from './geometry.js';
+import { layoutFor,houseTransform,sceneBounds,inspectionSites } from './geometry.js';
 import { placeWorld,freeRegion } from './stage-fit.js';
 import { SpritePlayer,loadBank } from './sprite-player.js';
 import { AnimationClock } from './animation-clock.js';

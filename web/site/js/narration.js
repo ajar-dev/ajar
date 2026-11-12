@@ -106,3 +106,16 @@ export function narrationSteps(model, data) {
   steps.push({ p: .66, site: 'vault', ...vaultLine(model, data) });
   return steps.sort((a, b) => a.p - b.p);
 }
+// What the log shows: consecutive "Couldn't confirm" steps fold into one line
+// ("Couldn't confirm 9 paths for Read. Treated as not safe."). The steps themselves
+// stay one per spot, so each spot in the scene still gets its own "?".
+export function logLines(steps, role) {
+  const lines = [];
+  for (const step of steps) {
+    const last = lines.at(-1);
+    if (step.status === 'unknown' && last?.status === 'unknown') {
+      last.count++; last.text = `Couldn't confirm ${last.count} paths for ${title(role)}. Treated as not safe.`;
+    } else lines.push({ status: step.status || 'info', text: step.text, count: 1 });
+  }
+  return lines;
+}
