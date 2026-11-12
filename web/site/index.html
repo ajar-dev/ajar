@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="css/animations.css">
   <link rel="preload" href="assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/polish.css">
+  <link rel="stylesheet" href="css/stage.css">
   <link rel="preload" href="assets/scene/house.webp" as="image">
   <script type="module" src="js/app.js"></script>
 </head>
@@ -62,6 +63,7 @@
       </div>
       <div class="simulation-copy" id="simulation-copy" hidden>
         <p class="simulation-kind" id="simulation-kind">ACCESS SIMULATION</p>
+        <ol class="simulation-log" id="simulation-log" aria-label="Checks in this simulation"></ol>
         <p class="simulation-message" id="simulation-message" role="status" aria-live="polite" aria-atomic="true"></p>
         <p class="simulation-detail" id="simulation-detail"></p>
         <div class="simulation-actions">
@@ -96,7 +98,7 @@
   </section>
 </main>
 
-<dialog id="about-dialog" aria-labelledby="about-title"><div class="dialog-top"><p class="eyebrow">A LITTLE CONTEXT</p><button class="close-dialog" aria-label="Close explanation" data-close>×</button></div><h2 id="about-title">A GitHub role is more<br>than its name.</h2><div class="about-steps"><p><strong>1. Read the configuration.</strong> Ajar reads permissions, workflows, approvals and repository protections.</p><p><strong>2. Follow what the role reaches.</strong> The house is the repository. Four doors illustrate access levels; the vault represents credentials used by workflows.</p><p><strong>3. Choose the smallest step.</strong> See the role to grant now, the changes needed before more access, and the risk that remains.</p></div><p class="dialog-note">Claude and GPT play on the seesaw while Gemini floats above. During a check they take separate illustrated routes: doors, window and roof. These are metaphors for the same permission result, not separate vulnerability tests. The characters are illustrated guides, not live AI agents. Permission calculations are rule-based. AI reviews of access requests are saved examples, clearly marked. Ajar never changes repository settings.</p><button class="primary-button" data-close>Got it <span aria-hidden="true">→</span></button></dialog>
+<dialog id="about-dialog" aria-labelledby="about-title"><div class="dialog-top"><p class="eyebrow">A LITTLE CONTEXT</p><button class="close-dialog" aria-label="Close explanation" data-close>×</button></div><h2 id="about-title">A GitHub role is more<br>than its name.</h2><div class="about-steps"><p><strong>1. Read the configuration.</strong> Ajar reads permissions, workflows, approvals and repository protections.</p><p><strong>2. Follow what the role reaches.</strong> The house is the repository. Four doors illustrate access levels; the vault represents credentials used by workflows.</p><p><strong>3. Choose the smallest step.</strong> See the role to grant now, the changes needed before more access, and the risk that remains.</p></div><p class="dialog-note">Claude and GPT play on the seesaw while Gemini floats above. During a check, the three together stand in for one collaborator with the role you chose. Each spot they visit is one ability from the result: doors for the role levels and release automation, windows and the side hatch for tags and secrets, chimney, skylight and roof hatch for releases and workflows. They never visit a spot without a result behind it, and unknown is shown as “?”, never as safe. The characters are illustrated guides, not live AI agents and not a test run against the repository. Permission calculations are rule-based. AI reviews of access requests are saved examples, clearly marked. Ajar never changes repository settings.</p><button class="primary-button" data-close>Got it <span aria-hidden="true">→</span></button></dialog>
 
 <dialog id="examples-dialog" aria-labelledby="examples-title"><div class="dialog-top"><p class="eyebrow" id="examples-kicker">PRE-COMPUTED EXAMPLE</p><button class="close-dialog" aria-label="Close examples" data-close>×</button></div><h2 id="examples-title">The request matters, too.</h2><p class="dialog-deck" id="examples-deck">Look at the pattern in a request, never judge the person who wrote it.</p><div id="examples-content"></div><p class="dialog-note">Pre-computed example. These are saved Claude reviews. GPT and Gemini are not presented as having reviewed or agreed. No new AI call is made here. The maintainer decides.</p></dialog>
 <noscript><p class="noscript-note">JavaScript is needed for the access check. You can still read about Ajar in the <a href="https://github.com/ajar-dev/genhacks">project repository</a>.</p></noscript>

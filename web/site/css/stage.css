@@ -1,0 +1,43 @@
+/* Stage layout (Nov 11). Loaded last. The card keeps its own column (wide screens) or
+   band (narrow screens); js/stage-fit.js places the scene in the space that is left,
+   so characters, routes and the house never pass under the card or the footer. */
+
+/* The same sky and park continue beyond the fitted world, so moving the world
+   never shows a seam. Positions come from js/stage-fit.js. */
+.hero[data-fit] .scene-frame::before{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background-image:url(../assets/scene/park.webp),url(../assets/scene/sky.webp);
+  background-size:var(--world-w) var(--world-h);
+  background-position:var(--world-x) calc(var(--world-y) - var(--world-h) * .0666667),var(--world-x) var(--world-y);
+  background-repeat:repeat-x;filter:saturate(1.4) contrast(1.08)}
+
+/* ---------- Card column on wide screens ---------- */
+@media(min-width:761px){
+  #home .hero-panel{width:clamp(350px,31vw,480px)!important;padding:22px 22px 16px;max-height:calc(100% - 150px);overflow-y:auto}
+  #home .role-picker button{padding:6px 11px}
+}
+
+/* ---------- Narration log ---------- */
+.simulation-log{list-style:none;margin:0 0 6px;padding:0 4px 0 0;font-size:13.5px;line-height:1.4;
+  height:calc(5 * 1.4em + 5 * 4px);overflow-y:auto;overscroll-behavior:contain}
+.simulation-copy:not([data-phase=steps]):not([data-phase=done]) .simulation-log{display:none}
+.simulation-log li{display:flex;align-items:flex-start;gap:8px;margin:0 0 4px;color:var(--muted)}
+.simulation-log li:last-child{color:var(--ink);font-weight:600}
+.step-mark{flex:none;display:inline-grid;place-items:center;width:18px;height:18px;margin-top:.5px;
+  font:600 11px/1 var(--pixel);border-radius:4px;background:rgba(31,58,51,.08);color:var(--ink)}
+.simulation-log li[data-status=yes] .step-mark{background:#f0d9cd;color:#7d292e}
+.simulation-log li[data-status=gated] .step-mark,.simulation-log li[data-status=unknown] .step-mark{background:#eee0bd;color:#574224}
+.simulation-log li[data-status=no] .step-mark{background:#e2e9d9;color:#2f4d38}
+/* While steps run, the current line lives in the log; the status line stays for screen readers. */
+.simulation-copy[data-phase=steps] .simulation-message{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+.hero .simulation-copy[data-phase=done] .simulation-message{margin-top:4px}
+
+@media(max-width:760px){
+  .simulation-log{font-size:12.5px;height:calc(4 * 1.4em + 4 * 4px)}
+  .step-mark{width:16px;height:16px;font-size:10px}
+}
+@media(min-width:761px) and (max-height:760px){
+  .simulation-log{font-size:13px;height:calc(4 * 1.4em + 4 * 4px)}
+  .hero .simulation-message{font-size:16px}
+  .hero .simulation-detail{font-size:12.5px}
+}

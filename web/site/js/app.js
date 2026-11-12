@@ -3,6 +3,7 @@ import { parseRepo, validateResult, modelFor, pathText, roles, sourceLine } from
 import { Scene } from './scene.js';
 import { renderReport } from './report.js';
 import { openExamples } from './examples.js';
+import { narrationSteps } from './narration.js';
 
 const $ = id => document.getElementById(id);
 const hero = $('home'), scene = new Scene(hero), repoInput = $('repo');
@@ -30,6 +31,18 @@ function updateSource() {
     note.append(demo);
   } else note.textContent = 'Check the current configuration of a public repository. No repository settings are changed.';
 }
+// The narration log: one line per checked spot, newest last. The status marker is
+// part of the text for screen readers ("?" for unknown, never a safe-looking mark).
+const statusMarks = { yes: '!', gated: '◐', no: '–', unknown: '?', info: '›' };
+function clearLog(phase) { $('simulation-log').replaceChildren(); $('simulation-copy').dataset.phase = phase; }
+function logStep(step) {
+  const log = $('simulation-log'), item = document.createElement('li');
+  item.dataset.status = step.status || 'info';
+  const mark = document.createElement('span'); mark.className = 'step-mark'; mark.setAttribute('aria-hidden', 'true'); mark.textContent = statusMarks[item.dataset.status] || '›';
+  item.append(mark, document.createTextNode(step.text)); log.append(item);
+  log.scrollTop = log.scrollHeight;
+  $('simulation-message').textContent = step.text;
+}
 function selectRole(next) {
   if (!roles.includes(next) || busy) return;
   role = next; roleButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.role === role)));
@@ -41,7 +54,7 @@ function clearResult() {
   scene.reset(); scene.selectRole(roles.indexOf(role));
   hero.dataset.result = 'idle';
   document.body.classList.remove('has-result'); document.body.classList.add('scroll-locked');
-  $('report').hidden = true; $('simulation-copy').hidden = true; $('shortcuts').hidden = false; $('view-report').hidden = true; $('skip-animation').hidden = true;
+  clearLog('idle'); $('report').hidden = true; $('simulation-copy').hidden = true; $('shortcuts').hidden = false; $('view-report').hidden = true; $('skip-animation').hidden = true;
   $('form-error').hidden = true; repoInput.removeAttribute('aria-invalid');
   setBusy(false);
 }
@@ -107,7 +120,7 @@ async function fetchCheck(repo, signal) {
   return data;
 }
 function runSimulation(data, whatIf) {
-  const model = modelFor(data, role, whatIf);
+  const model = modelFor(data, role, whatIf); model.steps = narrationSteps(model, data);
   setBusy(true); $('form-error').hidden = true;
   $('report').hidden = true; document.body.classList.add('scroll-locked'); document.body.classList.remove('has-result');
   window.scrollTo({ top: 0, behavior: 'instant' });
@@ -115,10 +128,10 @@ function runSimulation(data, whatIf) {
   $('simulation-kind').textContent = whatIf ? 'WHAT-IF · RECOMMENDED PROTECTIONS · NOTHING APPLIED' : source === 'mock' ? 'SAVED DEMO · ACCESS SIMULATION' : 'LIVE CHECK · ACCESS SIMULATION';
   $('simulation-detail').textContent = whatIf ? 'This previews the server’s simulated configuration changes.' : `Repository: ${data.repository.full_name}`;
   $('skip-animation').hidden = false; $('skip-animation').textContent = 'Skip animation';
-  $('simulation-message').textContent = `Simulating what someone with ${role} access could reach…`;
+  clearLog('steps'); $('simulation-message').textContent = '';
   hero.dataset.result = 'running';
-  scene.play(model, message => { $('simulation-message').textContent = message; }, finished => {
-    hero.dataset.result = finished.outcome;
+  scene.play(model, logStep, finished => {
+    hero.dataset.result = finished.outcome; $('simulation-copy').dataset.phase = 'done';
     $('simulation-message').textContent = finished.summary;
     $('simulation-detail').textContent = `${whatIf ? 'What-if only. The report below shows the checked configuration. ' : ''}${pathText(finished)}${finished.outcome === 'blocked' ? ' Other abilities and remaining risks are listed below.' : ''}`;
     $('skip-animation').hidden = true; $('view-report').hidden = false;
@@ -136,7 +149,7 @@ $('check-form').addEventListener('submit', async event => {
   await sourceReady; if (busy) return;
   let repo; try { repo = parseRepo(repoInput.value); } catch (error) { showError(error.message, true); return; }
   clearResult(); const token = requestId; repoInput.value = repo; updateSource(); setBusy(true); scene.prepare();
-  $('shortcuts').hidden = true; $('simulation-copy').hidden = false; $('simulation-kind').textContent = source === 'mock' ? 'LOADING A SAVED CHECK' : 'READING THE PUBLIC CONFIGURATION';
+  $('shortcuts').hidden = true; clearLog('loading'); $('simulation-copy').hidden = false; $('simulation-kind').textContent = source === 'mock' ? 'LOADING A SAVED CHECK' : 'READING THE PUBLIC CONFIGURATION';
   $('simulation-message').textContent = source === 'mock' ? 'Loading the saved repository check…' : 'Reading repository permissions and protections…';
   $('simulation-detail').textContent = 'The access simulation starts only after a valid report is returned.';
   $('skip-animation').hidden = false; $('skip-animation').textContent = 'Cancel read';

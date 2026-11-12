@@ -1,6 +1,7 @@
 import { leisureState,simulationFrame,resultFrame,SIMULATION_MS,doorCenters } from './motion.js';
 import { seesawMarkup,entryPropsMarkup } from './props.js';
-import { layoutFor,houseTransform,inspectionSites } from './geometry.js';
+import { layoutFor,houseTransform,sceneBounds } from './geometry.js';
+import { placeWorld,freeRegion } from './stage-fit.js';
 import { SpritePlayer,loadBank } from './sprite-player.js';
 import { AnimationClock } from './animation-clock.js';
 const names=['claude','chatgpt','gemini'],labels=['Claude','GPT','Gemini'];
@@ -50,10 +51,27 @@ export class Scene {
     });
     this.viewport=matchMedia('(max-width:600px)');this.viewport.addEventListener('change',()=>this.reflow());
     this.resize=new ResizeObserver(()=>{this.scale=this.fg.clientWidth/2880;this.paintCurrent();});this.resize.observe(this.fg);
+    this.frame=hero.querySelector('.scene-frame');this.wide=matchMedia('(min-width:761px)');
+    this.fitParts=[hero,hero.querySelector('.hero-panel'),hero.querySelector('.site-header'),hero.querySelector('.hero-footer')];
+    this.fitObserver=new ResizeObserver(()=>this.fit());this.fitParts.forEach(el=>this.fitObserver.observe(el));this.fitParts[1]?.addEventListener('transitionend',()=>this.fit());
+    this.wide.addEventListener('change',()=>this.fit());addEventListener('resize',()=>this.fit());document.fonts?.ready.then(()=>this.fit());this.fit();
     this.intersection=new IntersectionObserver(([entry])=>{this.inView=entry.isIntersecting;if(this.inView)this.start();else this.stop();});this.intersection.observe(hero);
     document.addEventListener('visibilitychange',()=>{if(document.hidden)this.stop();else this.start();});
     const check=document.querySelector('#check-button');
     for(const event of ['pointerenter','focus'])check.addEventListener(event,()=>this.warmRed(),{once:true});
+  }
+  // Keep the protected part of the scene inside the area the card and footer leave free.
+  fit() {
+    const [hero,panel,header,footer]=this.fitParts;if(!panel||!header||!footer)return;
+    const region=freeRegion(hero,panel,header,footer,this.wide.matches);
+    const w=placeWorld(sceneBounds(layoutFor(innerWidth)),region,{w:hero.clientWidth,h:hero.clientHeight});
+    for(const world of [this.bg,this.fg]){
+      style(world,'left',`${w.left.toFixed(2)}px`);style(world,'top',`${w.top.toFixed(2)}px`);style(world,'width',`${w.width.toFixed(2)}px`);
+      style(world,'bottom','auto');style(world,'transform','none');
+    }
+    // The tiled backdrop continues the same sky and park beyond the world's edges.
+    for(const [key,value] of [['--world-x',w.left],['--world-y',w.top],['--world-w',w.width],['--world-h',w.height]])this.frame.style.setProperty(key,`${value.toFixed(2)}px`);
+    this.hero.dataset.fit='true';
   }
   warmRed(){
     if(!this.red)this.red=loadBank('red').catch(error=>{this.red=null;throw error;});
@@ -132,7 +150,7 @@ export class Scene {
   }
   play(model,onPhase,onFinish,onError=()=>{}) {
     if(this.mode!=='prepared')this.prepare();const generation=++this.generation;this.lastModel=model;this.resultMs=0;this.skipPending=false;this.selectRole(model.rank);
-    onPhase('Preparing the three guides…');
+    this.step=0;if(model.steps?.length)onPhase(model.steps[0]);
     Promise.all([this.normal,this.warmRed()]).then(()=>{
       if(generation!==this.generation)return;
       this.mode='playing';this.hero.classList.add('is-running');data(this.hero,'tone','checking');
@@ -146,8 +164,9 @@ export class Scene {
   }
   drawProgress(p) {
     if(!this.active)return;const f=simulationFrame(this.active.model,p,this.frozen,this.layout);this.applyFrame(f);
-    const messages={reacting:'Playtime pauses. The three guides get ready…','leaving-play':'Claude and GPT hop off. Gemini heads for the house…','separate-routes':'Claude takes the doors. GPT explores the side of the house; Gemini the roof…','trying-entries':`GPT explores ${inspectionSites[f.locations?.[1]]?.label}; Gemini explores ${inspectionSites[f.locations?.[2]]?.label}…`,'route-confirmed':`${labels[f.winner]} signals a confirmed entry. The others notice…`,joining:'The others follow the confirmed route…',entering:'Following the checked permission route inside…',inside:'The checked permissions allow a route to a credential.',approval:'The credential route requires another person’s approval.',unknown:'The route is unknown. That does not count as protection.',blocked:'No credential route was found in this configuration.',unavailable:'This role is not available on this repository.'};
-    if(f.inside)data(this.hero,'tone','alert');const message=messages[f.stage];if(message!==this.lastMessage){this.lastMessage=message;this.active.onPhase(message);}
+    if(f.inside)data(this.hero,'tone','alert');
+    // One narration line per checked spot, released when a character reaches it.
+    const steps=this.active.model.steps||[];while(this.step+1<steps.length&&steps[this.step+1].p<=p+1e-9)this.active.onPhase(steps[++this.step]);
   }
   drawResult(){this.applyFrame(resultFrame(this.lastModel,this.resultMs/1000,this.layout,this.frozen));}
   skip(){if(this.active){this.drawProgress(1);this.finish();}else if(this.mode==='prepared'){this.skipPending=true;}}
