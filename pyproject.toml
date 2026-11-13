@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ajar-cli"
-description = "What each GitHub role can effectively do in a repository, and the smallest role for a task. Read-only."
+description = "What each GitHub role can effectively do in a repository, and the smallest role for a task. Changes settings only after you confirm."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]

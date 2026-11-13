@@ -16,7 +16,8 @@ from tests.test_cli import AUTO, GOOD_LIMIT, MANUAL, ORG, RATE_LIMITED, ReplayGh
 from tests.test_ajar import FakeApi
 
 ROOT = Path(__file__).resolve().parent.parent
-CORE_MODULES = ("api", "workflow_parser", "reader", "capabilities", "recommend", "output", "core")
+CORE_MODULES = ("api", "workflow_parser", "reader", "capabilities", "recommend", "output", "core",
+                "apply", "write_api", "state")
 TERMINAL_CALLS = {"print", "input", "exit", "quit", "breakpoint"}
 TERMINAL_MODULES = {"argparse", "ajar.cli", "ajar.report", ".cli", ".report", "cli", "report"}
 

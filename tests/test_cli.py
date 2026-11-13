@@ -527,8 +527,18 @@ class CredentialSafetyTests(unittest.TestCase):
             self.assertNotRegex(path.read_text(encoding="utf-8"), r"""["']auth["']""", path.name)
 
     def test_source_never_reads_a_token_variable(self):
+        # Only these, none a credential: where apply keeps its undo files, and the write guard of tests/development.
+        allowed = {("state.py", "STATE_DIR_ENV"), ("state.py", '"XDG_STATE_HOME"'), ("write_api.py", "WRITE_ONLY_TO_ENV")}
+        reads = re.compile(r"environ\[|environ\.get\(|getenv\(")
         for path in (ROOT / "ajar").glob("*.py"):
-            self.assertNotRegex(path.read_text(encoding="utf-8"), r"environ\[|environ\.get|getenv", path.name)
+            text = path.read_text(encoding="utf-8")
+            for match in reads.finditer(text):
+                argument = re.match(r"\s*([^),\]]+)", text[match.end():]).group(1).strip()
+                self.assertIn((path.name, argument), allowed, f"{path.name}: {match.group(0)}{argument}")
+        from ajar.state import STATE_DIR_ENV
+        from ajar.write_api import WRITE_ONLY_TO_ENV
+        for name in (STATE_DIR_ENV, WRITE_ONLY_TO_ENV):
+            self.assertNotRegex(name, r"TOKEN|KEY|SECRET|PASS")
 
     def test_token_like_text_in_an_error_never_reaches_the_output(self):
         fake = "gho_" + "x" * 30

@@ -1,4 +1,5 @@
-"""Command line: `check OWNER/REPO`. Reads only, and only through `gh api`.
+"""Command line: `check OWNER/REPO` (reads only, through `gh api`), `review`, and `apply`/`undo`, which write
+only after the maintainer types the exact confirmation, and only what the plan shows.
 
 The command name comes from how it was invoked, so `[project.scripts]` in pyproject.toml is
 the only place that defines it.
@@ -25,9 +26,10 @@ def _prog() -> str:
 def _parser() -> argparse.ArgumentParser:
     from . import __version__
     parser = argparse.ArgumentParser(prog=_prog(), description="Read a repository's configuration and report what each "
-                                     "GitHub role can effectively do. Read-only: it never changes anything.")
+                                     "GitHub role can effectively do. check and review only read; apply and undo "
+                                     "change settings only after you type the confirmation.")
     parser.add_argument("--version", action="version", version=__version__)
-    commands = parser.add_subparsers(dest="command", required=True, metavar="{check,review}")
+    commands = parser.add_subparsers(dest="command", required=True, metavar="{check,review,apply,undo}")
     check = commands.add_parser("check", help="report roles, recommendation, protections and what could not be read",
                                 description="Report what each role can do in OWNER/REPO, the smallest role for the "
                                 "intent, the protections that reduce its risk, and what could not be read.")
@@ -52,6 +54,20 @@ def _parser() -> argparse.ArgumentParser:
     review.add_argument("--provider", choices=["claude", "gpt", "gemini"], default="claude",
                         help="which AI answers: claude (Anthropic), gpt (OpenAI) or gemini (through OpenRouter)")
     review.add_argument("--json", action="store_true", help="print the complete result as JSON")
+    apply = commands.add_parser(
+        "apply", help="apply the recommended protections, after you type the confirmation",
+        description="Apply the protections the check recommends for OWNER/REPO: rulesets for the default branch and "
+        "version tags, an environment with you as required reviewer, and (asked separately) immutable releases. "
+        "Shows the plan and asks you to type the exact confirmation; anything else cancels. Never touches "
+        "workflow files or secrets. Writes an undo file and prints the undo command.")
+    apply.add_argument("repo", metavar="OWNER/REPO")
+    apply.add_argument("--plan", action="store_true", help="only show what would be done; change nothing")
+    apply.add_argument("--intent", choices=list(INTENTS), default=DEFAULT_INTENT,
+                       help="the same intent as check (it decides the recommended role)")
+    undo = commands.add_parser("undo", help="revert what one apply did, after you type the confirmation",
+                               description="Show what FILE (written by apply) would revert, ask you to type the "
+                               "exact confirmation, and revert only what Ajar created or changed.")
+    undo.add_argument("file", metavar="FILE", help="the undo file that apply printed")
     return parser
 
 
@@ -99,9 +115,111 @@ def _run_review(args) -> int:
     return result["error"]["exit_code"] if not result["ok"] else EXIT_OK
 
 
+def _ask(prompt: str) -> str:
+    """One typed answer; end of input counts as no answer."""
+    try:
+        answer = input(prompt)
+    except EOFError:
+        print()
+        return ""
+    return answer[:-1] if answer.endswith("\r") else answer
+
+
+def _run_apply(args) -> int:
+    from . import apply as ap
+    from .apply_report import (IMMUTABLE_WARNING, confirm_prompt, immutable_prompt, render_applied, render_compare,
+                               render_failure, render_manual, render_plan)
+    from .state import UndoFile, display, save_patch
+    prog = _prog()
+    plan = ap.prepare(args.repo, args.intent, on_read_start=_progress if sys.stderr.isatty() else None)
+    if not plan["ok"]:
+        print(sanitize(plan["error"]["message"]), file=sys.stderr)
+        return plan["error"]["exit_code"]
+    print(render_plan(plan))
+    if args.plan:
+        print("\nNothing was changed (--plan).")
+        return EXIT_OK
+    if not plan["steps"] and not plan["immutable"]:
+        print("\nNothing to apply.")
+        return EXIT_OK
+    print()
+    if plan["steps"] and _ask(confirm_prompt(plan)) != ap.confirm_text(args.repo):
+        print("Cancelled. Nothing was changed.")
+        return ap.EXIT_CANCELLED
+    send = ap.sender(args.repo)
+    undo_file = UndoFile.new(args.repo)
+    undo_cmd = f"{prog} undo {display(undo_file.path)}"
+    record = ap.execute(ap.new_record(plan), plan["steps"], send, undo_file.save)
+    if not record["failed"] and plan["immutable"]:
+        print(f"\n{IMMUTABLE_WARNING}")
+        if _ask(immutable_prompt()) == ap.IMMUTABLE_CONFIRM:
+            record = ap.execute(record, [plan["immutable"]], send, undo_file.save)
+        else:
+            print("Immutable releases left off; the rest stays applied.")
+    record = ap.finish(record, undo_file.save)
+    print()
+    if record["failed"]:
+        print("\n".join(render_failure(record, display(undo_file.path), prog)))
+        return ap.EXIT_WRITE_FAILED
+    if not record["actions"]:
+        print("Nothing was changed.")
+        return EXIT_OK
+    print("\n".join(render_applied(record)))
+    print(f"Undo file: {display(undo_file.path)}")
+    applied_env = any(a["type"] == "environment" for a in record["actions"])
+    if plan["manual"]:
+        patch = plan["manual"]["patch"]["text"]
+        patch_path = display(save_patch(args.repo, patch)) if patch else None
+        print()
+        print("\n".join(render_manual(plan["manual"], patch_path)))
+    after = check_repository(args.repo, args.intent)
+    print()
+    if after["ok"]:
+        print("\n".join(render_compare(ap.compare(plan["before"], after, plan["manual"], applied_env))))
+    else:
+        print(f"Could not run the check again: {sanitize(after['error']['message'])}")
+    print(f"\nTo undo: {undo_cmd}")
+    return EXIT_OK
+
+
+def _run_undo(args) -> int:
+    from . import apply as ap
+    from .apply_report import render_undo_plan, render_undo_result, undo_prompt
+    from .state import UndoFile
+    undo_file = UndoFile(Path(args.file).expanduser())
+    try:
+        record = ap.validate_record(undo_file.load())
+    except (OSError, ValueError) as exc:
+        print(sanitize(f"Could not use {args.file}: {exc}. Nothing was changed."), file=sys.stderr)
+        return EXIT_USAGE
+    if record.get("undone_at"):
+        print(f"Everything in this file was already undone ({record['undone_at']}). Nothing to do.")
+        return EXIT_OK
+    access = ap.check_access(record["repo"])
+    if not access["ok"]:
+        print(sanitize(access["error"]["message"]), file=sys.stderr)
+        return access["error"]["exit_code"]
+    plan = ap.plan_undo(record)
+    print(render_undo_plan(plan))
+    if plan["steps"]:
+        print()
+        if _ask(undo_prompt(plan)) != ap.undo_confirm_text(record["repo"]):
+            print("Cancelled. Nothing was changed.")
+            return ap.EXIT_CANCELLED
+    record = ap.execute_undo(record, plan, ap.sender(record["repo"]), undo_file.save)
+    print()
+    print("\n".join(render_undo_result(record)))
+    print(f"To see the report now: {_prog()} check {record['repo']}")
+    return ap.EXIT_WRITE_FAILED if record.get("undo_failed") else EXIT_OK
+
+
 def _run(args) -> int:
     if args.command == "review":
         return _run_review(args)
+    if args.command == "apply":
+        return _run_apply(args)
+    if args.command == "undo":
+        return _run_undo(args)
     if args.snapshot:
         try:
             snapshot = _load_snapshot(args.snapshot)

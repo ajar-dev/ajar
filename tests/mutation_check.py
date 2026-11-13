@@ -15,6 +15,7 @@ CAP, REC, READ, PARSE, API, CLI, REPORT, CORE = (f"ajar/{n}.py" for n in ("capab
 SIG, PROV, KEYF, SPEND, RCORE, PANEL, INP, CASES, RENDER = (f"ajar/review/{n}.py" for n in (
     "signals", "providers", "keyfile", "spend", "core", "panel", "inputs", "cases", "render"))
 HARD = "data/cases-hard/cases.json"
+APPLY, WRITE = "ajar/apply.py", "ajar/write_api.py"
 
 MUTATIONS = [
     ("gate desconhecido vira sim", CAP, 'elif gate == "unknown":\n                        status = "unknown"',
@@ -111,6 +112,38 @@ MUTATIONS = [
     ("painel: recusa conta como voto no modo 2", PANEL, 'FILE_VOTES = ("flagged", "not_flagged")', 'FILE_VOTES = ("flagged", "not_flagged", "declined")'),
     ("painel: sem acordo no modo 2 conta como seguro", PANEL, '"needs_review": verdict != "not_flagged"', '"needs_review": verdict == "flagged"'),
     ("padrão de workflow usado cru em ruleset", CAP, 'return [re.sub(r"(?<=\\])\\+|\\+", "*", p) for p in patterns]', "return list(patterns)"),
+    ("apply: confirmação errada aplica", CLI, 'if plan["steps"] and _ask(confirm_prompt(plan)) != ap.confirm_text(args.repo):',
+     'if plan["steps"] and _ask(confirm_prompt(plan)) is None:'),
+    ("apply: --plan pede confirmação ou escreve", CLI, 'if args.plan:\n        print', 'if False:\n        print'),
+    ("apply: immutable sem confirmação própria", CLI, "if _ask(immutable_prompt()) == ap.IMMUTABLE_CONFIRM:",
+     "if _ask(immutable_prompt()) is not None:"),
+    ("apply: immutable entra na confirmação geral", APPLY, '"steps": [s for s in steps if s["id"] != "immutable_releases"],',
+     '"steps": steps,'),
+    ("apply: não-admin passa", APPLY, 'if (data.get("permissions") or {}).get("admin") is not True:', "if False:"),
+    ("apply: trava do sandbox desligada", WRITE, "if only is not None and repo != only:", "if False:"),
+    ("apply: escreve fora do repositório", WRITE, 'if not path.startswith(prefix) or ".." in path:', "if False:"),
+    ("apply: escreve em secrets ou workflow", WRITE, 'WRITABLE = ("rulesets", "environments", "immutable-releases")',
+     'WRITABLE = ("rulesets", "environments", "immutable-releases", "actions", "contents")'),
+    ("apply: falha no meio não para", APPLY, '            persist(record)\n            return record\n        record["actions"].append',
+     '            persist(record)\n            continue\n        record["actions"].append'),
+    ("apply: desfazer só gravado no fim", APPLY, 'record["actions"].append(_action_for(step, result))\n        persist(record)',
+     'record["actions"].append(_action_for(step, result))'),
+    ("apply: ruleset igual não é pulado", APPLY, "if same_ruleset_settings(detail.data, body):", "if False:"),
+    ("apply: ruleset do Ajar existente é duplicado", APPLY,
+     'if existing is None:\n        return {"id": change_id, "action": "create"', 'if True:\n        return {"id": change_id, "action": "create"'),
+    ("apply: ruleset com bypass para write", APPLY, "ADMIN_ROLE_ID = 5", "ADMIN_ROLE_ID = 4"),
+    ("apply: ambiente existente perde as regras", APPLY, "body = copy.deepcopy(previous)\n    body.update(reviewers=reviewers +",
+     "body = environment_body(None)\n    body.update(reviewers=reviewers +"),
+    ("apply: ruleset ilegível é escrito mesmo assim", APPLY, 'if snapshot.get("rulesets") is None:\n        return None, "rulesets could not',
+     'if False:\n        return None, "rulesets could not'),
+    ("undo: apaga ambiente com secrets", APPLY, "if count is None or count > 0:", "if False:"),
+    ("undo: apaga ruleset renomeado", APPLY, 'if detail.get("name") != action["name"]:', "if False:"),
+    ("undo: aceita ruleset que o Ajar não criaria", APPLY,
+     'if action["type"] == "ruleset" and not str(action.get("name", "")).startswith(PREFIX):', "if False:"),
+    ("undo: confirmação errada desfaz", CLI, 'if _ask(undo_prompt(plan)) != ap.undo_confirm_text(record["repo"]):',
+     'if _ask(undo_prompt(plan)) is None:'),
+    ("undo: immutable não é desligado", APPLY,
+     'if current.ok and isinstance(current.data, dict) and current.data.get("enabled") is False:', "if True:"),
 ]
 
 
@@ -121,9 +154,16 @@ def suite_passes(cwd: Path) -> bool:
 
 
 def main() -> int:
+    """`--only TEXT` runs only the mutations whose label contains TEXT (for example: --only apply: --only undo:)."""
+    args = sys.argv[1:]
+    only = [args[i + 1] for i, a in enumerate(args[:-1]) if a == "--only"]
+    selected = [m for m in MUTATIONS if not only or any(text in m[0] for text in only)]
+    if not suite_passes(ROOT):
+        print("A suíte não passa sem mutação; nada foi medido.")
+        return 1
     problems = 0
     with tempfile.TemporaryDirectory() as tmp:
-        for index, (label, relative, old, new) in enumerate(MUTATIONS, start=1):
+        for index, (label, relative, old, new) in enumerate(selected, start=1):
             work = Path(tmp) / str(index)
             work.mkdir()
             for name in ("ajar", "tests", "results", "docs", "data"):
@@ -141,7 +181,7 @@ def main() -> int:
                 problems += 1
             else:
                 print(f"detectada: {label}")
-    print(f"{len(MUTATIONS) - problems}/{len(MUTATIONS)} mutações detectadas")
+    print(f"{len(selected) - problems}/{len(selected)} mutações detectadas")
     return 1 if problems else 0
 
 

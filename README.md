@@ -13,7 +13,7 @@ In 2024, a backdoor was found in XZ Utils, a small compression library used by m
 - Reads the repository's configuration and works out what triage, write and maintain can do there in practice: push, merge, tags, releases, workflows that use a secret.
 - Recommends the smallest role for the request, and what to change before a bigger role is safe.
 - Reads the conversation where someone asks for access and points out patterns seen in past takeovers (urgency, pile-on pressure, asking for release rights with no history). It talks about the request, never about who wrote it.
-- Never changes anything. The maintainer decides.
+- Changes nothing on its own. `ajar apply` can add the recommended protections, but only after the maintainer reads the plan and types an exact confirmation, and every apply can be undone. The maintainer decides.
 
 Real output on one of the demo repositories, where a release workflow uses a publishing secret:
 
@@ -76,6 +76,26 @@ ajar review request.txt                                # or a text file, or - fo
 
 `review` without `--live` only replays recorded answers and sends nothing. With `--live` it calls Claude, which needs your own API key in `~/.config/genhacks/env` as `GENHACKS_ANTHROPIC_KEY=...` (chmod 600). Output format: `docs/review-output.md`.
 
+## Apply with approval
+
+`ajar apply` adds the protections that `ajar check` recommends for the repository, and nothing else. It needs a repository admin's `gh` login.
+
+```
+ajar apply OWNER/REPO --plan   # show exactly what would be done; changes nothing
+ajar apply OWNER/REPO          # show the plan, then ask you to type: apply OWNER/REPO
+ajar undo FILE                 # revert one apply; asks you to type: undo OWNER/REPO
+```
+
+- The plan lists one change at a time: what changes, which risk in the report it closes, the API call (method and path), and whether it can be undone. Items already in place are skipped and listed as skipped.
+- What it can add: a ruleset `ajar: protect default branch` (changes only by pull request with 1 approval, old approvals dismissed on push, the last push approved by someone else), a ruleset `ajar: protect release tags` (version tags cannot be created, moved or deleted), and an environment `release` with you as required reviewer and self-review prevented. In both rulesets only the admin role can bypass (an admin can change rulesets anyway); write and maintain cannot.
+- Immutable releases is asked separately, after the rest, with its own typed confirmation (`immutable`): turning it off later does not unlock releases published while it was on. Saying no leaves the rest applied.
+- Anything other than the exact text cancels, and there is no flag to skip the question. If the account is not an admin, nothing is changed.
+- It never edits workflow files and never reads, copies or moves a secret. At the end it lists the manual steps (recreate the secret in the environment, point the job at it, delete the old secret) and writes a suggested workflow patch to a local file for you to review; it never applies the patch.
+- Every apply writes an undo file outside the repository (`~/.local/state/ajar/undo/OWNER-REPO-<time>.json`, readable only by you) before each next call, and prints the undo command. If a call fails, it stops there, keeps the undo file with what was already done and shows how to revert it.
+- `undo` reverts only what that apply created or changed: it deletes the rulesets it created (not one renamed since), puts back the previous settings of what it changed, and deletes the environment only if it holds no secret by then.
+- After applying, it runs the check again and shows what changed in the report, and why anything still open stays open (for example, the job does not use the environment yet).
+- Exit codes: 0 done (or `--plan`), 1 cancelled, 9 not an admin, 10 a call failed (the undo file is kept); the others as in `check` (`docs/json-output.md`).
+
 ## How it works
 
 Two parts, and only one uses AI:
@@ -84,7 +104,7 @@ Two parts, and only one uses AI:
 
 The website is the live demo for public repositories. In your terminal, `ajar check` runs on your own repositories, private ones included, with your own `gh` login.
 
-- Reading: only GET requests through `gh api`, with your own `gh` login. It reads the repository, workflow files, rulesets, branch protection and environments. Ajar never sees or stores your token.
+- Reading: `check` and `review` send only GET requests through `gh api`, with your own `gh` login; only `apply` and `undo` write, after the typed confirmation, and only to rulesets, environments and the immutable releases setting of that one repository. It reads the repository, workflow files, rulesets, branch protection and environments. Ajar never sees or stores your token.
 - Calculation, no AI: fixed rules based on GitHub's documentation decide what each role reaches, and every line has evidence (a workflow file and line, an API endpoint or a docs page). Protections are simulated to show what each one would change.
 - AI: only in `review`. The conversation is sent to Claude; when it comes from GitHub, accounts are replaced by "Participant N". The answer must use a fixed list of 7 signals, each quoted excerpt must appear in the conversation, and answers with words that judge a person are rejected.
 - 3-AI panel (precomputed, `data/precomputed/panel/`): Claude Opus 5.5, GPT-5.6 Sol (called directly at OpenAI) and Gemini 4 Argon (called through OpenRouter, pinned to Google AI Studio / Google Vertex with fallbacks off) each read the same request alone, with the same frozen instructions. A signal is shown only when at least 2 of them report it; the attention level is the one at least 2 gave, otherwise "no agreement". Agreeing is not the same as being right. The website never calls an AI live. `review --provider gpt|gemini` uses keys `GENHACKS_OPENAI_KEY` and `GENHACKS_OPENROUTER_KEY`.
