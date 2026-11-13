@@ -75,11 +75,13 @@ test('all three credential channels independently drive an open result', () => {
   for (const id of credentialIds) { const j = copy(manual); changeStatus(j, id, 'yes'); assert.equal(modelFor(j, 'write').outcome, 'reachable'); }
 });
 test('one honesty line: "live" only in Live API mode, read-only always, and the page starts in saved demo wording', () => {
-  assert.equal(sourceLine('api'), 'Live check · Read-only: nothing changes on GitHub.');
-  assert.equal(sourceLine('mock'), 'Saved demo · Read-only: nothing changes on GitHub.');
+  // One short line for both sources; the header badge says which one is in use.
+  assert.equal(sourceLine('api'), 'Read-only: nothing changes.');
+  assert.equal(sourceLine('mock'), 'Read-only: nothing changes.');
   assert.doesNotMatch(sourceLine('mock'), /live/i);
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.match(html, /<p class="source-line" id="source-line">Saved demo · Read-only: nothing changes on GitHub\.<\/p>/);
+  assert.match(html, /<p class="source-line" id="source-line">Read-only: nothing changes\.<\/p>/);
+  assert.match(html, /<span id="source-label">Saved demo<\/span>/);
   // Said once, in one place: no second read-only or demo notice on the start screen.
   const hero = html.slice(html.indexOf('<section class="hero"'), html.indexOf('<section class="report"'));
   assert.equal((hero.match(/Read-only|nothing changes|No live request/gi) || []).length, 2);

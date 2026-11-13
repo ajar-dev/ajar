@@ -26,5 +26,5 @@ test('the server never answers: the saved demo after 25 seconds', async () => {
   assert.equal(page.$('source-line').textContent, sourceLine('mock'));
   assert.ok(waited >= 24000 && waited <= 26000, `gave up after ${waited} ms`);
   assert.ok(page.healthCalls() > 2);
-  assert.equal(page.$('demo-switch').textContent, 'Try the manual-release demo');
+  assert.equal(page.$('demo-switch').getAttribute('aria-label'), 'Try the manual-release demo');
 });

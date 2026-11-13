@@ -6,10 +6,11 @@ import { placeWorld,freeRegion } from './stage-fit.js';
 import { SpritePlayer,loadBank } from './sprite-player.js';
 import { AnimationClock } from './animation-clock.js';
 import { placeTags } from './tags.js';
+import { sceneDir } from './palette.js';
 const names=['claude','chatgpt','gemini'],labels=['Claude','GPT','Gemini'];
 const colors=['#E8916A','#93A3F0','#86ACF2'],roles=['Read','Triage','Write','Maintain'];
-// How brightly a place is lit once a visit reports on it: a reached place glows warm,
-// an unconfirmed one shows an amber "?", a closed one stays dim.
+// How a place is marked once a visit reports on it: a reached place gets a soft golden
+// glow, an unconfirmed one shows an amber "?", a closed one dims a little.
 const litRank={no:0,unknown:1,gated:2,yes:3};
 const lockSVG='<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="9" width="12" height="8" rx="1"/><path d="M6 9V6a4 4 0 0 1 8 0v3m-4 3v2"/></svg>';
 const style=(el,key,value)=>{if(el.style[key]!==value)el.style[key]=value;};
@@ -20,6 +21,8 @@ export class Scene {
     this.hero=hero;this.bg=document.querySelector('#world');this.layout=layoutFor(innerWidth);
     this.clock=new AnimationClock();this.lastPaint=0;this.idleMs=0;this.resultMs=0;this.generation=0;
     this.ready=false;this.inView=true;this.scale=1;
+    // Palette b swaps the scene layers for the late-afternoon ones (js/palette.js).
+    if(sceneDir!=='assets/scene/')for(const img of this.bg.querySelectorAll('.scene-layer'))img.src=img.getAttribute('src').replace('assets/scene/',sceneDir);
     this.structure=document.createElement('div');this.structure.className='house-structure';
     this.bg.querySelector('img[src$="park.webp"]').insertAdjacentHTML('afterend',groundMarkup(this.layout));
     this.structure.append(this.bg.querySelector('img[src$="house.webp"]'));this.bg.append(this.structure);
@@ -42,9 +45,9 @@ export class Scene {
       return{anchor,body,sprite,image,label,player:new SpritePlayer(image,name),size:new Map()};
     });
     this.doorItems=doorCenters.map((center,i)=>{
-      // Warm light behind each door shows through the gaps around it (the logo's idea).
+      // A soft golden glow around each door, shown when a visit reaches it.
       const light=document.createElement('div');light.className='door-light';light.style.left=`${(center-70)/28.8}%`;light.style.width=`${140/28.8}%`;this.structure.append(light);
-      const image=new Image();image.alt='';image.className='door-image';image.style.left=`${(center-61)/28.8}%`;image.style.width=`${122/28.8}%`;image.src='assets/scene/door-closed.webp';this.structure.append(image);
+      const image=new Image();image.alt='';image.className='door-image';image.style.left=`${(center-65)/28.8}%`;image.style.width=`${130/28.8}%`;image.src=`${sceneDir}door-closed.webp`;this.structure.append(image);
       const marker=document.createElement('div');marker.className='door-button';marker.style.left=`${center/28.8}%`;
       const caption=document.createElement('span');caption.textContent=roles[i];
       const symbol=document.createElement('div');symbol.className='door-symbol';symbol.innerHTML=lockSVG+'<span hidden>?</span>';
@@ -85,7 +88,7 @@ export class Scene {
   }
   warmRed(){
     if(!this.red)this.red=loadBank('red').catch(error=>{this.red=null;throw error;});
-    if(!this.openDoorImage){this.openDoorImage=new Image();this.openDoorImage.src='assets/scene/door-ajar.webp';}
+    if(!this.openDoorImage){this.openDoorImage=new Image();this.openDoorImage.src=`${sceneDir}door-ajar.webp`;}
     this.red.catch(()=>{});return this.red;
   }
   setActor(i,a) {
@@ -119,7 +122,7 @@ export class Scene {
   }
   setDoor(i,open,sign='') {
     const d=this.doorItems[i];
-    if(open!==d.open){d.open=open;d.image.src=`assets/scene/door-${open?'ajar':'closed'}.webp`;d.image.style.width=`${(open?94:122)/28.8}%`;d.image.style.left=`${(d.center-(open?65:61))/28.8}%`;data(d.light,'open',String(open));}
+    if(open!==d.open){d.open=open;d.image.src=`${sceneDir}door-${open?'ajar':'closed'}.webp`;d.image.style.width=`${(open?94:130)/28.8}%`;d.image.style.left=`${(d.center-65)/28.8}%`;data(d.light,'open',String(open));}
     if(sign!==d.sign){
       d.sign=sign;d.symbol.classList.toggle('is-shown',Boolean(sign));style(d.lock,'display',sign==='?'?'none':'');d.question.hidden=sign!=='?';
     }

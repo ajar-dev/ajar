@@ -5,6 +5,9 @@ import { renderReport } from './report.js';
 import { openExamples } from './examples.js';
 import { narrationSteps, logLines } from './narration.js';
 import { waitForServer } from './wake.js';
+import { applyPalette } from './palette.js';
+
+applyPalette(document.documentElement);
 
 const $ = id => document.getElementById(id);
 const hero = $('home'), scene = new Scene(hero), repoInput = $('repo');
@@ -16,38 +19,45 @@ function setBusy(value) {
   busy = value; $('check-button').disabled = value; $('source-toggle').disabled = value; repoInput.readOnly = value;
   roleButtons.forEach(button => button.disabled = value);
   const demo = $('demo-switch'); if (demo) demo.disabled = value;
-  $('check-button').querySelector('span').textContent = value ? 'Checking…' : 'Check access';
+  $('check-button').querySelector('span').textContent = value ? 'Checking…' : 'Check';
 }
 function updateSource() {
   $('source-label').textContent = source === 'mock' ? 'Saved demo' : 'Live API';
   $('source-line').textContent = sourceLine(source);
   $('source-toggle').setAttribute('aria-label', source === 'mock' ? 'Use the live API instead of saved demo data' : 'Use saved demo data instead of the live API');
-  // Saved demo: a quiet switch between the two demo repositories, next to the field label.
+  // Saved demo: a quiet icon in the field switches between the two demo repositories.
   const slot = $('demo-slot'); slot.replaceChildren();
   if (source === 'mock') {
-    const demo = document.createElement('button'); demo.type = 'button'; demo.id = 'demo-switch'; demo.className = 'inline-button';
+    const demo = document.createElement('button'); demo.type = 'button'; demo.id = 'demo-switch'; demo.className = 'demo-switch';
     const manual = repoInput.value.toLowerCase() === examples[1];
-    demo.textContent = manual ? 'Try the auto-release demo' : 'Try the manual-release demo';
+    const label = manual ? 'Try the auto-release demo' : 'Try the manual-release demo';
+    demo.setAttribute('aria-label', label); demo.title = label;
+    demo.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7h11l-3-3m4 9H5l3 3"/></svg>';
     demo.addEventListener('click', () => { if (busy) return; clearResult(); repoInput.value = manual ? examples[0] : examples[1]; updateSource(); });
     slot.append(demo);
   }
 }
-// The narration log: one line per checked spot, newest last. The status marker is
-// part of the text for screen readers ("?" for unknown, never a safe-looking mark).
+// The narration: the card shows one line at a time, large, with a small counter ("3 of 12");
+// the whole list goes to the report ("What we checked"). The status mark is drawn next to
+// the line ("?" for unknown, never a safe-looking mark); the text alone is announced.
 const statusMarks = { yes: '!', gated: '◐', no: '–', unknown: '?', info: '›' };
 // Consecutive "Couldn't confirm" steps share one line (see logLines).
-let shownSteps = [];
-function clearLog(phase) { shownSteps = []; $('simulation-log').replaceChildren(); $('simulation-copy').dataset.phase = phase; }
+let shownSteps = [], totalLines = 0;
+const markFor = status => { const mark = document.createElement('span'); mark.className = 'step-mark'; mark.setAttribute('aria-hidden', 'true'); mark.textContent = statusMarks[status] || '›'; return mark; };
+function clearLog(phase, steps = []) {
+  shownSteps = []; totalLines = steps.length ? logLines(steps, role).length : 0;
+  $('checked-list').replaceChildren(); $('simulation-count').textContent = ''; $('simulation-copy').dataset.phase = phase;
+  delete $('simulation-message').dataset.status;
+}
 function logStep(step) {
   shownSteps.push(step);
-  const log = $('simulation-log'), lines = logLines(shownSteps, role);
-  log.replaceChildren(...lines.map(line => {
-    const item = document.createElement('li'); item.dataset.status = line.status;
-    const mark = document.createElement('span'); mark.className = 'step-mark'; mark.setAttribute('aria-hidden', 'true'); mark.textContent = statusMarks[line.status] || '›';
-    item.append(mark, document.createTextNode(line.text)); return item;
+  const lines = logLines(shownSteps, role), line = lines.at(-1), message = $('simulation-message');
+  $('checked-list').replaceChildren(...lines.map(l => {
+    const item = document.createElement('li'); item.dataset.status = l.status;
+    item.append(markFor(l.status), document.createTextNode(l.text)); return item;
   }));
-  log.scrollTop = log.scrollHeight;
-  $('simulation-message').textContent = lines.at(-1).text;
+  message.dataset.status = line.status; message.replaceChildren(markFor(line.status), document.createTextNode(line.text));
+  $('simulation-count').textContent = totalLines ? `${lines.length} of ${Math.max(totalLines, lines.length)}` : '';
 }
 function selectRole(next) {
   if (!roles.includes(next) || busy) return;
@@ -132,15 +142,17 @@ function runSimulation(data, whatIf) {
   $('report').hidden = true; document.body.classList.add('scroll-locked'); document.body.classList.remove('has-result');
   window.scrollTo({ top: 0, behavior: 'instant' });
   $('shortcuts').hidden = true; $('simulation-copy').hidden = false; $('view-report').hidden = true;
-  $('simulation-kind').textContent = whatIf ? 'WHAT-IF · RECOMMENDED PROTECTIONS' : source === 'mock' ? 'SAVED DEMO · ACCESS SIMULATION' : 'LIVE CHECK · ACCESS SIMULATION';
-  $('simulation-detail').textContent = whatIf ? 'Previewing the recommended protections. Nothing is applied.' : `Repository: ${data.repository.full_name}`;
+  $('simulation-kind').textContent = whatIf ? 'What-if · nothing applied' : source === 'mock' ? 'Saved demo' : 'Live check';
+  $('simulation-detail').textContent = '';
   $('skip-animation').hidden = false; $('skip-animation').textContent = 'Skip animation';
-  clearLog('steps'); $('simulation-message').textContent = '';
+  clearLog('steps', model.steps); $('simulation-message').textContent = '';
   hero.dataset.result = 'running';
   scene.play(model, logStep, finished => {
     hero.dataset.result = finished.outcome; $('simulation-copy').dataset.phase = 'done';
-    $('simulation-message').textContent = finished.summary;
-    $('simulation-detail').textContent = `${pathText(finished)}${finished.outcome === 'blocked' ? ' The report lists what this role can still do.' : ''}`;
+    // The result stands out, with one line for the chain when there is one.
+    const message = $('simulation-message'); delete message.dataset.status; message.textContent = finished.summary;
+    $('simulation-count').textContent = '';
+    const chain = pathText(finished); $('simulation-detail').textContent = chain === finished.summary ? '' : chain;
     $('skip-animation').hidden = true; $('view-report').hidden = false;
     document.body.classList.remove('scroll-locked'); document.body.classList.add('has-result');
     renderReport(data, finished, selectRole, simulatedRole => {
@@ -156,9 +168,9 @@ $('check-form').addEventListener('submit', async event => {
   if (!sourceChosen) await sourceReady; if (busy) return;
   let repo; try { repo = parseRepo(repoInput.value); } catch (error) { showError(error.message, true); return; }
   clearResult(); const token = requestId; repoInput.value = repo; updateSource(); setBusy(true); scene.prepare();
-  $('shortcuts').hidden = true; clearLog('loading'); $('simulation-copy').hidden = false; $('simulation-kind').textContent = source === 'mock' ? 'LOADING A SAVED CHECK' : 'READING THE PUBLIC CONFIGURATION';
+  $('shortcuts').hidden = true; clearLog('loading'); $('simulation-copy').hidden = false; $('simulation-kind').textContent = source === 'mock' ? 'Saved demo' : 'Live check';
   $('simulation-message').textContent = source === 'mock' ? 'Loading the saved check…' : 'Reading permissions and protections…';
-  $('simulation-detail').textContent = 'The simulation starts when the report arrives.';
+  $('simulation-detail').textContent = '';
   $('skip-animation').hidden = false; $('skip-animation').textContent = 'Cancel';
   const request = new AbortController(); controller = request; let timedOut = false;
   const timer = setTimeout(() => { timedOut = true; request.abort(); }, config.timeoutMs);

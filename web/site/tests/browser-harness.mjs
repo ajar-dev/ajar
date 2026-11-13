@@ -61,14 +61,14 @@ export async function openBrowser() {
   const send = (method, params = {}, sessionId) => new Promise((resolve, reject) => { const n = ++id; waiting.set(n, { resolve, reject }); ws.send(JSON.stringify({ id: n, method, params, sessionId })); });
   const base = `http://127.0.0.1:${server.address().port}/`;
 
-  async function page(width, height) {
+  async function page(width, height, path = '') {
     const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
     const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
     const call = (method, params) => send(method, params, sessionId);
     await call('Page.enable'); await call('Runtime.enable');
     await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 600 });
     const loaded = new Promise(resolve => listeners.push(msg => { if (msg.sessionId === sessionId && msg.method === 'Page.loadEventFired') resolve(); }));
-    await call('Page.navigate', { url: base });
+    await call('Page.navigate', { url: base + path });
     await loaded;
     const evaluate = async (expression) => {
       const r = await call('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
@@ -102,5 +102,5 @@ export const MEASURE = `(async () => {
   return { view: { w: innerWidth, h: innerHeight }, doc: { h: document.documentElement.scrollHeight, w: document.documentElement.scrollWidth },
     panel: rect(panel), panelScroll: { h: panel.scrollHeight, client: panel.clientHeight },
     header: rect(document.querySelector('.site-header')), footer: rect(document.querySelector('.hero-footer')),
-    box, actors, region: freeRegion(document.querySelector('.hero'), panel, document.querySelector('.site-header'), document.querySelector('.hero-footer'), innerWidth >= 761), steps: document.querySelector('.how-steps') ? rect(document.querySelector('.how-steps')) : null };
+    box, actors, region: freeRegion(document.querySelector('.hero'), panel, document.querySelector('.site-header'), document.querySelector('.hero-footer'), innerWidth >= 761), steps: document.querySelector('.hero .how-steps') ? rect(document.querySelector('.hero .how-steps')) : null };
 })()`;

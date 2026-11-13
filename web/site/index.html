@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#070b18">
+  <meta name="theme-color" content="#f4ecdf">
   <meta name="description" content="Before you grant GitHub access, see what each role can reach. Ajar recommends the smallest role and the protections to add first.">
   <title>Ajar — the smallest access that works</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -29,40 +29,34 @@
       <a class="brand" href="#home" aria-label="Ajar home"><svg viewBox="0 0 24 30" aria-hidden="true"><path d="M3 28V2h18v26M3 28h18M7 27V7l10-3v23"/><path d="M13 16v2"/></svg><span>Ajar<span class="brand-period">.</span></span></a>
       <nav aria-label="Main navigation">
         <button class="text-button" data-open="about">How it works</button>
-        <a class="project-link" href="https://github.com/ajar-dev/genhacks" target="_blank" rel="noopener noreferrer">The project <span aria-hidden="true">↗</span></a>
+        <a class="project-link" href="https://github.com/ajar-dev/genhacks" target="_blank" rel="noopener noreferrer" aria-label="The project on GitHub (opens in a new tab)" title="The project on GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5m8-10 5 5-5 5M14 4l-4 16"/></svg></a>
         <button class="source-toggle" id="source-toggle" aria-label="Switch between saved demo data and live API"><span class="source-dot" aria-hidden="true"></span><span id="source-label">Saved demo</span></button>
       </nav>
     </header>
     <div class="hero-panel">
       <h1>See what they could do <em>before</em> you click Add.</h1>
-      <p class="hero-deck">Find the smallest GitHub role that still lets someone help.</p>
-      <ol class="how-steps" aria-label="How the check works"><li>Pick a repo</li><li>Pick a role</li><li>See what it can reach</li></ol>
+      <p class="hero-deck">The smallest access that works.</p>
       <form id="check-form" novalidate>
-        <div class="field-row"><label class="field-label" for="repo">GitHub repository</label><span id="demo-slot"></span></div>
+        <label class="sr-only" for="repo">GitHub repository</label>
         <div class="repo-field">
           <svg class="repo-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6v12m10-12v4a4 4 0 0 1-4 4H7"/><circle cx="7" cy="4" r="2"/><circle cx="7" cy="20" r="2"/><circle cx="17" cy="4" r="2"/></svg>
           <input id="repo" name="repo" type="text" placeholder="owner/repo" value="ajar-dev/demo-autorelease" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="source-line form-error" required>
-          <button class="primary-button" id="check-button" type="submit"><span>Check access</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h13m-5-5 5 5-5 5"/></svg></button>
+          <span id="demo-slot"></span>
+          <button class="primary-button check" id="check-button" type="submit" aria-label="Check access"><span>Check</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h13m-5-5 5 5-5 5"/></svg></button>
         </div>
         <p id="form-error" class="form-error" role="alert" hidden></p>
         <div class="role-picker" role="group" aria-label="Role to simulate">
-          <span>Role</span>
           <button type="button" data-role="read" aria-pressed="false">Read</button>
           <button type="button" data-role="triage" aria-pressed="false">Triage</button>
           <button type="button" data-role="write" aria-pressed="true">Write</button>
           <button type="button" data-role="maintain" aria-pressed="false">Maintain</button>
         </div>
       </form>
-      <div class="shortcuts" id="shortcuts" role="group" aria-labelledby="shortcuts-title">
-        <p class="shortcuts-title" id="shortcuts-title">Got an access request? <strong>See how 3 AIs read it.</strong></p>
-        <div class="shortcuts-links">
-          <button class="text-button" data-open="history">Replay the XZ case <span aria-hidden="true">↗</span></button>
-          <button class="text-button" data-open="requests">Read an example <span aria-hidden="true">↗</span></button>
-        </div>
+      <div class="shortcuts" id="shortcuts" role="group" aria-label="Access requests and the 3-AI panel">
+        <button class="text-button" data-open="history">Replay the XZ case</button><span class="dot" aria-hidden="true">·</span><button class="text-button" data-open="requests">See how 3 AIs read a request</button>
       </div>
       <div class="simulation-copy" id="simulation-copy" hidden>
-        <p class="simulation-kind" id="simulation-kind">ACCESS SIMULATION</p>
-        <ol class="simulation-log" id="simulation-log" aria-label="Checks in this simulation"></ol>
+        <div class="simulation-top"><p class="simulation-kind" id="simulation-kind">Saved demo</p><p class="simulation-count" id="simulation-count"></p></div>
         <p class="simulation-message" id="simulation-message" role="status" aria-live="polite" aria-atomic="true"></p>
         <p class="simulation-detail" id="simulation-detail"></p>
         <div class="simulation-actions">
@@ -73,7 +67,7 @@
     </div>
     <div class="scene-door-controls" id="door-controls" aria-label="Repository role doors"></div>
     <footer class="hero-footer">
-      <p class="source-line" id="source-line">Saved demo · Read-only: nothing changes on GitHub.</p>
+      <p class="source-line" id="source-line">Read-only: nothing changes.</p>
     </footer>
   </section>
 
@@ -82,6 +76,7 @@
       <div class="section-kicker"><span>01 / YOUR ACCESS REPORT</span><span id="report-source"></span></div>
       <div class="report-heading"><div><h2 id="report-title" tabindex="-1"></h2><p class="report-date" id="report-date"></p></div><button class="subtle-button" id="new-check">Check another repository <span aria-hidden="true">↑</span></button></div>
       <div class="report-intro"><p class="result-badge" id="result-badge"></p><p class="report-lead" id="report-summary"></p><p class="analysis-summary" id="analysis-summary"></p></div>
+      <section class="checked-section" aria-labelledby="checked-title"><h3 id="checked-title">What we checked</h3><p>Each place in the scene, in the order the simulation reached it.</p><ol class="checked-list" id="checked-list"></ol></section>
       <div class="section-heading"><h3>Five roles. Different doors.</h3><p>What each level means in this repository.</p></div>
       <div class="role-ladder" id="role-ladder"></div>
       <div class="recommendation-grid">
@@ -96,7 +91,7 @@
   </section>
 </main>
 
-<dialog id="about-dialog" aria-labelledby="about-title"><div class="dialog-top"><p class="eyebrow">HOW IT WORKS</p><button class="close-dialog" aria-label="Close explanation" data-close>×</button></div><h2 id="about-title">Two parts.<br>Only one uses AI.</h2><div class="about-steps">
+<dialog id="about-dialog" aria-labelledby="about-title"><div class="dialog-top"><p class="eyebrow">HOW IT WORKS</p><button class="close-dialog" aria-label="Close explanation" data-close>×</button></div><h2 id="about-title">Two parts.<br>Only one uses AI.</h2><ol class="how-steps" aria-label="How the repository check works"><li>Pick a repo</li><li>Pick a role</li><li>See what it can reach</li></ol><div class="about-steps">
 <p><strong>1. Code checks the repository.</strong> Ajar reads the repository’s settings on GitHub (permissions, workflows, approvals, protections) and works out what each role can reach. Fixed rules, no AI. That is the house scene and the access report.</p>
 <p><strong>2. AI reads only the access request.</strong> When someone asks for access, AI reads the request and points out pressure patterns seen in past takeovers. It never analyzes the repository, and it talks about the request, never the person.</p>
 <p><strong>3. Three AIs vote separately.</strong> Claude Opus 5.5, GPT-5.6 Sol and Gemini 4 Argon each read the request alone. The code counts the votes: a level or a signal shows only when at least 2 agree. Otherwise you see “no agreement”.</p>

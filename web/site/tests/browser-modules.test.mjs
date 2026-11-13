@@ -15,7 +15,8 @@ async function settle(n = 20) { for (let i = 0; i < n; i++) await tick(); }
 const panel = JSON.parse(readFileSync(new URL('../data/panel.json', import.meta.url)));
 const page = installFakeDom({ files: { 'mock/demo-autorelease.json': auto, 'mock/demo-manual-release.json': manual, 'data/panel.json': panel } });
 test.after(() => page.restore());
-const logText = () => page.root.querySelectorAll('#simulation-log li').map(li => li.textContent.slice(1));
+// The full narration goes to the report ("What we checked"); the card shows one line at a time.
+const logText = () => page.root.querySelectorAll('#checked-list li').map(li => li.textContent.slice(1));
 async function runToEnd() {
   for (let i = 0; i < 4000 && page.$('simulation-copy').dataset.phase !== 'done'; i++) { page.runFrames(1); if (!page.pending()) await settle(2); }
   assert.equal(page.$('simulation-copy').dataset.phase, 'done', 'the simulation never finished');
@@ -40,7 +41,8 @@ test('a Write check on demo-autorelease plays every narration step and shows the
   assert.deepEqual(logText(), expected);
   assert.equal(page.$('simulation-message').textContent, 'Write can reach a workflow credential.');
   assert.equal(page.$('simulation-detail').textContent, 'Create a tag → start release automation → use a credential.');
-  assert.equal(page.$('simulation-kind').textContent, 'SAVED DEMO · ACCESS SIMULATION');
+  assert.equal(page.$('simulation-kind').textContent, 'Saved demo');
+  assert.equal(page.$('simulation-count').textContent, '');
   assert.equal(page.$('report').hidden, false);
   for (const line of logText()) assert.doesNotMatch(line, /claude|gpt|gemini/i);
 });
@@ -50,7 +52,7 @@ test('Read folds its unknown checks into one line and keeps "?" on the scene', a
   await settle();
   await runToEnd();
   assert.deepEqual(logText(), ['Simulating Read access…', "Couldn't confirm 9 paths for Read. Treated as not safe."]);
-  assert.equal(page.root.querySelector('#simulation-log li[data-status="unknown"]').textContent[0], '?');
+  assert.equal(page.root.querySelector('#checked-list li[data-status="unknown"]').textContent[0], '?');
   const door = page.root.querySelectorAll('.door-button')[0], question = door.querySelector('.door-symbol span');
   assert.equal(question.hidden, false);
 });

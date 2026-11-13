@@ -3,9 +3,8 @@ export const credentialIds = ['run_release_automation', 'run_credentialed_workfl
 export const statuses = new Set(['yes', 'no', 'gated', 'unknown']);
 // The one honesty line under the scene: where the data comes from, and that nothing is changed.
 // "Live" only while checks go to the Ajar server.
-export const sourceLine = source => source === 'api'
-  ? 'Live check · Read-only: nothing changes on GitHub.'
-  : 'Saved demo · Read-only: nothing changes on GitHub.';
+// The one quiet footer line. The header badge already says Saved demo or Live API.
+export const sourceLine = () => 'Read-only: nothing changes.';
 export const title = text => String(text || '').replace(/^./, s => s.toUpperCase());
 export function parseRepo(value) {
   let text = String(value || '').trim();

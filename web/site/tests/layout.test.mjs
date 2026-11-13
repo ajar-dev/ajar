@@ -33,16 +33,114 @@ const finishCheck = role => `(async () => {
   return copy.dataset.phase;
 })()`;
 
-test('the start screen fits 1366x768 with no scrolling, the 3 steps and the AI entry visible', { skip }, async () => {
+// Words a visitor sees on the start screen: every visible text node in the viewport, except
+// the role names (picker and door captions) and the text in the field. Tokens with a letter
+// or a digit count; arrows and separators do not.
+export const VISIBLE_WORDS = `(() => {
+  const seen = el => {
+    for (let e = el; e && e !== document.documentElement; e = e.parentElement) {
+      const cs = getComputedStyle(e);
+      if (e.hidden || cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < .05 || cs.clip !== 'auto' && cs.position === 'absolute') return false;
+    }
+    const r = el.getBoundingClientRect();
+    return r.width > 1 && r.height > 1 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth;
+  };
+  const words = [], walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const el = n.parentElement;
+    if (!el || el.closest('script, style, dialog, .role-picker, .door-button, svg') || !seen(el)) continue;
+    words.push(...n.textContent.split(/\\s+/).filter(w => /[\\p{L}\\p{N}]/u.test(w)));
+  }
+  return words;
+})()`;
+
+test('the start screen fits 1366x768 with no scrolling, the AI links and the source line visible', { skip }, async () => {
   const page = await browser.page(1366, 768);
   const m = await page.evaluate(MEASURE);
   assert.ok(m.doc.h <= m.view.h && m.doc.w <= m.view.w, `page scrolls: ${JSON.stringify(m.doc)}`);
-  assert.ok(m.steps && m.steps.h <= 24, 'the 3-step strip is one line');
-  const visible = await page.evaluate(`[...document.querySelectorAll('.how-steps li, .shortcuts-title, [data-open=history], [data-open=requests], .source-line')].map(el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.bottom <= innerHeight && r.right <= innerWidth; })`);
-  assert.equal(visible.length, 7); assert.ok(visible.every(Boolean), 'steps, AI entry and the source line on screen');
-  // The start screen keeps to the essentials: no scene legend, one honesty line.
-  assert.equal(await page.evaluate(`document.querySelectorAll('.hero .scene-legend, .hero .honesty-line, .hero .hero-principle').length`), 0);
+  const visible = await page.evaluate(`[...document.querySelectorAll('[data-open=history], [data-open=requests], .source-line, #check-button, .role-picker')].map(el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.bottom <= innerHeight && r.right <= innerWidth; })`);
+  assert.equal(visible.length, 5); assert.ok(visible.every(Boolean), 'the field, the roles, the AI links and the source line on screen');
+  // The start screen keeps to the essentials: no steps strip (it is in "How it works"), no legend.
+  assert.equal(await page.evaluate(`document.querySelectorAll('.hero .how-steps, .hero .scene-legend, .hero .honesty-line, .hero .hero-principle, .hero .shortcuts-title').length`), 0);
+  assert.equal(await page.evaluate(`[...document.querySelectorAll('#shortcuts .text-button')].map(b => b.textContent.trim()).join(' · ')`), 'Replay the XZ case · See how 3 AIs read a request');
   checkScene(m, '1366x768 start');
+  await page.close();
+});
+
+test('the start screen shows at most 35 words at 1366x768 (role names and the field text aside)', { skip }, async () => {
+  const page = await browser.page(1366, 768);
+  await page.evaluate(MEASURE);
+  const words = await page.evaluate(VISIBLE_WORDS);
+  assert.ok(words.length <= 35, `${words.length} words: ${words.join(' ')}`);
+  assert.ok(words.length >= 20, `the count found too little (${words.join(' ')}): is the test still reading the page?`);
+  await page.close();
+});
+
+test('during the check the card shows one narration line at a time, with a counter; the full list is in the report', { skip }, async () => {
+  for (const [w, h] of [[1366, 768], [390, 844]]) {
+    const page = await browser.page(w, h);
+    await page.evaluate(MEASURE);
+    const mid = await page.evaluate(`(async () => {
+      document.querySelector('#check-form').requestSubmit();
+      await new Promise(r => setTimeout(r, 6000));
+      const msg = document.querySelector('#simulation-message'), r = msg.getBoundingClientRect(), p = document.querySelector('.hero-panel').getBoundingClientRect();
+      return { phase: document.querySelector('#simulation-copy').dataset.phase, lines: document.querySelectorAll('.hero-panel li').length,
+        count: document.querySelector('#simulation-count').textContent, size: parseFloat(getComputedStyle(msg).fontSize),
+        inside: r.top >= p.top && r.bottom <= p.bottom, text: msg.textContent };
+    })()`);
+    assert.equal(mid.phase, 'steps', `${w}x${h}`);
+    assert.equal(mid.lines, 0, `${w}x${h}: no list in the card`);
+    assert.match(mid.count, /^\d+ of \d+$/, `${w}x${h}: counter`);
+    assert.ok(mid.size >= (w < 600 ? 18 : 20), `${w}x${h}: the line is large (${mid.size} px)`);
+    assert.ok(mid.inside && mid.text.length > 3, `${w}x${h}: the line is in the card`);
+    assert.equal(await page.evaluate(finishCheck('write')), 'done');
+    const end = await page.evaluate(`({ count: document.querySelector('#simulation-count').textContent, list: document.querySelectorAll('#checked-list li').length,
+      report: !document.querySelector('#report').hidden, title: document.querySelector('#checked-title').textContent })`);
+    assert.deepEqual({ count: end.count, report: end.report, title: end.title }, { count: '', report: true, title: 'What we checked' });
+    assert.ok(end.list >= 5, `${w}x${h}: the report lists every line (${end.list})`);
+    await page.close();
+  }
+});
+
+test('light theme: cream card, warm dark text, no dark surfaces, one accent on the main button', { skip }, async () => {
+  const page = await browser.page(1366, 768);
+  await page.evaluate(MEASURE);
+  const t = await page.evaluate(`(() => {
+    const rgb = s => s.match(/[\\d.]+/g).map(Number), lum = ([r, g, b]) => (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+    const bg = el => rgb(getComputedStyle(el).backgroundColor), fg = el => rgb(getComputedStyle(el).color);
+    const panel = document.querySelector('.hero-panel'), h1 = document.querySelector('.hero h1'), button = document.querySelector('#check-button');
+    return { card: lum(bg(panel)), text: lum(fg(h1)), textRgb: fg(h1), radius: parseFloat(getComputedStyle(panel).borderTopLeftRadius),
+      shadow: getComputedStyle(panel).boxShadow !== 'none', button: bg(button), scheme: getComputedStyle(document.documentElement).colorScheme,
+      body: lum(bg(document.body)), report: lum(bg(document.querySelector('#report'))), dialog: lum(bg(document.querySelector('#about-dialog'))) };
+  })()`);
+  assert.ok(t.card > 0.9 && t.body > 0.85 && t.report > 0.9 && t.dialog > 0.9, `light surfaces ${JSON.stringify(t)}`);
+  assert.ok(t.text < 0.25 && t.textRgb.slice(0, 3).some(v => v > 0) && t.textRgb[0] > t.textRgb[2], `warm dark text, not pure black ${t.textRgb}`);
+  assert.ok(t.radius >= 20 && t.shadow, 'round corners and a soft shadow');
+  assert.ok(t.button[0] > 200 && t.button[1] > 110 && t.button[1] < 170 && t.button[2] < 90, `warm amber button ${t.button}`);
+  assert.equal(t.scheme, 'light');
+  await page.close();
+});
+
+test('palettes: ?palette=b loads the late-afternoon layers, the default loads the daylight art', { skip }, async () => {
+  for (const [path, dir, palette] of [['', 'assets/scene/', 'a'], ['?palette=b', 'assets/scene/golden/', 'b']]) {
+    const page = await browser.page(1366, 768, path);
+    await page.evaluate(MEASURE);
+    const p = await page.evaluate(`({ palette: document.documentElement.dataset.palette, layers: [...document.querySelectorAll('.scene-layer')].map(i => new URL(i.src).pathname), doors: [...document.querySelectorAll('.door-image')].map(i => new URL(i.src).pathname) })`);
+    assert.equal(p.palette, palette);
+    for (const src of [...p.layers, ...p.doors]) assert.ok(src.startsWith('/' + dir) && !src.slice(dir.length + 1).includes('/'), `${palette}: ${src}`);
+    await page.close();
+  }
+});
+
+test('alert: when the role reaches the vault the whole scene turns bright red', { skip }, async () => {
+  const page = await browser.page(1366, 768);
+  await page.evaluate(MEASURE);
+  assert.equal(await page.evaluate(finishCheck('write')), 'done');
+  await page.evaluate(`new Promise(r => setTimeout(r, 1600))`);
+  const a = await page.evaluate(`(() => { const w = getComputedStyle(document.querySelector('.tone-wash')); return { tone: document.querySelector('.hero').dataset.tone, color: w.backgroundColor, opacity: +w.opacity, blend: w.mixBlendMode }; })()`);
+  const [r, g, b] = a.color.match(/\d+/g).map(Number);
+  assert.equal(a.tone, 'alert');
+  assert.ok(r > 180 && g < 90 && b < 90 && a.opacity >= 0.6, `bright red wash ${JSON.stringify(a)}`);
   await page.close();
 });
 
@@ -68,7 +166,7 @@ test('at the end of a check the summary and report link are in the card, and the
 
 // Text sizes: nothing informative under 13 px; body copy at least 16 px on desktop and 15 px on a phone.
 const TEXT_SIZES = `(() => {
-  const body = '.hero-deck, .simulation-log li, .simulation-detail, .report-lead, .analysis-summary, .section-heading>p, .role-list>li, .change-item>p:not([class]), .residual-section>p:last-child, .unknown-section p:not([class]), .evidence-section>p, .about-steps p, .dialog-deck, .case-panel>p:not([class]), .scene-legend li, .panel-votes, .panel-signals li, .ai-card';
+  const body = '.hero-deck, .checked-list li, .simulation-detail, .report-lead, .analysis-summary, .section-heading>p, .role-list>li, .change-item>p:not([class]), .residual-section>p:last-child, .unknown-section p:not([class]), .evidence-section>p, .about-steps p, .dialog-deck, .case-panel>p:not([class]), .scene-legend li, .panel-votes, .panel-signals li, .ai-card';
   const shown = el => { const r = el.getBoundingClientRect(), cs = getComputedStyle(el); return r.width > 1 && r.height > 1 && cs.visibility !== 'hidden' && cs.clip === 'auto' && cs.clipPath === 'none' && !el.closest('[hidden]'); };
   const small = [], thin = [];
   for (const el of document.querySelectorAll('body *')) {
