@@ -6,7 +6,6 @@ import { placeWorld,freeRegion } from './stage-fit.js';
 import { SpritePlayer,loadBank } from './sprite-player.js';
 import { AnimationClock } from './animation-clock.js';
 import { placeTags } from './tags.js';
-import { sceneDir } from './palette.js';
 const names=['claude','chatgpt','gemini'],labels=['Claude','GPT','Gemini'];
 const colors=['#E8916A','#93A3F0','#86ACF2'],roles=['Read','Triage','Write','Maintain'];
 // How a place is marked once a visit reports on it: a reached place gets a soft golden
@@ -21,8 +20,6 @@ export class Scene {
     this.hero=hero;this.bg=document.querySelector('#world');this.layout=layoutFor(innerWidth);
     this.clock=new AnimationClock();this.lastPaint=0;this.idleMs=0;this.resultMs=0;this.generation=0;
     this.ready=false;this.inView=true;this.scale=1;
-    // Palette b swaps the scene layers for the late-afternoon ones (js/palette.js).
-    if(sceneDir!=='assets/scene/')for(const img of this.bg.querySelectorAll('.scene-layer'))img.src=img.getAttribute('src').replace('assets/scene/',sceneDir);
     this.structure=document.createElement('div');this.structure.className='house-structure';
     this.bg.querySelector('img[src$="park.webp"]').insertAdjacentHTML('afterend',groundMarkup(this.layout));
     this.structure.append(this.bg.querySelector('img[src$="house.webp"]'));this.bg.append(this.structure);
@@ -47,7 +44,7 @@ export class Scene {
     this.doorItems=doorCenters.map((center,i)=>{
       // A soft golden glow around each door, shown when a visit reaches it.
       const light=document.createElement('div');light.className='door-light';light.style.left=`${(center-70)/28.8}%`;light.style.width=`${140/28.8}%`;this.structure.append(light);
-      const image=new Image();image.alt='';image.className='door-image';image.style.left=`${(center-65)/28.8}%`;image.style.width=`${130/28.8}%`;image.src=`${sceneDir}door-closed.webp`;this.structure.append(image);
+      const image=new Image();image.alt='';image.className='door-image';image.style.left=`${(center-65)/28.8}%`;image.style.width=`${130/28.8}%`;image.src=`assets/scene/door-closed.webp`;this.structure.append(image);
       const marker=document.createElement('div');marker.className='door-button';marker.style.left=`${center/28.8}%`;
       const caption=document.createElement('span');caption.textContent=roles[i];
       const symbol=document.createElement('div');symbol.className='door-symbol';symbol.innerHTML=lockSVG+'<span hidden>?</span>';
@@ -57,6 +54,9 @@ export class Scene {
     this.reset();
     this.normal=loadBank('normal').then(()=>{
       this.ready=true;this.fg.classList.add('scene-ready');this.paintCurrent();this.start();
+      // Load the alert sprites in the background too: a check sent with Enter or a tap
+      // would otherwise wait for them before the first line.
+      setTimeout(()=>this.warmRed(),1200);
     }).catch(error=>{this.ready=false;throw error;});this.normal.catch(()=>{});
     this.reduce.addEventListener('change',()=>{
       if(this.reduce.matches&&this.active)this.skip();
@@ -88,7 +88,7 @@ export class Scene {
   }
   warmRed(){
     if(!this.red)this.red=loadBank('red').catch(error=>{this.red=null;throw error;});
-    if(!this.openDoorImage){this.openDoorImage=new Image();this.openDoorImage.src=`${sceneDir}door-ajar.webp`;}
+    if(!this.openDoorImage){this.openDoorImage=new Image();this.openDoorImage.src=`assets/scene/door-ajar.webp`;}
     this.red.catch(()=>{});return this.red;
   }
   setActor(i,a) {
@@ -122,7 +122,7 @@ export class Scene {
   }
   setDoor(i,open,sign='') {
     const d=this.doorItems[i];
-    if(open!==d.open){d.open=open;d.image.src=`${sceneDir}door-${open?'ajar':'closed'}.webp`;d.image.style.width=`${(open?94:130)/28.8}%`;d.image.style.left=`${(d.center-65)/28.8}%`;data(d.light,'open',String(open));}
+    if(open!==d.open){d.open=open;d.image.src=`assets/scene/door-${open?'ajar':'closed'}.webp`;d.image.style.width=`${(open?94:130)/28.8}%`;d.image.style.left=`${(d.center-65)/28.8}%`;data(d.light,'open',String(open));}
     if(sign!==d.sign){
       d.sign=sign;d.symbol.classList.toggle('is-shown',Boolean(sign));style(d.lock,'display',sign==='?'?'none':'');d.question.hidden=sign!=='?';
     }
@@ -193,7 +193,9 @@ export class Scene {
   }
   play(model,onPhase,onFinish,onError=()=>{}) {
     if(this.mode!=='prepared')this.prepare();const generation=++this.generation;this.lastModel=model;this.resultMs=0;this.skipPending=false;this.selectRole(model.rank);
-    this.step=0;this.clearLights();if(model.steps?.length)onPhase(model.steps[0]);
+    // Lines are released by the simulation clock only (the opening one too), so waiting
+    // for sprites never holds a line on screen longer than the others.
+    this.step=-1;this.clearLights();
     Promise.all([this.normal,this.warmRed()]).then(()=>{
       if(generation!==this.generation)return;
       this.mode='playing';this.hero.classList.add('is-running');data(this.hero,'tone','checking');

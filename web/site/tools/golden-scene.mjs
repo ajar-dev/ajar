@@ -1,6 +1,6 @@
-// Builds palette b (?palette=b): the same daylight scene in warm late-afternoon light,
-// written to assets/scene/golden/ from the approved daylight artwork in tools/scene-day/
-// (authoring only; the site never loads this file). Palette a is tools/scene-day/ as is.
+// Builds the scene layers in assets/scene/: the approved daylight artwork in
+// tools/scene-day/ in warm late-afternoon light (authoring only; the site never loads
+// this file or tools/scene-day/).
 //   node tools/golden-scene.mjs
 // Runs in the same headless Chromium as tests/layout.test.mjs (no dependency). Each pixel
 // is split-toned by its brightness: lights turn golden, shadows turn a warm dusky rose,
@@ -11,7 +11,7 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { openBrowser } from '../tests/browser-harness.mjs';
 
-const OUT = fileURLToPath(new URL('../assets/scene/golden/', import.meta.url));
+const OUT = fileURLToPath(new URL('../assets/scene/', import.meta.url));
 // [shadow tint, light tint, gain, how much of the original stays]
 const tone = {
   house: [[150, 96, 104], [255, 222, 168], 1.08, 0.22],
@@ -62,6 +62,6 @@ try {
   for (const [name, url] of Object.entries(result)) {
     const bytes = Buffer.from(url.split(',')[1], 'base64');
     writeFileSync(`${OUT}${name}.webp`, bytes);
-    console.log(`golden/${name}.webp ${bytes.length} bytes`);
+    console.log(`assets/scene/${name}.webp ${bytes.length} bytes`);
   }
 } finally { await browser.close(); }

@@ -1,8 +1,8 @@
 /* Ajar site, day theme (Nov 12, cozy): warm paper card, warm dark text, soft shadows, one
    accent (warm amber) on the main button. One stylesheet: tokens, hero and scene, card,
    report, dialogs. css/animations.css keeps the sprite mechanics. The text/background
-   pairs below are checked for WCAG AA contrast by tests/contrast.test.mjs. Two scene
-   palettes (js/palette.js): a (default, the daylight art) and b (late afternoon). */
+   pairs below are checked for WCAG AA contrast by tests/contrast.test.mjs. The scene is
+   the daylight art in warm late-afternoon light (Nov 13, Murilo's pick). */
 
 @font-face{font-family:'Bricolage Grotesque';src:url(../assets/fonts/bricolage-grotesque.woff2) format('woff2-variations'),url(../assets/fonts/bricolage-grotesque.woff2) format('woff2');font-weight:200 800;font-style:normal;font-display:swap}
 @font-face{font-family:'Pixelify Sans';src:url(../assets/fonts/pixelify-sans-500.woff2) format('woff2');font-weight:500;font-style:normal;font-display:swap}
@@ -17,14 +17,13 @@
   --danger-text:#a12c23;--ok-text:#2e6843;
   --shadow:0 24px 60px -28px rgba(96,62,30,.42),0 4px 14px -6px rgba(96,62,30,.16);
   --shadow-soft:0 10px 30px -16px rgba(96,62,30,.35);
-  --ground:#9fae90;--sky-top:#d9ebdf;--horizon:#91a476;
+  --ground:#a09962;--sky-top:#a9bfd4;--horizon:#f4b676;
   --sans:'Bricolage Grotesque',ui-sans-serif,system-ui,sans-serif;
   --pixel:'Pixelify Sans','Bricolage Grotesque',monospace;
   --mono:ui-monospace,SFMono-Regular,Menlo,monospace;
   color-scheme:light;font-family:var(--sans);font-optical-sizing:auto;font-synthesis:none;
   color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility
 }
-:root[data-palette=b]{--ground:#a09962;--sky-top:#a9bfd4;--horizon:#f4b676}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--text);font-size:16px;line-height:1.55}
@@ -60,10 +59,9 @@ button svg,a svg{pointer-events:none}
 /* ---------- Hero ---------- */
 .hero{height:100svh;min-height:600px;position:relative;isolation:isolate;overflow:hidden;background:var(--ground);color:var(--text)}
 .scene-frame{position:absolute;inset:0;overflow:hidden;z-index:0;pointer-events:none;background:linear-gradient(to bottom,var(--sky-top) 0,var(--sky-top) 41%,var(--horizon) 73%,var(--ground) 100%)}
-/* The sky layer is transparent but for the clouds: the sky itself is this gradient, placed
-   on the fitted world (the day sky from before; js/stage-fit.js sets the --world-* values). */
-.hero[data-fit] .scene-frame{background:linear-gradient(to bottom,var(--sky-top) 0,var(--sky-top) calc(var(--world-y) + var(--world-h) * .41),var(--horizon) calc(var(--world-y) + var(--world-h) * .73),var(--ground) calc(var(--world-y) + var(--world-h) * .9))}
-:root[data-palette=b] .hero[data-fit] .scene-frame{background:
+/* The sky layer is transparent but for the clouds: the sky itself is this low-sun gradient,
+   placed on the fitted world (js/stage-fit.js sets the --world-* values), with the sun's glow. */
+.hero[data-fit] .scene-frame{background:
   radial-gradient(circle at calc(var(--world-x) + var(--world-w) * .43) calc(var(--world-y) + var(--world-h) * .64),rgba(255,242,200,.95) 0,rgba(255,218,150,.6) 50px,rgba(255,196,120,0) 220px),
   linear-gradient(to bottom,var(--sky-top) 0,var(--sky-top) var(--world-y),#cdc4cc calc(var(--world-y) + var(--world-h) * .3),#f1c8a2 calc(var(--world-y) + var(--world-h) * .5),var(--horizon) calc(var(--world-y) + var(--world-h) * .64),var(--ground) calc(var(--world-y) + var(--world-h) * .9))}
 /* The same sky and park continue beyond the fitted world (positions from js/stage-fit.js). */
@@ -72,10 +70,7 @@ button svg,a svg{pointer-events:none}
   background-size:var(--world-w) var(--world-h),var(--world-w) var(--world-h);
   background-position:var(--world-x) calc(var(--world-y) - var(--world-h) * .0666667),var(--world-x) var(--world-y);
   background-repeat:repeat-x,repeat-x}
-:root[data-palette=b] .hero[data-fit] .scene-frame::before{background-image:url(../assets/scene/golden/park.webp),url(../assets/scene/golden/sky.webp)}
-/* Palette a keeps the daylight art's look from before (Nov 11): a little more color. */
-.scene-layer,.hero[data-fit] .scene-frame::before,.ground-layer{filter:saturate(1.4) contrast(1.08)}
-:root[data-palette=b] .scene-layer,:root[data-palette=b] .hero[data-fit] .scene-frame::before,:root[data-palette=b] .ground-layer{filter:saturate(1.1)}
+.scene-layer,.hero[data-fit] .scene-frame::before,.ground-layer{filter:saturate(1.1)}
 .world{position:absolute;width:max(100%,1240px);aspect-ratio:8/5;left:50%;bottom:-80px;transform:translateX(-50%);pointer-events:none}
 .scene-layer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;object-fit:fill}
 .scene-layer[src$="park.webp"]{transform:translateY(-6.666667%)}
@@ -85,13 +80,8 @@ button svg,a svg{pointer-events:none}
 .playground-layer,.entry-props-layer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 /* The lawn in front of the house (js/props.js groundMarkup) runs past the world's edges. */
 .ground-layer{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
-.ground-layer .lawn{fill:#9fae90}.ground-layer .lawn-edge{fill:#97a787}.ground-layer .lawn-dot{fill:#99a98a}
-.ground-layer .grass{fill:#7f9668}.ground-layer .grass-2{fill:#89a072}.ground-layer .grass-edge{fill:#748c5e}
-:root[data-palette=b] .ground-layer .lawn{fill:#a09962}:root[data-palette=b] .ground-layer .lawn-edge{fill:#98905b}:root[data-palette=b] .ground-layer .lawn-dot{fill:#9a935d}
-:root[data-palette=b] .ground-layer .grass{fill:#8a8350}:root[data-palette=b] .ground-layer .grass-2{fill:#938c55}:root[data-palette=b] .ground-layer .grass-edge{fill:#7b7448}
-/* Palette b: the low sun (right) casts long, warm shadows to the left of the house and the seesaw. */
-.long-shadow{display:none}
-:root[data-palette=b] .long-shadow{display:inline}
+.ground-layer .lawn{fill:#a09962}.ground-layer .lawn-edge{fill:#98905b}.ground-layer .lawn-dot{fill:#9a935d}
+.ground-layer .grass{fill:#8a8350}.ground-layer .grass-2{fill:#938c55}.ground-layer .grass-edge{fill:#7b7448}
 
 /* Scene mood. Checking keeps the day; a reachable vault tints the whole scene bright red
    (sky, house and park, the day effect from before); an unconfirmed result warms it toward amber. */
@@ -189,7 +179,8 @@ button svg,a svg{pointer-events:none}
 .simulation-kind{font:500 14px/1.2 var(--pixel);letter-spacing:.05em;color:var(--text-3)}
 .simulation-count{font:500 14px/1.2 var(--pixel);letter-spacing:.05em;color:var(--text-3);white-space:nowrap}
 .simulation-message{font-size:18px;font-weight:620;line-height:1.35;letter-spacing:-.01em}
-.simulation-copy[data-phase=steps] .simulation-message{display:flex;align-items:flex-start;gap:10px;font-size:22px;line-height:1.3;min-height:calc(2 * 1.3em)}
+/* Room for the longest line (three lines), so the card, and the scene fitted around it, never move between lines. */
+.simulation-copy[data-phase=steps] .simulation-message{display:flex;align-items:flex-start;gap:10px;font-size:22px;line-height:1.3;min-height:calc(3 * 1.3em)}
 .step-mark{flex:none;display:inline-grid;place-items:center;width:24px;height:24px;margin-top:2px;font:600 15px/1 var(--pixel);border-radius:7px;background:rgba(58,42,31,.08);color:var(--text)}
 [data-status=yes]>.step-mark{background:#f8d9d2;color:#8a2a22}
 [data-status=gated]>.step-mark,[data-status=unknown]>.step-mark{background:#f2b45a;color:var(--on-amber)}

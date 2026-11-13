@@ -79,9 +79,14 @@ export function contacts(model, step = .0005) {
   return found;
 }
 export function narrationSteps(model, data) {
-  const steps = [{ p: 0, ms: 0, status: 'info', text: `Simulating ${title(model.role)} access…` }];
-  if (model.outcome === 'unavailable') return steps;
+  const opening = { p: 0, ms: 0, status: 'info', text: `Simulating ${title(model.role)} access…` };
+  if (model.outcome === 'unavailable') return [opening];
   const plan = choreography(model);
+  // The opening line comes one gap before the first visit, so every line, the first
+  // included, stays the same ~1.4 s (the characters notice and stand up meanwhile).
+  opening.ms = plan.visits.length ? Math.max(0, plan.visits[0].at - TIMING.gap) : 0;
+  opening.p = opening.ms / plan.total;
+  const steps = [opening];
   for (const v of plan.visits) {
     steps.push({ p: v.at / plan.total, ms: v.at, actor: v.actor, key: v.key, site: v.site, door: v.door, id: v.check, ...checkLine(v.key, v.check, model, data) });
   }

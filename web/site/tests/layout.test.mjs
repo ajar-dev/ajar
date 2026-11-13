@@ -121,15 +121,16 @@ test('light theme: cream card, warm dark text, no dark surfaces, one accent on t
   await page.close();
 });
 
-test('palettes: ?palette=b loads the late-afternoon layers, the default loads the daylight art', { skip }, async () => {
-  for (const [path, dir, palette] of [['', 'assets/scene/', 'a'], ['?palette=b', 'assets/scene/golden/', 'b']]) {
-    const page = await browser.page(1366, 768, path);
-    await page.evaluate(MEASURE);
-    const p = await page.evaluate(`({ palette: document.documentElement.dataset.palette, layers: [...document.querySelectorAll('.scene-layer')].map(i => new URL(i.src).pathname), doors: [...document.querySelectorAll('.door-image')].map(i => new URL(i.src).pathname) })`);
-    assert.equal(p.palette, palette);
-    for (const src of [...p.layers, ...p.doors]) assert.ok(src.startsWith('/' + dir) && !src.slice(dir.length + 1).includes('/'), `${palette}: ${src}`);
-    await page.close();
-  }
+test('scene: the late-afternoon layers load from assets/scene/ and the low sun casts its long shadows', { skip }, async () => {
+  const page = await browser.page(1366, 768);
+  await page.evaluate(MEASURE);
+  const p = await page.evaluate(`({ layers: [...document.querySelectorAll('.scene-layer')].map(i => new URL(i.src).pathname), doors: [...document.querySelectorAll('.door-image')].map(i => new URL(i.src).pathname), shadow: getComputedStyle(document.querySelector('.long-shadow')).display, palette: document.documentElement.dataset.palette })`);
+  assert.equal(p.layers.length, 3);
+  assert.ok(p.doors.length > 0);
+  for (const src of [...p.layers, ...p.doors]) assert.match(src, /^\/assets\/scene\/[\w-]+\.webp$/);
+  assert.notEqual(p.shadow, 'none');
+  assert.equal(p.palette, undefined);
+  await page.close();
 });
 
 test('alert: when the role reaches the vault the whole scene turns bright red', { skip }, async () => {

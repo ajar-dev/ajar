@@ -1,7 +1,7 @@
 // WCAG AA contrast for the cozy day theme: every text/background pair the site uses, read
 // from the tokens in css/site.css. Translucent surfaces (the card, the chips in the scene)
-// are composited over the darkest and the brightest scene colors behind them (both
-// palettes and the red alert), and the worse result counts. Literal pairs must still appear in the CSS, so the
+// are composited over the darkest and the brightest scene colors behind them (the
+// late-afternoon scene and the red alert), and the worse result counts. Literal pairs must still appear in the CSS, so the
 // test fails if the stylesheet drifts away from what is checked here.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -22,9 +22,9 @@ function parse(color) {
 const over = (top, base) => { const [r, g, b, a] = parse(top), [R, G, B] = typeof base === 'string' ? parse(base) : base; return [r * a + R * (1 - a), g * a + G * (1 - a), b * a + B * (1 - a), 1]; };
 const lum = ([r, g, b]) => { const c = [r, g, b].map(x => { x /= 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
 const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + .05) / (y + .05); };
-// What can sit behind the paper card and the scene chips: the day sky, the lawn, a dark
-// tree, the vault room, the late-afternoon sky and lawn (palette b), and the red alert.
-const SCENE = ['#d9ebdf', '#9aab86', '#355749', '#29474a', '#f6a85e', '#b39a6e', '#9e2a22', '#5a1a14'];
+// What can sit behind the paper card and the scene chips: the late-afternoon sky, the
+// horizon, the lawn, a dark tree, the vault room, and the red alert.
+const SCENE = ['#a9bfd4', '#f6a85e', '#a09962', '#b39a6e', '#355749', '#29474a', '#9e2a22', '#5a1a14'];
 const backgrounds = bg => {
   if (bg.startsWith('scene:')) return SCENE.map(s => over(bg.slice(6), s));
   if (bg.startsWith('card:')) return SCENE.map(s => over(bg.slice(5), over('var(--card)', s)));

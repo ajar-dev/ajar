@@ -85,9 +85,8 @@ export function entryPropsMarkup() {
 // The ground in front of the house, by day: a lawn that continues the park's below the
 // scene (on wide, low screens that is a quarter of the screen), with a few tufts of
 // grass. Drawn in the same grid, far past the world's edges and bottom, so it fills the
-// hero on any screen. Colors come from css/site.css (classes), so each palette tints it;
-// palette b also shows the long shadows of the low sun (on the right): the house's and
-// the seesaw's stretch to the left. Nothing here sits where a character stands or walks.
+// hero on any screen. Colors come from css/site.css (classes). The low
+// sun (on the right) casts long shadows: the house's and the seesaw's stretch to the left. Nothing here sits where a character stands or walks.
 export function groundMarkup(layout) {
   const h = layout.house, gx = x => x * h.scale + h.x, G = 1400 * h.scale + h.y;
   const s = h.scale / 1.25, P = Math.max(4, Math.round(5 * s));

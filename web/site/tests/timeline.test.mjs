@@ -9,16 +9,15 @@ const auto=JSON.parse(readFileSync(new URL('../mock/demo-autorelease.json',impor
 const manual=JSON.parse(readFileSync(new URL('../mock/demo-manual-release.json',import.meta.url)));
 const all=[];for(const d of [auto,manual])for(const r of ['read','triage','write','maintain'])for(const w of [false,true])all.push([d,modelFor(d,r,w)]);
 const plan=(d,m)=>{const steps=narrationSteps(m,d);return{steps,tl:buildTimeline(steps,choreography(m).total)};};
-test('lines come about 1.4 to 1.5 seconds apart, and the last one stays at least a second before the result',()=>{
+test('lines come about 1.4 to 1.5 seconds apart, the opening one included, and the last one stays at least a second before the result',()=>{
   assert.ok(STEP_GAP_MS>=1400&&STEP_GAP_MS<=1500);
   for(const [d,m] of all){
     const {steps,tl}=plan(d,m);
     assert.equal(tl.times.length,steps.length);
+    assert.ok(tl.times[0]>=500&&tl.times[0]<=800,`${m.role}: opening line at ${tl.times[0]} ms`);
     for(let i=1;i<tl.times.length;i++){
       const gap=tl.times[i]-tl.times[i-1];
-      // The first visit also covers leaving the seesaw and crossing the courtyard.
-      if(i===1)assert.ok(gap>=1400&&gap<=2200,`${m.role}: first line after ${gap} ms`);
-      else assert.ok(gap>=1400&&gap<=1500,`${m.role}: line ${i} after ${gap} ms`);
+      assert.ok(gap>=1400&&gap<=1500,`${m.role}: line ${i} after ${gap} ms`);
     }
     assert.ok(tl.total-tl.times.at(-1)>=1000,`${m.role}: last line before the result`);
   }

@@ -5,9 +5,7 @@ import { renderReport } from './report.js';
 import { openExamples } from './examples.js';
 import { narrationSteps, logLines } from './narration.js';
 import { waitForServer } from './wake.js';
-import { applyPalette } from './palette.js';
 
-applyPalette(document.documentElement);
 
 const $ = id => document.getElementById(id);
 const hero = $('home'), scene = new Scene(hero), repoInput = $('repo');
