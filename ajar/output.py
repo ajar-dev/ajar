@@ -4,6 +4,8 @@ Format documented in docs/json-output.md. Bump SCHEMA_VERSION on any incompatibl
 """
 from __future__ import annotations
 
+from urllib.parse import unquote
+
 from . import __version__
 from .capabilities import ROLES, analyze
 from .recommend import INTENTS, recommend
@@ -12,9 +14,35 @@ SCHEMA_VERSION = 1
 TOOL = {"package": "ajar-cli", "version": __version__}
 
 
-def _capability(cap: dict) -> dict:
+def _endpoint_key(endpoint: str) -> str:
+    return unquote(endpoint or "")
+
+
+def unknown_reason(cap: dict, unread: list[dict]) -> str | None:
+    """Why a capability is unknown: "needs_admin" when every read behind it failed with HTTP 403 and
+    nothing else is uncertain; "other" for any other unknown; None when the status is known."""
+    if cap["status"] != "unknown":
+        return None
+    status_by_endpoint = {_endpoint_key(item.get("endpoint")): item.get("status") for item in unread}
+    gaps = [endpoint for item in cap["evidence"] for endpoint in item.get("_unread", [])]
+    if gaps and not any(item.get("_vague") for item in cap["evidence"]) and \
+            all(status_by_endpoint.get(_endpoint_key(endpoint)) == 403 for endpoint in gaps):
+        return "needs_admin"
+    return "other"
+
+
+def _public(value):
+    """A copy without the calculation's internal marks (keys starting with "_")."""
+    if isinstance(value, dict):
+        return {k: _public(v) for k, v in value.items() if not (isinstance(k, str) and k.startswith("_"))}
+    if isinstance(value, list):
+        return [_public(v) for v in value]
+    return value
+
+
+def _capability(cap: dict, unread: list[dict]) -> dict:
     return {"id": cap["id"], "status": cap["status"], "summary": cap["summary"], "evidence": cap["evidence"],
-            "notes": cap["notes"], "details": cap["details"]}
+            "notes": cap["notes"], "details": cap["details"], "unknown_reason": unknown_reason(cap, unread)}
 
 
 def _summary(full_name: str, intent: str, rec: dict) -> str:
@@ -39,7 +67,8 @@ def build_result(snapshot: dict, intent: str) -> dict:
     changes = rec["config_changes"]
     raised = rec["protections_if_raised"]
     covers_with_write = rec["smallest_role_covering_request"] == "write"
-    return {
+    unread = snapshot.get("unread") or []
+    result = {
         "schema_version": SCHEMA_VERSION,
         "ok": True,
         "tool": TOOL,
@@ -51,7 +80,7 @@ def build_result(snapshot: dict, intent: str) -> dict:
         "roles": {
             role: {"available": availability[role]["grantable"], "note": availability[role]["note"],
                    "availability_evidence": availability[role]["evidence"],
-                   "capabilities": [_capability(c) for c in analysis["capabilities"][role]]}
+                   "capabilities": [_capability(c, unread) for c in analysis["capabilities"][role]]}
             for role in ROLES
         },
         "alerts": analysis["alerts"],
@@ -79,8 +108,8 @@ def build_result(snapshot: dict, intent: str) -> dict:
         "residual_risk": {"role": rec["residual_role"], "text": rec["residual_risk"]},
         "unread": analysis["unread"],
         "not_visible": rec["not_visible"],
-        "snapshot": snapshot,
     }
+    return {**_public(result), "snapshot": snapshot}
 
 
 def build_error(kind: str, message: str, exit_code: int, repo: str | None = None, unread: list | None = None) -> dict:

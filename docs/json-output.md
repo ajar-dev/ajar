@@ -31,7 +31,7 @@ The same object comes back, with no printing, from `ajar.core.check_repository(r
 - `available`: true, false, or `"unknown"`. False means the role does not exist on this repository (personal account).
 - `note`: free text, may be empty.
 - `availability_evidence`: list of evidence.
-- `capabilities`: list of `{id, status, summary, evidence, notes, details}`.
+- `capabilities`: list of `{id, status, summary, evidence, notes, details, unknown_reason}`.
 
 Capability `id`, always present for each role:
 - `propose_via_fork`
@@ -57,6 +57,11 @@ Capability `status`:
 - `no`: the role cannot do it.
 - `gated`: only after a required reviewer approves.
 - `unknown`: could not be determined. It never counts as safe.
+
+Capability `unknown_reason`:
+- `null` when `status` is not `unknown`.
+- `needs_admin`: every read behind this item failed with HTTP 403 (the account running the check lacks admin access), and nothing else about it is uncertain. The terminal says "needs admin to read".
+- `other`: any other unknown (a read that failed in another way, an expression or pattern that cannot be resolved, a rule the tool does not model, or a 403 mixed with one of these).
 
 ## Evidence
 Each item has a `kind`:
@@ -90,7 +95,7 @@ Used in `required_changes`, `protections.changes` and `protections.required_if_r
 - `id`: `move_secrets_to_environment`, `default_branch_ruleset`, `tag_ruleset` or `immutable_releases`.
 - `required`: true when it is a precondition for the role.
 - `text`, `limit`: free text.
-- `params`: machine-readable details of the change, for example `{secrets, jobs}` or `{patterns, bypass_actors}`.
+- `params`: machine-readable details of the change, for example `{secrets, jobs, only_workflow_token}` or `{patterns, bypass_actors}`. For `move_secrets_to_environment`, `only_workflow_token` is true when the jobs have no stored secret (only the workflow's own token and OIDC): then the text asks to put the job itself behind a required reviewer instead of moving credentials.
 - `effects`: `[{id, summary, before, after}]`, the capabilities this change alone improves, recomputed by simulation.
 - `evidence`: list of evidence.
 

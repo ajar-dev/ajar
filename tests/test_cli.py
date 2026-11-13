@@ -155,13 +155,14 @@ class ShortOutputTests(unittest.TestCase):
         self.assertIn("  maintain: same as write here\n", auto)
         org = check_text(ORG)
         self.assertIn("  triage: organize issues and pull requests\n", org)
-        self.assertRegex(org, r"write, beyond triage: push, merge,[^\n]*\n(    [^\n]*\n)*?    [^\n]*unknown: direct push")
+        self.assertRegex(re.sub(r"\n {4}", " ", org),
+                         r"write, beyond triage: push, merge,[^\n]*unknown \(needs admin to read\): direct push")
         self.assertIn("maintain, where it differs from write: YES for direct push to main, landing code with no "
                       "approval", re.sub(r"\n {4}", " ", org))
         self.assertNotIn("organize issues", org.split("write, beyond triage")[1].split("maintain")[0])
 
     def test_unknown_and_gated_are_named(self):
-        self.assertIn("unknown: direct push to main", check_text(ORG).replace("\n    ", " "))
+        self.assertIn("unknown (needs admin to read): direct push to main", check_text(ORG).replace("\n    ", " "))
         result = build_result(snap({"rel.yml": GATED_TAG}, [], "Organization", environments=[env()]), "prepare-release")
         self.assertIn("after approval: release automation with a credential", render_short(result).replace("\n    ", " "))
 
@@ -190,7 +191,11 @@ class ShortOutputTests(unittest.TestCase):
         self.assertIn("publish a new GitHub Release", residual)
 
     def test_unread_count_matches_the_result(self):
-        self.assertIn(f"COULD NOT READ: {len(check_json(ORG)['unread'])} item(s); unknown never counts as safe", check_text(ORG))
+        unread = check_json(ORG)["unread"]
+        admin = sum(1 for item in unread if item["status"] == 403)
+        self.assertTrue(admin)
+        self.assertIn(f"COULD NOT READ: {len(unread)} item(s), {admin} need admin to read; unknown never counts as safe",
+                      check_text(ORG).replace("\n  ", " "))
         self.assertIn("COULD NOT READ: nothing from the endpoints this tool uses", check_text(AUTO))
 
     def test_archived_repository_is_stated(self):
@@ -283,8 +288,8 @@ class DetailsOutputTests(unittest.TestCase):
         self.assertIn("immutable releases", whats)
         text = check_details(ORG)
         self.assertIn("unknown never counts as safe", text)
-        self.assertIn("repository secret names (HTTP 403", text)
-        self.assertIn("UNKNOWN: ", text)
+        self.assertIn("repository secret names (HTTP 403, needs admin to read", text)
+        self.assertIn("UNKNOWN (needs admin to read): ", text)
 
     def test_nothing_unread_is_stated(self):
         self.assertIn("nothing from the endpoints this tool uses", check_details(AUTO))
@@ -666,6 +671,138 @@ print(json.dumps([answer["body"]] if "--slurp" in sys.argv else answer["body"]))
         self.assertEqual(proc.returncode, 3)
         self.assertIn("cli.github.com", proc.stderr)
         self.assertNotIn("Traceback", proc.stderr)
+
+
+def unread_entry(endpoint, status, what="something"):
+    return {"what": what, "endpoint": endpoint, "status": status, "reason": f"gh: test (HTTP {status})"}
+
+
+def cap_of(result, role, cap_id):
+    return next(c for c in result["roles"][role]["capabilities"] if c["id"] == cap_id)
+
+
+class UnknownReasonTests(unittest.TestCase):
+    """Unknown because GitHub answered 403 is said as such; every other unknown keeps its text."""
+    SECRETS_EP = "GET /repos/acme/widget/actions/secrets"
+
+    def secrets_unread(self, status_code, **kwargs):
+        snapshot = snap({"ci.yml": CI}, None, **kwargs)
+        snapshot["unread"].append(unread_entry(self.SECRETS_EP, status_code, "repository secret names"))
+        return snapshot
+
+    def test_every_capability_has_the_field_and_old_fields_stay(self):
+        result = check_json(ORG)
+        for role in result["roles"].values():
+            for cap in role["capabilities"]:
+                self.assertEqual(set(cap), {"id", "status", "summary", "evidence", "notes", "details", "unknown_reason"})
+                if cap["status"] != "unknown":
+                    self.assertIsNone(cap["unknown_reason"])
+                self.assertIn(cap["unknown_reason"], (None, "needs_admin", "other"))
+
+    def test_403_on_branch_protection_is_needs_admin(self):
+        result = check_json(ORG)
+        for cap_id in ("push_default_branch", "land_without_approval"):
+            cap = cap_of(result, "write", cap_id)
+            self.assertEqual((cap["status"], cap["unknown_reason"]), ("unknown", "needs_admin"), cap_id)
+
+    def test_403_on_the_secret_list_is_needs_admin(self):
+        result = build_result(self.secrets_unread(403), "prepare-release")
+        cap = cap_of(result, "write", "read_repo_secrets")
+        self.assertEqual((cap["status"], cap["unknown_reason"]), ("unknown", "needs_admin"))
+        short = render_short(result).replace("\n    ", " ")
+        self.assertIn("unknown (needs admin to read): reading secrets", short)
+        self.assertIn("UNKNOWN (needs admin to read): read secrets", render_check(result))
+
+    def test_other_failures_keep_the_old_text(self):
+        for code in (404, 500, None):
+            result = build_result(self.secrets_unread(code), "prepare-release")
+            cap = cap_of(result, "write", "read_repo_secrets")
+            self.assertEqual((cap["status"], cap["unknown_reason"]), ("unknown", "other"), code)
+            self.assertNotIn("needs admin", render_short(result) + render_check(result))
+            self.assertIn("unknown: reading secrets", render_short(result).replace("\n    ", " "))
+
+    def test_unknown_not_caused_by_a_read_is_other(self):
+        text = "on:\n  push:\n    tags: ['v*']\njobs:\n  ship:\n    environment: ${{ inputs.where }}\n" \
+               "    env:\n      T: ${{ secrets.K }}\n"
+        result = build_result(snap({"x.yml": text}, ["K"]), "prepare-release")
+        cap = cap_of(result, "write", "run_release_automation")
+        self.assertEqual((cap["status"], cap["unknown_reason"]), ("unknown", "other"))
+        self.assertIn("UNKNOWN: fire release automation", render_check(result))
+
+    def test_a_403_mixed_with_another_uncertainty_is_other(self):
+        # The secret list got 403, but an environment that only limits branches is uncertain anyway.
+        snapshot = self.secrets_unread(403, environments=[env(reviewers=(), secrets=("IN_ENV",), policy={"x": 1})])
+        cap = cap_of(build_result(snapshot, "prepare-release"), "write", "read_repo_secrets")
+        self.assertEqual((cap["status"], cap["unknown_reason"]), ("unknown", "other"))
+
+    def test_environment_secrets_403_is_needs_admin(self):
+        snapshot = snap({"ci.yml": CI}, [], environments=[env(reviewers=("alice",), secrets=None)])
+        snapshot["unread"].append(unread_entry("GET /repos/acme/widget/environments/prod/secrets", 403))
+        cap = cap_of(build_result(snapshot, "prepare-release"), "write", "read_repo_secrets")
+        self.assertEqual((cap["status"], cap["unknown_reason"]), ("unknown", "needs_admin"))
+
+    def test_internal_marks_never_reach_the_json(self):
+        for result in (check_json(ORG), build_result(self.secrets_unread(403), "prepare-release")):
+            text = json.dumps({k: v for k, v in result.items() if k != "snapshot"})
+            self.assertNotIn('"_unread"', text)
+            self.assertNotIn('"_vague"', text)
+
+    def test_unread_section_names_the_403(self):
+        text = check_details(ORG)
+        self.assertIn("(HTTP 403, needs admin to read, GET .../actions/secrets)", text)
+
+
+OIDC_RELEASE = """on:
+  push:
+    tags: ["v*"]
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - run: ./sign-and-upload.sh
+"""
+
+
+class CredentialPhraseTests(unittest.TestCase):
+    """With only the workflow's own token, there are no credentials to move: the job needs the reviewer."""
+
+    def move(self, snapshot):
+        rec = recommend(snapshot)
+        return next(c for c in rec["config_changes"] if c["id"] == "move_secrets_to_environment")
+
+    def test_token_only_job_is_put_behind_a_reviewer(self):
+        snapshot = snap({"rel.yml": OIDC_RELEASE}, [])
+        change = self.move(snapshot)
+        self.assertTrue(change["params"]["only_workflow_token"])
+        self.assertEqual(change["params"]["secrets"], [])
+        self.assertTrue(change["text"].startswith("put the job that can write and sign (.github/workflows/rel.yml#sign) "
+                                                  "behind an environment with a required reviewer"))
+        self.assertNotIn("move", change["text"])
+        short = render_short(build_result(snapshot, "prepare-release")).replace("\n  ", " ").replace("  ", " ")
+        self.assertNotIn("move the credentials", short)
+        self.assertIn("put the job that can write and sign", short)
+
+    def test_short_protection_line_for_a_token_only_job(self):
+        snapshot = snap({"rel.yml": OIDC_RELEASE}, [], "Organization")
+        small = render_short(build_result(snapshot, "review-only")).replace("\n  ", " ")
+        self.assertIn("required: put the job that can write and sign behind an environment with a required reviewer", small)
+        self.assertNotIn("put the credentials", small)
+
+    def test_stored_secret_keeps_the_current_phrase(self):
+        change = self.move(snap({"rel.yml": TAG_RELEASE}, []))
+        self.assertFalse(change["params"]["only_workflow_token"])
+        self.assertTrue(change["text"].startswith("move "))
+        inherited = OIDC_RELEASE.replace("  sign:\n    runs-on: ubuntu-latest\n",
+                                         "  sign:\n    uses: ./.github/workflows/x.yml\n    secrets: inherit\n")
+        change = self.move(snap({"rel.yml": inherited}, []))
+        self.assertFalse(change["params"]["only_workflow_token"])
+        self.assertTrue(change["text"].startswith("move the credentials"))
+        listed = self.move(snap({"rel.yml": OIDC_RELEASE}, ["LISTED"]))
+        self.assertFalse(listed["params"]["only_workflow_token"])
+        self.assertTrue(listed["text"].startswith("move LISTED"))
 
 
 class FieldTestRegressionTests(unittest.TestCase):

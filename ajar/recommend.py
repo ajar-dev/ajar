@@ -85,15 +85,25 @@ def _hardening_plan(snapshot, analysis, role):
         names = sorted({r["name"] for w, j in credentialed for r in w.get("secret_refs", [])
                         if r.get("job") in (None, j["id"])} | listed)
         jobs = sorted({f"{w['path']}#{j['id']}" for w, j in credentialed})
-        text = f"move {_few(names) or 'the credentials'} to an environment with a required reviewer and prevent self-review"
-        if jobs:
-            text += f", and make {_few(jobs)} use that environment"
+        # No stored secret anywhere: the jobs only have their own workflow token (and OIDC), so there is
+        # nothing to move; what needs the reviewer is the job itself.
+        stored = bool(names) or any(j.get("secrets_inherit_line") or
+                                    any(r.get("job") in (None, j["id"]) for r in w.get("all_secrets_refs", []))
+                                    for w, j in credentialed)
+        if stored:
+            text = f"move {_few(names) or 'the credentials'} to an environment with a required reviewer and prevent self-review"
+            if jobs:
+                text += f", and make {_few(jobs)} use that environment"
+        else:
+            which = "the job that can write and sign" if len(jobs) == 1 else "the jobs that can write and sign"
+            text = (f"put {which} ({_few(jobs)}) behind an environment with a required reviewer "
+                    "and prevent self-review")
         plan.append({
             "id": "move_secrets_to_environment",
             "required": True,
             "text": text,
             "limit": "the job keeps waiting for approval; the approver must be someone else",
-            "params": {"secrets": names, "jobs": jobs},
+            "params": {"secrets": names, "jobs": jobs, "only_workflow_token": not stored},
             "evidence": [doc_ev(DOC_ENVS, "a job cannot access environment secrets until one of the required reviewers approves it"),
                          doc_ev(DOC_ENVS, "users who initiate a deployment cannot approve the deployment job")]
                         + caps["run_release_automation"]["evidence"][:2],

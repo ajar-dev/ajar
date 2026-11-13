@@ -56,6 +56,19 @@ def doc_ev(url, quote):
     return {"kind": "docs", "url": url, "detail": quote}
 
 
+# Internal marks on evidence, dropped from the output (keys starting with "_"). They tell why an
+# item is unknown: `_unread` lists the reads that failed (endpoints as in `unread`); `_vague` marks
+# an uncertainty that reading more would not remove (an expression, a pattern, a rule not modeled).
+def gap(evidence, *endpoints):
+    evidence["_unread"] = list(endpoints) or [evidence["endpoint"]]
+    return evidence
+
+
+def vague(evidence):
+    evidence["_vague"] = True
+    return evidence
+
+
 def _worst(statuses, default="no"):
     statuses = list(statuses)
     return max(statuses, key=SEVERITY.__getitem__) if statuses else default
@@ -100,7 +113,7 @@ def ruleset_state(snapshot, target, ref, blocking, role, uncertain=frozenset()):
     full_name = (snapshot.get("repo") or {}).get("full_name", "?")
     list_ep = f"GET /repos/{full_name}/rulesets"
     if rulesets is None:
-        return "unknown", [api_ev(list_ep, "rulesets not read; cannot claim that nothing blocks")]
+        return "unknown", [gap(api_ev(list_ep, "rulesets not read; cannot claim that nothing blocks"))]
     default_branch = (snapshot.get("repo") or {}).get("default_branch")
     state, evidence = "open", []
     for ruleset in rulesets:
@@ -109,7 +122,7 @@ def ruleset_state(snapshot, target, ref, blocking, role, uncertain=frozenset()):
         name = ruleset.get("name")
         if ruleset.get("rules") is None:
             state = "unknown"
-            evidence.append(api_ev(ruleset["endpoint"], f"ruleset '{name}' is active, but its details were not read"))
+            evidence.append(gap(api_ev(ruleset["endpoint"], f"ruleset '{name}' is active, but its details were not read")))
             continue
         if not _match_ref(ruleset.get("include"), ref, default_branch) or \
                 _match_ref(ruleset.get("exclude"), ref, default_branch):
@@ -125,13 +138,13 @@ def ruleset_state(snapshot, target, ref, blocking, role, uncertain=frozenset()):
                 evidence.append(api_ev(ruleset["endpoint"], f"ruleset '{name}' has bypass for role {role}"))
             else:
                 state = "unknown"
-                evidence.append(api_ev(ruleset["endpoint"],
-                                       f"ruleset '{name}' applies {sorted(rules & blocking)} to {ref}, "
-                                       "but its bypass list was not read"))
+                evidence.append(vague(api_ev(ruleset["endpoint"],
+                                             f"ruleset '{name}' applies {sorted(rules & blocking)} to {ref}, "
+                                             "but its bypass list was not read")))
         elif rules & uncertain:
             state = "unknown"
-            evidence.append(api_ev(ruleset["endpoint"],
-                                   f"ruleset '{name}' has {sorted(rules & uncertain)} on {ref}; effect not calculated"))
+            evidence.append(vague(api_ev(ruleset["endpoint"],
+                                         f"ruleset '{name}' has {sorted(rules & uncertain)} on {ref}; effect not calculated")))
     if not evidence:
         evidence.append(api_ev(list_ep, f"{len(rulesets)} ruleset(s) read; no active one blocks {ref}"))
     return state, evidence
@@ -200,10 +213,11 @@ def job_gate(snapshot, workflow, job):
     evidence = [file_ev(path, job["environment_line"], f"job '{job['id']}' uses environment '{name}'")]
     if job.get("environment_dynamic"):
         evidence[0]["detail"] = f"job '{job['id']}' sets its environment by expression; it cannot be resolved"
+        vague(evidence[0])
         return "unknown", evidence
     environments = snapshot.get("environments")
     if environments is None:
-        evidence.append(api_ev(f"GET /repos/{snapshot['repo']['full_name']}/environments", "environments not read"))
+        evidence.append(gap(api_ev(f"GET /repos/{snapshot['repo']['full_name']}/environments", "environments not read")))
         return "unknown", evidence
     environment = next((e for e in environments if e["name"] == name), None)
     if environment is None:
@@ -214,8 +228,8 @@ def job_gate(snapshot, workflow, job):
         evidence.append(api_ev(environment["endpoint"], f"'{name}' needs approval from a required reviewer"))
         return "gated", evidence
     if environment.get("branch_policy"):
-        evidence.append(api_ev(environment["endpoint"],
-                               f"'{name}' only limits branches/tags, with no required reviewer; effect not guaranteed"))
+        evidence.append(vague(api_ev(environment["endpoint"],
+                                     f"'{name}' only limits branches/tags, with no required reviewer; effect not guaranteed")))
         return "unknown", evidence
     evidence.append(api_ev(environment["endpoint"], f"'{name}' has no required reviewer and no branch/tag limit"))
     return "open", evidence
@@ -264,13 +278,13 @@ def _trigger_state(snapshot, workflow_path, trigger, role):
         results.append(("dispatch", "yes", [doc_ev(DOC_ROLES, "Create, edit, run, re-run, and cancel workflows: write or higher")]))
     for probe in _tag_probes(trigger):
         if probe is None:
-            results.append(("tag", "unknown", [file_ev(workflow_path, trigger["line"], "tag pattern could not be resolved to a concrete example")]))
+            results.append(("tag", "unknown", [vague(file_ev(workflow_path, trigger["line"], "tag pattern could not be resolved to a concrete example"))]))
             continue
         state, evidence = tag_create_state(snapshot, probe, role)
         results.append(("tag", {"open": "yes", "blocked": "no", "unknown": "unknown"}[state], evidence))
     for probe in _branch_probes(trigger):
         if probe is None:
-            results.append(("branch", "unknown", [file_ev(workflow_path, trigger["line"], "branch pattern could not be resolved to a concrete example")]))
+            results.append(("branch", "unknown", [vague(file_ev(workflow_path, trigger["line"], "branch pattern could not be resolved to a concrete example"))]))
         elif probe == default_branch:
             status, evidence, _ = default_push_state(snapshot, role)
             results.append(("branch", status, evidence))
@@ -318,7 +332,7 @@ def default_push_state(snapshot, role):
     evidence, notes = [], []
     protected = info.get("protected")
     if protected is None:
-        return "unknown", [api_ev(info.get("endpoint", "GET branch"), "could not read branch protection")], notes
+        return "unknown", [gap(api_ev(info.get("endpoint", "GET branch"), "could not read branch protection"))], notes
     status = "yes"
     if protected:
         details = info.get("protection")
@@ -327,7 +341,8 @@ def default_push_state(snapshot, role):
             evidence.append(api_ev(info["endpoint"], f"{branch}: protected=true"))
         elif details is None:
             status = "unknown"
-            evidence.append(api_ev(info["endpoint"], f"{branch}: protected=true, details not read"))
+            evidence.append(gap(api_ev(info["endpoint"], f"{branch}: protected=true, details not read"),
+                                info["endpoint"] + "/protection"))
         elif details["requires_pull_request"] or details["requires_status_checks"] or details["restricts_pushers"]:
             status = "no"
             evidence.append(api_ev(info["endpoint"] + "/protection", f"{branch}: classic protection restricts direct push"))
@@ -338,7 +353,7 @@ def default_push_state(snapshot, role):
     rules = info.get("active_rules")
     if rules is None:
         status = "unknown" if status == "yes" else status
-        evidence.append(api_ev(info.get("rules_endpoint", "GET rules"), "active branch rules not read"))
+        evidence.append(gap(api_ev(info.get("rules_endpoint", "GET rules"), "active branch rules not read")))
     else:
         blocking = sorted({r["type"] for r in rules if r["type"] in DIRECT_PUSH_RULES})
         if blocking:
@@ -350,6 +365,7 @@ def default_push_state(snapshot, role):
                 notes.append("this role has bypass on these rules")
             elif "bypass" in bypass or "unknown" in bypass:
                 status = "unknown"
+                vague(evidence[-1])
             else:
                 status = "no"
         else:
@@ -377,7 +393,7 @@ def land_without_approval_state(snapshot, role):
         bypass = _bypass_state(by_id[rule["ruleset_id"]], role) if rule.get("ruleset_id") in by_id else "unknown"
         if approvals is None or bypass == "unknown":
             any_unknown = True
-            evidence.append(api_ev(info["rules_endpoint"], "pull request rule with unreadable approvals or bypass"))
+            evidence.append(vague(api_ev(info["rules_endpoint"], "pull request rule with unreadable approvals or bypass")))
         elif bypass == "bypass":
             evidence.append(api_ev(info["rules_endpoint"], f"role {role} has bypass on the pull request rule"))
         elif approvals < 1:
@@ -392,6 +408,8 @@ def land_without_approval_state(snapshot, role):
         details = info.get("protection")
         if details is None:
             any_unknown = True
+            evidence.append(gap(api_ev(info["endpoint"], f"{info.get('name', '?')}: classic protection details not read"),
+                                info["endpoint"] + "/protection"))
         elif details.get("required_approvals", 0) >= 1:
             if details.get("dismisses_stale") or details.get("requires_last_push_approval"):
                 evidence.append(api_ev(info["endpoint"] + "/protection", "classic protection requires approval and revalidates on each push"))
@@ -413,11 +431,12 @@ def release_create_state(snapshot, role):
         return "unknown", evidence, []
     tags = snapshot.get("tags")
     if tags is None:
-        evidence.append(api_ev(f"GET /repos/{repo['full_name']}/tags", "existing tags not read"))
+        evidence.append(gap(api_ev(f"GET /repos/{repo['full_name']}/tags", "existing tags not read")))
         return "unknown", evidence, []
     evidence.append(api_ev(tags["endpoint"], "tags exist" if tags["any"] else "no tags exist"))
     if tags["any"]:
         return "yes", evidence, ["tag creation is restricted, but a release can use a tag that already exists"]
+    vague(evidence[-1])
     return "unknown", evidence, ["the docs do not confirm whether a release is also blocked when no tag is available"]
 
 
@@ -429,10 +448,10 @@ def replace_assets_state(snapshot, role):
                 doc_ev(DOC_IMMUTABLE, "Git tags cannot be moved; Release assets cannot be modified or deleted"),
                 doc_ev(DOC_IMMUTABLE_ENABLE, "immutability will only apply to future releases")]
     setting_ep = f"GET /repos/{repo['full_name']}/immutable-releases"
-    setting_evidence = (api_ev(setting_ep, "could not read; counts as unknown") if setting is None
+    setting_evidence = (gap(api_ev(setting_ep, "could not read; counts as unknown")) if setting is None
                         else api_ev(setting["endpoint"], f"enabled={setting.get('enabled')}"))
     if releases is None:
-        evidence += [setting_evidence, api_ev(f"GET /repos/{repo['full_name']}/releases", "releases not read")]
+        evidence += [setting_evidence, gap(api_ev(f"GET /repos/{repo['full_name']}/releases", "releases not read"))]
         return "unknown", evidence, []
     evidence += [api_ev(releases["endpoint"], f"{releases['count']} release(s), {releases['mutable']} not locked"),
                  setting_evidence]
@@ -450,7 +469,7 @@ def _workflow_placement(snapshot, role):
         if ruleset.get("enforcement") == "active" and ruleset.get("target") == "push" \
                 and "file_path_restriction" in (ruleset.get("rules") or []):
             state = "unknown"
-            evidence.append(api_ev(ruleset["endpoint"], "a push rule may restrict file paths"))
+            evidence.append(vague(api_ev(ruleset["endpoint"], "a push rule may restrict file paths")))
     return state, evidence
 
 
@@ -479,7 +498,8 @@ def secret_analysis(snapshot, role):
             gated = bool(environment["reviewers"])
             has_policy = bool(environment.get("branch_policy"))
             status = "gated" if gated else ("unknown" if has_policy else "yes")
-            add(name, status, [api_ev(environment["endpoint"], f"{name} exists in environment '{environment['name']}'")])
+            evidence = api_ev(environment["endpoint"], f"{name} exists in environment '{environment['name']}'")
+            add(name, status, [vague(evidence) if status == "unknown" else evidence])
 
     all_visible = None if repo_list is None or org_list is None else set(repo_list) | set(org_list)
     for workflow in snapshot.get("workflows") or []:
@@ -513,12 +533,12 @@ def _open_event_state(snapshot):
     workflows = snapshot.get("workflows")
     if workflows is None:
         full_name = snapshot["repo"]["full_name"]
-        return "unknown", [api_ev(f"GET /repos/{full_name}/contents/.github/workflows", "workflows not read")], []
+        return "unknown", [gap(api_ev(f"GET /repos/{full_name}/contents/.github/workflows", "workflows not read"))], []
     statuses, evidence = [], []
     for workflow in workflows:
         if workflow.get("unreadable") or workflow.get("parse_error"):
             statuses.append("unknown")
-            evidence.append(file_ev(workflow["path"], 1, "could not read this workflow; its triggers are unknown"))
+            evidence.append(_unparsed_ev(snapshot, workflow))
         for trigger in workflow.get("triggers", []):
             if trigger["event"] not in OPEN_EVENTS:
                 continue
@@ -532,6 +552,13 @@ def _open_event_state(snapshot):
                 evidence += [file_ev(workflow["path"], c["line"], c["label"]) for c in credentials] + gate_evidence
     notes = ["the run uses the code on the default branch, not code chosen by this role"] if "yes" in statuses else []
     return _worst(statuses), evidence, notes
+
+
+def _unparsed_ev(snapshot, workflow):
+    evidence = file_ev(workflow["path"], 1, "could not read this workflow; its triggers are unknown")
+    if workflow.get("unreadable"):  # the file read failed (or its content did not decode)
+        return gap(evidence, f"GET /repos/{snapshot['repo']['full_name']}/contents/{workflow['path']}")
+    return vague(evidence)  # read, but its structure could not be parsed
 
 
 def _cap(cap_id, role, status, summary, evidence, notes=None, details=None, repo_specific=True):
@@ -549,9 +576,10 @@ def _capabilities_for_role(snapshot, role):
     pushes = role in PUSH_ROLES
     caps = []
     public_fork = repo.get("visibility") == "public" and repo.get("allow_forking") is not False
+    fork_evidence = api_ev(repo["endpoint"], f"visibility={repo.get('visibility')}, allow_forking={repo.get('allow_forking')}")
     caps.append(_cap("propose_via_fork", role, "yes" if public_fork else "unknown",
                      "propose changes by pull request from a fork",
-                     [api_ev(repo["endpoint"], f"visibility={repo.get('visibility')}, allow_forking={repo.get('allow_forking')}")]))
+                     [fork_evidence if public_fork else vague(fork_evidence)]))
     caps.append(_cap("triage_issues_prs", role, "yes",
                      "organize issues and pull requests (labels, close, assign, milestones, request reviews)",
                      [doc_ev(DOC_ROLES, "Apply/dismiss labels; Close, reopen, and assign; Apply milestones; Request reviews: triage or higher")],
@@ -612,15 +640,14 @@ def _capabilities_for_role(snapshot, role):
         actions_evidence = [api_ev(snapshot["actions"]["endpoint"], "Actions is disabled")] if actions_off else []
         extra_notes = _actions_note(snapshot)
 
-        unparsed = [file_ev(w["path"], 1, "could not read this workflow; its triggers are unknown")
-                    for w in workflows or [] if w.get("unreadable") or w.get("parse_error")]
+        unparsed = [_unparsed_ev(snapshot, w) for w in workflows or [] if w.get("unreadable") or w.get("parse_error")]
 
         def summarize(paths, cap_id, summary, none_detail):
             if actions_off:
                 return _cap(cap_id, role, "no", summary, actions_evidence)
             if unread_wf:
                 return _cap(cap_id, role, "unknown", summary,
-                            [api_ev(f"GET /repos/{repo['full_name']}/contents/.github/workflows", "workflows not read")])
+                            [gap(api_ev(f"GET /repos/{repo['full_name']}/contents/.github/workflows", "workflows not read"))])
             live = [p for p in paths if p["status"] != "no"]
             if not paths:
                 return _cap(cap_id, role, "unknown" if unparsed else "no", summary, unparsed or
@@ -651,15 +678,21 @@ def _capabilities_for_role(snapshot, role):
         secrets_ep = f"GET /repos/{repo['full_name']}/actions/secrets"
         if repo_list is None:
             statuses.append("unknown")
-            evidence.append(api_ev(secrets_ep, "repository secret list not read; there may be secrets no workflow cites"))
+            evidence.append(gap(api_ev(secrets_ep, "repository secret list not read; there may be secrets no workflow cites")))
         if org_list is None:
             statuses.append("unknown")
-            evidence.append(api_ev(f"GET /repos/{repo['full_name']}/actions/organization-secrets", "organization secrets not read"))
-        if snapshot.get("environments") is None or any(e.get("secrets") is None for e in snapshot.get("environments") or []):
+            evidence.append(gap(api_ev(f"GET /repos/{repo['full_name']}/actions/organization-secrets", "organization secrets not read")))
+        envs_ep = f"GET /repos/{repo['full_name']}/environments"
+        if snapshot.get("environments") is None:
             statuses.append("unknown")
-            evidence.append(api_ev(f"GET /repos/{repo['full_name']}/environments", "environment secrets not fully read"))
+            evidence.append(gap(api_ev(envs_ep, "environment secrets not fully read")))
+        elif any(e.get("secrets") is None for e in snapshot["environments"]):
+            statuses.append("unknown")
+            evidence.append(gap(api_ev(envs_ep, "environment secrets not fully read"),
+                                *[f"{envs_ep}/{e['name']}/secrets" for e in snapshot["environments"] if e.get("secrets") is None]))
         if unread_wf:
             statuses.append("unknown")
+            evidence.append(gap(api_ev(f"GET /repos/{repo['full_name']}/contents/.github/workflows", "workflows not read")))
         status = _worst(statuses)
         if not evidence:
             evidence.append(api_ev(secrets_ep, "lists read and empty; no workflow cites a secret"))

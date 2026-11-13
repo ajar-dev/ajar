@@ -8,6 +8,7 @@ from .capabilities import (ACTIONS_UNREAD_NOTE, DOC_ENVS, DOC_IMMUTABLE, DOC_IMM
                            DOC_RELEASES, DOC_REVIEWS, DOC_ROLES, DOC_SECURE, ROLES)
 
 STATUS = {"yes": "YES", "no": "NO", "gated": "NEEDS APPROVAL", "unknown": "UNKNOWN"}
+NEEDS_ADMIN = "needs admin to read"
 WIDTH = 100
 MAX_FILES = 3
 MAX_ALERTS = 5
@@ -87,6 +88,12 @@ def _wrap(text: str, first: str, rest: str) -> list[str]:
                          break_long_words=False, break_on_hyphens=False) or [first.rstrip()]
 
 
+def _label(cap: dict) -> str:
+    if cap.get("unknown_reason") == "needs_admin":
+        return f"{STATUS['unknown']} ({NEEDS_ADMIN})"
+    return STATUS[cap["status"]]
+
+
 def _capability_lines(capabilities: list[dict]) -> list[str]:
     lines = []
     merged: list[dict] = []
@@ -95,12 +102,13 @@ def _capability_lines(capabilities: list[dict]) -> list[str]:
             continue
         previous = merged[-1] if merged else None
         if previous and previous["status"] == cap["status"] and \
+                previous.get("unknown_reason") == cap.get("unknown_reason") and \
                 _brief_evidence(previous["evidence"]) == _brief_evidence(cap["evidence"]):
             previous["summary"] += f"; {cap['summary']}"
         else:
             merged.append(dict(cap))
     for cap in merged:
-        lines += _wrap(cap["summary"], f"  {STATUS[cap['status']]}: ", "    ")
+        lines += _wrap(cap["summary"], f"  {_label(cap)}: ", "    ")
         for item in _brief_evidence(cap["evidence"]):
             lines += _wrap(item, "    <- ", "       ")
         notes = [n for n in cap["notes"] if n != ACTIONS_UNREAD_NOTE]  # already under COULD NOT READ
@@ -227,6 +235,8 @@ def _unread_lines(result: dict) -> list[str]:
     lines = ["COULD NOT READ (unknown never counts as safe)"]
     for item in result["unread"]:
         status = f"HTTP {item['status']}" if item.get("status") else (item.get("reason") or "no status")
+        if item.get("status") == 403:
+            status += f", {NEEDS_ADMIN}"
         lines += _wrap(f"{item['what']} ({status}, {_short_endpoint(item['endpoint'])})", "  - ", "    ")
     if not result["unread"]:
         lines.append("  - nothing from the endpoints this tool uses")
@@ -253,7 +263,18 @@ def render_check(result: dict) -> str:
 SHORT_ROLE = {**SHORT, "triage_issues_prs": "organize issues and pull requests",
               "run_release_automation": "release automation with a credential",
               "land_without_approval": "landing code with no approval", "trigger_tag_workflows": "workflows fired by tags"}
-SHORT_STATUS = (("yes", ""), ("gated", "after approval: "), ("unknown", "unknown: "), ("no", "no: "))
+# Unknown splits in two: what a 403 kept from this account, and every other unknown.
+_SHORT_GROUPS = (("yes", None, ""), ("gated", None, "after approval: "),
+                 ("unknown", "needs_admin", f"unknown ({NEEDS_ADMIN}): "), ("unknown", "other", "unknown: "),
+                 ("no", None, "no: "))
+_LONG_GROUPS = (("yes", None, "YES"), ("gated", None, "NEEDS APPROVAL"),
+                ("unknown", "needs_admin", f"UNKNOWN ({NEEDS_ADMIN})"), ("unknown", "other", "UNKNOWN"), ("no", None, "NO"))
+
+
+def _in_group(cap: dict, status: str, reason: str | None) -> bool:
+    if cap["status"] != status:
+        return False
+    return reason is None or (cap.get("unknown_reason") == "needs_admin") == (reason == "needs_admin")
 MAX_SHORT_ALERTS = 2
 DETAILS_HINT = "Evidence for each line (file:line, endpoints, docs) and the full report: add --details."
 
@@ -267,8 +288,8 @@ def _short_name(cap: dict, branch: str | None) -> str:
 def _status_groups(capabilities: list[dict], branch: str | None) -> str:
     """'a, b; after approval: c; unknown: d', from the statuses present, in a fixed order."""
     parts = []
-    for status, label in SHORT_STATUS:
-        names = [_short_name(c, branch) for c in capabilities if c["status"] == status]
+    for status, reason, label in _SHORT_GROUPS:
+        names = [_short_name(c, branch) for c in capabilities if _in_group(c, status, reason)]
         if names:
             parts.append(label + ", ".join(names))
     return "; ".join(parts)
@@ -303,9 +324,10 @@ def _short_roles(result: dict) -> list[str]:
                 lines.append("  maintain: same as write here")
                 continue
             title = "maintain, where it differs from write"
-            text = "; ".join(f"{STATUS[status]} for " + ", ".join(_short_name(c, branch) for c in capabilities
-                                                                 if c["status"] == status)
-                             for status, _ in SHORT_STATUS if any(c["status"] == status for c in capabilities))
+            text = "; ".join(f"{label} for " + ", ".join(_short_name(c, branch) for c in capabilities
+                                                         if _in_group(c, status, reason))
+                             for status, reason, label in _LONG_GROUPS
+                             if any(_in_group(c, status, reason) for c in capabilities))
         else:
             text = _status_groups([c for c in capabilities if c["status"] != "no"], branch) or "nothing more"
         lines += _wrap(text, f"  {title}: ", "    ")
@@ -325,6 +347,9 @@ def _short_change(change: dict) -> str:
     if change["id"] == "tag_ruleset" and params.get("patterns"):
         return f"add a tag ruleset for {', '.join(params['patterns'])}"
     if change["id"] == "move_secrets_to_environment":
+        if params.get("only_workflow_token"):
+            jobs = "the job" if len(params.get("jobs") or []) == 1 else "the jobs"
+            return f"required: put {jobs} that can write and sign behind an environment with a required reviewer"
         return "required: put the credentials behind an environment with a required reviewer"
     return change["text"]
 
@@ -357,7 +382,12 @@ def _short_unread(result: dict) -> list[str]:
     count = len(result["unread"])
     if not count:
         return ["COULD NOT READ: nothing from the endpoints this tool uses"]
-    return [f"COULD NOT READ: {count} item(s); unknown never counts as safe (listed with --details)"]
+    admin = sum(1 for item in result["unread"] if item.get("status") == 403)  # HTTP 403
+    if admin:
+        text = f"{count} item(s), {admin} need admin to read; unknown never counts as safe (see --details)"
+    else:
+        text = f"{count} item(s); unknown never counts as safe (listed with --details)"
+    return _wrap(text, "COULD NOT READ: ", "  ")
 
 
 def render_short(result: dict) -> str:
