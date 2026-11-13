@@ -1,13 +1,35 @@
 [build-system]
-requires = ["setuptools>=64"]
+# 77 or newer reads the SPDX `license` string and `license-files` below.
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "ajar-cli"
 description = "What each GitHub role can effectively do in a repository, and the smallest role for a task. Read-only."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Murilo dos Passos Vieira" }]
+keywords = ["github", "permissions", "security", "supply-chain", "github-actions", "open-source"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Security",
+    "Topic :: Software Development :: Version Control :: Git",
+]
 requires-python = ">=3.10"
 dependencies = ["PyYAML>=6"]
 dynamic = ["version"]
+
+[project.urls]
+Homepage = "https://github.com/ajar-dev/genhacks"
+Repository = "https://github.com/ajar-dev/genhacks"
+Issues = "https://github.com/ajar-dev/genhacks/issues"
+Documentation = "https://github.com/ajar-dev/genhacks/blob/main/docs/json-output.md"
 
 # Only for `review --live` (calls the Claude API). Replay and tests run without it.
 [project.optional-dependencies]
@@ -24,3 +46,8 @@ packages = ["ajar", "ajar.review", "ajar.server"]
 
 [tool.setuptools.dynamic]
 version = { attr = "ajar.__version__" }
+
+# Development only (PEP 735): never part of the package metadata. With pip older than 25.1:
+# .venv/bin/pip install build twine
+[dependency-groups]
+dev = ["build>=1.2", "twine>=6.1"]

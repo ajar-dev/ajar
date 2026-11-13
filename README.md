@@ -97,12 +97,16 @@ The same 3 AIs can also be asked which files in a change deserve a careful look 
 
 Scorecard gives a repository an overall security score. Ajar answers a narrower question: what could this person do with this role in this repository, and what should change before you grant it.
 
-## Limits
+## Honest limits
 
-- The AI results on the website are precomputed 3-AI panel answers (`web/site/data/panel.json`, built by `tools/build_site_panel.py` from `data/precomputed/panel/`), not generated live. Agreement is not proof.
 - Unknown never counts as safe: anything that could not be read is listed and treated as a risk.
+- Ajar does not understand locks written as a script inside a workflow (for example, a step that checks who started the run). It only sees what GitHub itself enforces: rulesets, branch protection and environments.
+- On someone else's repository, without admin access, several reads come back as unknown (branch protection details, secret lists, Actions settings). The report marks them "needs admin to read".
+- Read and admin are not calculated. The report covers triage, write and maintain; admin is a fixed line.
+- The file check is experimental and was tested on 8 files only.
 - It is not a vulnerability scanner. It looks at access and configuration, not at the code.
 - It sees only what the GitHub API shows your account; organization settings and other people's secrets are usually out of reach.
+- The AI results on the website are precomputed 3-AI panel answers (`web/site/data/panel.json`, built by `tools/build_site_panel.py` from `data/precomputed/panel/`), not generated live. Agreement is not proof.
 
 ## Built with
 
