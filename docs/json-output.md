@@ -72,7 +72,7 @@ Each item has a `kind`:
 ## `recommendation`
 - `decision`: one of the values below.
 - `smallest_role`: smallest role that covers the intent, or null. On a repository that is not public, only a role that exists there counts (with no role, a person cannot see the repository).
-- `role_now`: role to grant now, or null for no role. On a repository that is not public, `recommended_now` never says "no role": it says there is no access yet and names the smallest possible role.
+- `role_now`: role to grant now, or null for no role. On a repository that is not public, `recommended_now` never says "no role": it says "no access yet; the maintainer keeps doing the work", and `role_note` explains why and names the smallest possible role. In `residual_risk`, confirmed items follow "can still" and items that could not be confirmed follow "may still be able to", each marked "(not confirmed)".
 - `recommended_now`: the same, as text.
 - `role_after_condition`: role to move to, or null.
 - `condition`: what must happen first, as text, or null.

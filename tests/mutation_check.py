@@ -192,6 +192,14 @@ MUTATIONS = [
     ("check: repo privado com a nota de repo público", REC,
      'if not public and availability["write"]["grantable"] is True:', "if False:"),
     ("check: publicação não confirmada some do risco", REC, "if maybe:\n", "if False:\n"),
+    ("check: item desconhecido vira afirmação no risco", REC,
+     'maybe.append(unconfirmed_text or f"{text} (not confirmed)")', "confirmed.append(text)"),
+    ("check: item desconhecido sem o marcador", REC, 'f"{text} (not confirmed)"', "text"),
+    ("check: regra simulada da branch some com as regras não lidas", REC,
+     'if "default_branch_ruleset" in ids and (rulesets is None', 'if False and (rulesets is None'),
+    ("check: aprovação ignora a regra simulada", CAP,
+     '    simulated = _simulated_branch_rule(snapshot, role)\n    if simulated:\n        return "no", [simulated], []\n'
+     '    push_status', "    push_status"),
     ("undo: regras do ambiente apagado ficam pendentes", APPLY,
      'for index in [step["index"], *step.get("also", [])]:', 'for index in [step["index"]]:'),
 ]

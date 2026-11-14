@@ -189,8 +189,8 @@ def _change_lines(change: dict) -> list[str]:
 
 
 def _recommendation_lines(rec: dict) -> list[str]:
-    lines = [f"  Smallest role that covers the request: {rec['smallest_role'] or 'none confirmed'}",
-             f"  Recommended now: {rec['recommended_now']}"]
+    lines = [f"  Smallest role that covers the request: {rec['smallest_role'] or 'none confirmed'}"]
+    lines += _wrap(rec["recommended_now"], "  Recommended now: ", "    ")
     if rec["role_after_condition"]:
         lines += _wrap(rec["condition"], f"  Move to {rec['role_after_condition']} after: ", "    ")
     if rec["required_changes"]:
@@ -422,8 +422,8 @@ def render_recommendation(rec: dict) -> str:
     """The recommendation alone, as `recommend` returns it."""
     if rec["decision"] == "unreadable":
         return "Repository not read."
-    lines = [f"Recommended now: {rec['recommended_now']}"]
+    lines = _wrap(rec["recommended_now"], "Recommended now: ", "  ")
     for change in rec["config_changes"] + rec["protections_if_raised"]:
         lines += _change_lines(change)
-    lines.append(f"Residual risk: {rec['residual_risk']}")
+    lines += _wrap(rec["residual_risk"] or "none calculated", "Residual risk: ", "  ")
     return sanitize("\n".join(lines))

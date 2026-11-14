@@ -330,9 +330,29 @@ def automation_paths(snapshot, role):
     return paths
 
 
+def _simulated_branch_rule(snapshot, role):
+    """Evidence of a simulated default branch pull request rule that binds `role`, or None.
+
+    Used when the real rules could not be read: a new rule with no bypass only adds a restriction,
+    so whatever the unread rules say, the role still has to go through it."""
+    info = snapshot.get("default_branch") or {}
+    for rule in info.get("simulated_rules") or []:
+        params = rule.get("parameters") or {}
+        if (rule.get("type") == "pull_request" and _bypass_state(rule, role) == "none"
+                and (params.get("required_approving_review_count") or 0) >= 1
+                and (params.get("dismiss_stale_reviews_on_push") or params.get("require_last_push_approval"))):
+            return api_ev("simulated", f"new default branch ruleset (simulated): pull request with "
+                          f"{params['required_approving_review_count']} approval(s), revalidated on each push, "
+                          f"no bypass for {role}; it applies on top of the rules that could not be read")
+    return None
+
+
 def default_push_state(snapshot, role):
     info = snapshot.get("default_branch") or {}
     branch = info.get("name", "?")
+    simulated = _simulated_branch_rule(snapshot, role)
+    if simulated:
+        return "no", [simulated], []
     evidence, notes = [], []
     protected = info.get("protected")
     if protected is None:
@@ -383,6 +403,9 @@ def default_push_state(snapshot, role):
 def land_without_approval_state(snapshot, role):
     """Can code reach the default branch with no approval from someone else?"""
     info = snapshot.get("default_branch") or {}
+    simulated = _simulated_branch_rule(snapshot, role)
+    if simulated:
+        return "no", [simulated], []
     push_status, evidence, _ = default_push_state(snapshot, role)
     if push_status == "yes":
         return "yes", evidence, ["a direct push already skips pull request and approval"]

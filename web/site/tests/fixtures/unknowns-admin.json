@@ -1206,7 +1206,20 @@
             "detail": "Push to protected branches: maintain or higher; does not apply to rulesets"
           }
         ],
-        "effects": []
+        "effects": [
+          {
+            "id": "push_default_branch",
+            "summary": "push directly to the default branch (main)",
+            "before": "yes",
+            "after": "no"
+          },
+          {
+            "id": "land_without_approval",
+            "summary": "land code on the default branch with no approval from someone else",
+            "before": "yes",
+            "after": "no"
+          }
+        ]
       },
       {
         "id": "tag_ruleset",
@@ -1286,7 +1299,7 @@
   },
   "residual_risk": {
     "role": "write",
-    "text": "write may still be able to publish (not confirmed) a new GitHub Release with assets using a tag outside v* or one that exists, and the assets need not match the code; it can still land code on the default branch with no approval; read secrets with its own workflow on a new branch."
+    "text": "write may still be able to publish (not confirmed) a new GitHub Release with assets using a tag outside v* or one that exists, and the assets need not match the code; read secrets with its own workflow on a new branch (not confirmed)."
   },
   "unread": [
     {

@@ -2,13 +2,15 @@
 
 The fixtures here are built from the synthetic organization fixture, renamed to a fictional repository.
 """
+import itertools
 import json
 import unittest
 
-from ajar import capabilities, core
+from ajar import capabilities, core, report
+from ajar.capabilities import analyze
 from ajar.api import KIND_RATE, ApiResult, ReadStopped, classify_failure
 from ajar.reader import read_repository
-from ajar.recommend import recommend
+from ajar.recommend import _residual_risk, apply_hardening, recommend
 from tests.test_ajar import snap
 from tests.test_cli import AUTO, MANUAL, ORG, RATE_LIMITED, check_json, load
 
@@ -62,8 +64,7 @@ class PersonalPrivateTests(unittest.TestCase):
             for workflows in (True, False):
                 rec = check(responses(workflows=workflows), intent)["recommendation"]
                 self.assertNotRegex(rec["recommended_now"], r"^no role|fork only", (intent, workflows))
-                self.assertTrue(rec["recommended_now"].startswith("no access yet: the smallest possible role here "
-                                                                  "is collaborator (write)"), rec["recommended_now"])
+                self.assertEqual(rec["recommended_now"], "no access yet; the maintainer keeps doing the work")
                 self.assertEqual(rec["smallest_role"], "write")
                 self.assertIsNone(rec["role_now"])
                 self.assertNotEqual(rec["decision"], "no_role_needed")
@@ -72,10 +73,11 @@ class PersonalPrivateTests(unittest.TestCase):
         note = check(responses())["recommendation"]["role_note"]["text"]
         for part in ("private and on a personal account", "cannot see the repository or fork it",
                      "smallest possible role is collaborator (write), with the protections",
-                     "the maintainer keeps doing the work", "moving the repository to an organization"):
+                     "moving the repository to an organization"):
             self.assertIn(part, note)
         self.assertIn("which goes past this request", check(responses(), "review-only")["recommendation"]["role_note"]["text"])
         self.assertNotIn("receives contributions by pull request", note)
+        self.assertNotIn("the maintainer keeps doing the work", note)  # said once, in "Recommended now"
 
     def test_protections_are_for_write(self):
         result = check(responses())
@@ -199,6 +201,120 @@ class ResidualWordingTests(unittest.TestCase):
         snapshot["rulesets"] = None
         residual = recommend(snapshot)["residual_risk"]
         self.assertIn("; it can still replace assets of published releases that are not locked", residual)
+
+
+ADMIN_FORBIDDEN = {  # on top of what the base fixture already answers with 403
+    f"repos/{REPO}/rulesets?includes_parents=true&per_page=100": FORBIDDEN,
+    f"repos/{REPO}/rules/branches/main?per_page=100": FORBIDDEN,
+    f"repos/{REPO}/environments?per_page=100": FORBIDDEN,
+    ROOT: ROOT_LISTING,
+}
+EXPECTED_RESIDUAL = (
+    "write may still be able to publish (not confirmed) a new GitHub Release with assets using a tag outside v* "
+    "or one that exists, and the assets need not match the code; read secrets with its own workflow on a new branch "
+    "(not confirmed); it can still replace assets of published releases that are not locked.")
+
+
+def admin_forbidden():
+    """Private repository on a personal account, read with a token that gets 403 on everything admin reads."""
+    return responses(workflows=False, **ADMIN_FORBIDDEN)
+
+
+class AdminForbiddenPersonalPrivateTests(unittest.TestCase):
+    """`acme-demo/private-app` with no workflow files and 403 on rulesets, branch rules, protection, secrets,
+    environments, Actions and immutable releases."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.result = check(admin_forbidden())
+        cls.text = report.render_check(cls.result)
+
+    def test_the_case_is_the_one_described(self):
+        unread = {u["what"] for u in self.result["unread"]}
+        for what in ("rulesets", "active rules on branch main", "classic protection of branch main", "environments",
+                     "repository secret names", "immutable releases", "whether Actions is enabled"):
+            self.assertIn(what, unread)
+        self.assertEqual(cap(self.result, "write", "propose_via_fork")["status"], "yes")
+        self.assertEqual(self.result["residual_risk"]["role"], "write")
+
+    def test_residual_risk_states_only_what_is_confirmed(self):
+        self.assertEqual(self.result["residual_risk"]["text"], EXPECTED_RESIDUAL)
+
+    def test_new_branch_rule_binds_even_with_the_rules_unread(self):
+        """A new rule with no bypass only restricts: landing with no approval goes from UNKNOWN to NO."""
+        change = next(c for c in self.result["protections"]["required_if_raised"] + self.result["protections"]["changes"]
+                      if c["id"] == "default_branch_ruleset")
+        effects = {e["id"]: (e["before"], e["after"]) for e in change["effects"]}
+        self.assertEqual(effects["land_without_approval"], ("unknown", "no"))
+        self.assertEqual(effects["push_default_branch"], ("unknown", "no"))
+        self.assertNotIn("land code", self.result["residual_risk"]["text"])
+
+    def test_unread_rules_stay_unread(self):
+        """The simulated rule never turns the real rules into read ones."""
+        snapshot = read_repository(REPO, getter(admin_forbidden()))
+        plan = recommend(snapshot)["protections_if_raised"]
+        after = apply_hardening(snapshot, plan)
+        self.assertIsNone(after["rulesets"])
+        self.assertIsNone(after["default_branch"]["active_rules"])
+        caps = {c["id"]: c["status"] for c in analyze(after)["capabilities"]["write"]}
+        self.assertEqual(caps["create_github_release"], "unknown")  # the tag rule cannot be checked against them
+        no_rule = analyze(apply_hardening(snapshot, [i for i in plan if i["id"] != "default_branch_ruleset"]))
+        self.assertEqual({c["id"]: c["status"] for c in no_rule["capabilities"]["write"]}["land_without_approval"],
+                         "unknown")
+
+    def test_recommendation_lines_wrap_and_do_not_repeat_the_note(self):
+        lines = self.text.splitlines()
+        self.assertLessEqual(max(len(line) for line in lines), report.WIDTH)
+        recommended = [line for line in lines if line.startswith("  Recommended now: ")]
+        self.assertEqual(recommended, ["  Recommended now: no access yet; the maintainer keeps doing the work"])
+        note = self.result["recommendation"]["role_note"]["text"]
+        self.assertNotIn("the maintainer keeps doing the work", note)
+        self.assertIn("smallest possible role is collaborator (write)", note)
+
+    def test_residual_block_in_the_report(self):
+        block = next(b for b in self.text.split("\n\n") if b.startswith("RESIDUAL RISK"))
+        self.assertEqual(block.replace("\n  ", " "), "RESIDUAL RISK (write, all changes applied): " + EXPECTED_RESIDUAL)
+
+
+class ResidualMarkerTests(unittest.TestCase):
+    """Every UNKNOWN item carries "(not confirmed)" under "may still be able to"; YES items under "can still"."""
+
+    ITEMS = {"create_github_release": "a new GitHub Release", "replace_release_assets": "replace assets of published releases",
+             "land_without_approval": "land code on the default branch", "read_repo_secrets": "read secrets"}
+
+    def residual(self, statuses):
+        caps = [{"id": c, "status": statuses.get(c, "no"), "summary": s}
+                for c, s in (("create_github_release", "publish a release"), ("replace_release_assets", "replace"),
+                             ("land_without_approval", "land"), ("run_release_automation", "fire release automation"),
+                             ("run_credentialed_workflow", "run a workflow"),
+                             ("read_repo_secrets", "read secrets with its own workflow on a new branch"))]
+        return _residual_risk({"capabilities": {"write": caps}}, "write", ["v*"])
+
+    def test_every_combination(self):
+        ids = list(self.ITEMS)
+        for mask in itertools.product(("yes", "unknown", "no", "gated"), repeat=len(ids)):
+            statuses = dict(zip(ids, mask))
+            text = self.residual(statuses)
+            if not any(s in ("yes", "unknown") for s in mask):
+                self.assertIsNone(text)
+                continue
+            maybe_part, _, sure_part = text.partition("; it can still ")
+            if maybe_part.startswith("write can still "):
+                maybe_part, sure_part = "", maybe_part[len("write can still "):]
+            else:
+                self.assertTrue(maybe_part.startswith("write may still be able to "), text)
+            for cap_id, status in statuses.items():
+                words = self.ITEMS[cap_id]
+                if status == "unknown":
+                    item = next(i for i in maybe_part.split("; ") if words in i)
+                    self.assertIn("(not confirmed)", item, text)
+                    self.assertNotIn(words, sure_part, text)
+                elif status == "yes":
+                    item = next(i for i in sure_part.split("; ") if words in i)
+                    self.assertNotIn("(not confirmed)", item, text)
+                    self.assertNotIn(words, maybe_part, text)
+                else:
+                    self.assertNotIn(words, text)
 
 
 class SecretSourceTests(unittest.TestCase):

@@ -180,6 +180,14 @@ def apply_hardening(snapshot, plan):
         if result.get("org_secrets") is not None:
             result["org_secrets"] = [n for n in result["org_secrets"] if n not in moved]
     rulesets = result.get("rulesets")
+    branch_info = result.get("default_branch") or {}
+    if "default_branch_ruleset" in ids and (rulesets is None or branch_info.get("active_rules") is None):
+        # The real rules stay unread, but the new rule still binds: it has no bypass, so it only restricts.
+        branch_info["simulated_rules"] = [{"type": "pull_request", "bypass_actors": [],
+                                           "parameters": {"required_approving_review_count": 1,
+                                                          "dismiss_stale_reviews_on_push": True,
+                                                          "require_last_push_approval": True}}]
+        result["default_branch"] = branch_info
     if rulesets is not None:  # unread rulesets stay unread
         if "tag_ruleset" in ids:
             rulesets.append({"id": -1, "name": "simulated: tags", "target": "tag", "enforcement": "active",
@@ -214,26 +222,27 @@ def _with_effects(snapshot, analysis, plan, role):
 def _residual_risk(after, role, patterns):
     """One line with what the role can still do once every change is applied."""
     caps = _caps(after, role)
-    parts, maybe = [], None
-    release = caps["create_github_release"]["status"]
-    if release in ACTIVE:
-        tags = ("a tag that already exists" if set(patterns) & UNIVERSAL_TAG_PATTERNS
-                else f"a tag outside {', '.join(patterns)} or one that exists")
-        publish = f" a new GitHub Release with assets using {tags}, and the assets need not match the code"
-        if release == "yes":
-            parts.append("publish" + publish)
-        else:
-            maybe = "publish (not confirmed)" + publish
-    if caps["replace_release_assets"]["status"] in ACTIVE:
-        parts.append("replace assets of published releases that are not locked")
-    if caps["land_without_approval"]["status"] in ACTIVE:
-        parts.append("land code on the default branch with no approval")
+    confirmed, maybe = [], []  # "yes" items are stated; "unknown" items never are
+
+    def add(cap_id, text, unconfirmed_text=None):
+        status = caps[cap_id]["status"]
+        if status == "yes":
+            confirmed.append(text)
+        elif status == "unknown":
+            maybe.append(unconfirmed_text or f"{text} (not confirmed)")
+
+    tags = ("a tag that already exists" if set(patterns) & UNIVERSAL_TAG_PATTERNS
+            else f"a tag outside {', '.join(patterns)} or one that exists")
+    publish = f" a new GitHub Release with assets using {tags}, and the assets need not match the code"
+    add("create_github_release", "publish" + publish, "publish (not confirmed)" + publish)
+    add("replace_release_assets", "replace assets of published releases that are not locked")
+    add("land_without_approval", "land code on the default branch with no approval")
     for cap_id in HIGH_RISK:
-        if caps[cap_id]["status"] in ACTIVE:
-            parts.append(caps[cap_id]["summary"])
+        add(cap_id, caps[cap_id]["summary"])
     if maybe:
-        return f"{role} may still be able to {maybe}" + ("; it can still " + "; ".join(parts) if parts else "") + "."
-    return f"{role} can still " + "; ".join(parts) + "." if parts else None
+        return (f"{role} may still be able to " + "; ".join(maybe)
+                + ("; it can still " + "; ".join(confirmed) if confirmed else "") + ".")
+    return f"{role} can still " + "; ".join(confirmed) + "." if confirmed else None
 
 
 def _no_role_caps(snapshot, analysis):
@@ -334,8 +343,7 @@ def recommend(snapshot, intent=DEFAULT_INTENT):
                     "with no triage or maintain, and a person with no role cannot see the repository or fork it. "
                     "So the smallest possible role is collaborator (write)"
                     + (", which goes past this request" if covering == "write" and "push_branches" not in tasks else "")
-                    + ", with the protections; until then, "
-                    "the maintainer keeps doing the work. Smaller roles would require moving the repository to an organization.")
+                    + ", with the protections. Smaller roles would require moving the repository to an organization.")
         elif not public:
             text = ("this repository is not public and the roles that exist here could not be confirmed; "
                     "a person with no role cannot see the repository or fork it.")
@@ -352,15 +360,8 @@ def recommend(snapshot, intent=DEFAULT_INTENT):
         recommended_now = role_now
     elif not public:
         # Never "no role" here: with no role, a person cannot see a private repository, let alone fork it.
-        if covering and decision == "harden_first":
-            recommended_now = (f"no access yet: the smallest possible role here is collaborator ({covering}), "
-                               "after the required changes; until then, the maintainer keeps doing the work")
-        elif covering and decision == "confirm_first":
-            recommended_now = (f"no access yet: the smallest possible role here is collaborator ({covering}), "
-                               "once what could not be read is confirmed; until then, the maintainer keeps doing the work")
-        else:
-            recommended_now = ("no access yet: a person with no role cannot see a repository that is not public, or fork it, "
-                               "and no role here could be confirmed to cover the request; the maintainer keeps doing the work")
+        # Kept short: the role note (always present here) explains why and what the smallest role is.
+        recommended_now = "no access yet; the maintainer keeps doing the work"
     elif decision == "no_role_needed":
         recommended_now = "no role (public reviews and comments need none)"
     else:
