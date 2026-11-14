@@ -17,8 +17,10 @@ const page = installFakeDom({ files: { 'mock/demo-autorelease.json': auto, 'mock
 test.after(() => page.restore());
 // The full narration goes to the report ("What we checked"); the card shows one line at a time.
 const logText = () => page.root.querySelectorAll('#checked-list li').map(li => li.textContent.slice(1));
-async function runToEnd() {
-  for (let i = 0; i < 4000 && page.$('simulation-copy').dataset.phase !== 'done'; i++) { page.runFrames(1); if (!page.pending()) await settle(2); }
+// seen: every counter text and card line, in order, each time either changes.
+async function runToEnd(seen = null) {
+  const look = () => { const now = [page.$('simulation-count').textContent, page.$('simulation-message').textContent]; if (seen && now.join('|') !== seen.at(-1)?.join('|')) seen.push(now); };
+  for (let i = 0; i < 4000 && page.$('simulation-copy').dataset.phase !== 'done'; i++) { page.runFrames(1); look(); if (!page.pending()) await settle(2); }
   assert.equal(page.$('simulation-copy').dataset.phase, 'done', 'the simulation never finished');
 }
 
@@ -71,7 +73,14 @@ test('the report: what happened, our advice and the grid on top; technical detai
 test('Read folds its unknown checks into one line and keeps "?" on the scene', async () => {
   page.root.querySelector('button[data-role="read"]').click();
   await settle();
-  await runToEnd();
+  const seen = [];
+  await runToEnd(seen);
+  // The counter counts the lines as they appear in the card: 1, 2, 3… up to the number of
+  // steps, one more for each new line (folded "Couldn't confirm" lines included), never
+  // the same number on two different lines and never a jump.
+  const total = narrationSteps(modelFor(auto, 'read'), auto).length, during = seen.filter(([count]) => count);
+  assert.deepEqual(during.map(([count]) => count), Array.from({ length: total }, (_, i) => `${i + 1} of ${total}`));
+  assert.equal(new Set(during.map(([, line]) => line)).size, total, 'a new line each time the counter moves');
   assert.deepEqual(logText(), ['Checking what someone with Read could do in ajar-dev/demo-autorelease.', "Couldn't confirm 9 things Read could do. Treated as not safe."]);
   assert.equal(page.root.querySelector('#checked-list li[data-status="unknown"]').textContent[0], '?');
   const door = page.root.querySelectorAll('.door-button')[0], question = door.querySelector('.door-symbol span');

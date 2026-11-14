@@ -35,15 +35,17 @@ function updateSource() {
     slot.append(demo);
   }
 }
-// The narration: the card shows one line at a time, large, with a small counter ("3 of 12");
-// the whole list goes to the report ("What we checked"). The status mark is drawn next to
-// the line ("?" for unknown, never a safe-looking mark); the text alone is announced.
+// The narration: the card shows one line at a time, large, with a small counter ("3 of 12")
+// that counts the lines as they appear in the card, one per step, from 1 to the number of
+// steps; the whole list goes to the report ("What we checked", where unknowns fold). The
+// status mark is drawn next to the line ("?" for unknown, never a safe-looking mark); the
+// text alone is announced.
 const statusMarks = { yes: '!', gated: '◐', no: '–', unknown: '?', info: '›' };
-// Consecutive "Couldn't confirm" steps share one line (see logLines).
+// In the report list, consecutive "Couldn’t confirm" steps share one line (see logLines).
 let shownSteps = [], totalLines = 0;
 const markFor = status => { const mark = document.createElement('span'); mark.className = 'step-mark'; mark.setAttribute('aria-hidden', 'true'); mark.textContent = statusMarks[status] || '›'; return mark; };
 function clearLog(phase, steps = []) {
-  shownSteps = []; totalLines = steps.length ? logLines(steps, role).length : 0;
+  shownSteps = []; totalLines = steps.length;
   $('checked-list').replaceChildren(); $('simulation-count').textContent = ''; $('simulation-copy').dataset.phase = phase;
   delete $('simulation-message').dataset.status;
 }
@@ -55,7 +57,7 @@ function logStep(step) {
     item.append(markFor(l.status), document.createTextNode(l.text)); return item;
   }));
   message.dataset.status = line.status; message.replaceChildren(markFor(line.status), document.createTextNode(line.text));
-  $('simulation-count').textContent = totalLines ? `${lines.length} of ${Math.max(totalLines, lines.length)}` : '';
+  $('simulation-count').textContent = totalLines ? `${shownSteps.length} of ${Math.max(totalLines, shownSteps.length)}` : '';
 }
 function selectRole(next) {
   if (!roles.includes(next) || busy) return;
