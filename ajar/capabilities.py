@@ -343,6 +343,9 @@ def default_push_state(snapshot, role):
             status = "unknown"
             evidence.append(gap(api_ev(info["endpoint"], f"{branch}: protected=true, details not read"),
                                 info["endpoint"] + "/protection"))
+        elif details.get("classic") is False:
+            evidence.append(api_ev(info["endpoint"] + "/protection",
+                                   f"{branch}: no classic protection (only rulesets protect it)"))
         elif details["requires_pull_request"] or details["requires_status_checks"] or details["restricts_pushers"]:
             status = "no"
             evidence.append(api_ev(info["endpoint"] + "/protection", f"{branch}: classic protection restricts direct push"))

@@ -18,6 +18,17 @@ from .workflow_parser import parse_workflow
 REPO_RE = re.compile(r"\A(?!\.\.?/)[A-Za-z0-9_.-]+/(?!\.\.?\Z)[A-Za-z0-9_.-]+\Z")
 
 
+NO_CLASSIC_PROTECTION = {"classic": False, "required_approvals": 0, "dismisses_stale": False,
+                         "requires_last_push_approval": False, "requires_pull_request": False,
+                         "requires_status_checks": False, "restricts_pushers": False}
+
+
+def no_classic_protection(result) -> bool:
+    """GitHub's 404 "Branch not protected": the branch has no classic protection (only rulesets, if any).
+    Any other 404, a 403 or an error stays "not read"."""
+    return result.status == 404 and "branch not protected" in (result.error or "").lower()
+
+
 class InvalidRepo(ValueError):
     pass
 
@@ -165,10 +176,11 @@ class _Reader:
                              if rules.ok else None),
         }
         if info["protected"]:  # details need admin rights and may come back 403
-            detail = self.fetch(f"classic protection of branch {branch}", f"{self.base}/branches/{encoded}/protection")
+            detail = self.get(f"{self.base}/branches/{encoded}/protection", paginate=False)
             if detail.ok:
                 reviews = detail.data.get("required_pull_request_reviews") or {}
                 info["protection"] = {
+                    "classic": True,
                     "required_approvals": reviews.get("required_approving_review_count", 0),
                     "dismisses_stale": bool(reviews.get("dismiss_stale_reviews")),
                     "requires_last_push_approval": bool(reviews.get("require_last_push_approval")),
@@ -176,6 +188,11 @@ class _Reader:
                     "requires_status_checks": "required_status_checks" in detail.data,
                     "restricts_pushers": "restrictions" in detail.data,
                 }
+            elif no_classic_protection(detail):
+                # A known state: GitHub says so itself; `protected` comes from rulesets alone.
+                info["protection"] = dict(NO_CLASSIC_PROTECTION)
+            else:
+                self.record_failure(f"classic protection of branch {branch}", detail)
         return info
 
     def release_state(self) -> dict:

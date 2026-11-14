@@ -16,6 +16,8 @@ from pathlib import Path
 from unittest import mock
 
 from ajar import apply as ap
+from ajar import reader
+from ajar.core import check_snapshot
 from ajar import cli
 from ajar.state import UndoFile, state_dir
 from ajar.write_api import WRITE_ONLY_TO_ENV, WriteRefused, check_write, gh_send
@@ -108,6 +110,12 @@ class FakeGitHub:
             return (200, copy.deepcopy(self.rulesets[rid])) if rid in self.rulesets else (404, None)
         if plain == f"{base}/rules/branches/main":
             return 200, self._active_branch_rules()
+        if plain == f"{base}/branches/main":  # like GitHub: protected=true also when only a ruleset covers it
+            body = copy.deepcopy(self.static[path]["body"])
+            body["protected"] = bool(self._active_branch_rules())
+            return 200, body
+        if plain == f"{base}/branches/main/protection":
+            return 404, {"message": "Branch not protected"}
         if plain == f"{base}/environments":
             return 200, {"total_count": len(self.envs), "environments": list(copy.deepcopy(self.envs).values())}
         if plain.startswith(f"{base}/environments/"):
@@ -182,7 +190,8 @@ class FakeGitHub:
             self.reads.append(path)
             status, body = self.read(path)
             if status != 200:
-                return subprocess.CompletedProcess(command, 1, "", "gh: Not Found (HTTP 404)")
+                message = body.get("message") if isinstance(body, dict) else "Not Found"
+                return subprocess.CompletedProcess(command, 1, "", f"gh: {message} (HTTP {status})")
             if "--slurp" in command:
                 body = [body]
             return subprocess.CompletedProcess(command, 0, json.dumps(body), "")
@@ -723,6 +732,51 @@ class BranchPolicyTests(Isolated):
                     {**good, "environment_change": "x"}, {**good, "name": None}):
             with self.assertRaises(ap.BadUndoFile):
                 ap.validate_record({**record, "actions": [bad]})
+
+
+class ClassicProtectionTests(Isolated):
+    """A default branch protected only by a ruleset: GitHub's 404 "Branch not protected" is a known state."""
+
+    def after_apply(self, fake):
+        run(["apply", SANDBOX], fake, [CONFIRM])
+        with mock.patch("subprocess.run", fake):
+            return ap.check_repository(SANDBOX, get=ap.gh_get)
+
+    def test_branch_not_protected_is_not_unread_and_changes_no_result(self):
+        fake = FakeGitHub()
+        result = self.after_apply(fake)
+        branch = result["snapshot"]["default_branch"]
+        self.assertTrue(branch["protected"])
+        self.assertEqual(branch["protection"], reader.NO_CLASSIC_PROTECTION)
+        self.assertEqual(result["snapshot"]["unread"], [])
+        self.assertIn(f"repos/{SANDBOX}/branches/main/protection", fake.reads)
+        # Same statuses as when the 404 was counted as not read (protection None).
+        old = copy.deepcopy(result["snapshot"])
+        old["default_branch"]["protection"] = None
+        statuses = lambda snap: {role: {c["id"]: c["status"] for c in check_snapshot(snap)["roles"][role]["capabilities"]}
+                                 for role in ("triage", "write", "maintain")}
+        self.assertEqual(statuses(result["snapshot"]), statuses(old))
+        self.assertEqual(statuses(result["snapshot"])["write"]["push_default_branch"], "no")
+
+    def test_other_failures_stay_unread(self):
+        for status, message in ((404, "Not Found"), (403, "Must have admin rights to Repository.")):
+            fake = FakeGitHub()
+            real = fake.read
+            fake.read = lambda path, real=real, status=status, message=message: (
+                (status, {"message": message}) if path == f"repos/{SANDBOX}/branches/main/protection" else real(path))
+            result = self.after_apply(fake)
+            self.assertIsNone(result["snapshot"]["default_branch"]["protection"], message)
+            self.assertEqual([u["what"] for u in result["snapshot"]["unread"]], ["classic protection of branch main"])
+            self.assertEqual(result["snapshot"]["unread"][0]["status"], status)
+
+    def test_classic_protection_still_read_when_present(self):
+        fake = FakeGitHub()
+        real = fake.read
+        fake.read = lambda path: ((200, {"required_pull_request_reviews": {"required_approving_review_count": 1}})
+                                  if path == f"repos/{SANDBOX}/branches/main/protection" else real(path))
+        protection = self.after_apply(fake)["snapshot"]["default_branch"]["protection"]
+        self.assertEqual((protection["classic"], protection["required_approvals"], protection["requires_pull_request"]),
+                         (True, 1, True))
 
 
 if __name__ == "__main__":

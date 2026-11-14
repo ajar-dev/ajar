@@ -166,6 +166,10 @@ MUTATIONS = [
      "if False:"),
     ("undo: aceita regra de outro ambiente", APPLY,
      'action.get("environment") != ENVIRONMENT or action.get("policy_type")', 'False or action.get("policy_type")'),
+    ("check: branch sem proteção clássica conta como não lido", READ, "elif no_classic_protection(detail):", "elif False:"),
+    ("check: qualquer 404 da proteção clássica vira sem proteção", READ,
+     'return result.status == 404 and "branch not protected" in (result.error or "").lower()',
+     "return result.status == 404"),
     ("undo: regras do ambiente apagado ficam pendentes", APPLY,
      'for index in [step["index"], *step.get("also", [])]:', 'for index in [step["index"]]:'),
 ]
