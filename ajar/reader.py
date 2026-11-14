@@ -55,14 +55,24 @@ class _Reader:
             "reason": result.error,
         })
 
+    def contents_readable(self, ref: str) -> bool:
+        """Does a content read of this repository, at this ref, work? Proves that a 404 inside it is an absence."""
+        root = self.get(f"{self.base}/contents/?ref={quote(ref, safe='')}", paginate=False)
+        if root.kind in FATAL_KINDS:
+            raise ReadStopped(root)
+        return root.ok and isinstance(root.data, list)
+
     def workflows(self, ref: str) -> list[dict] | None:
         states: dict[str, str] = {}
         listed = self.fetch("workflow states", f"{self.base}/actions/workflows?per_page=100", True)
         if listed.ok:
             states = {w["path"]: w.get("state") for w in listed.data.get("workflows", [])}
         directory = self.get(f"{self.base}/contents/.github/workflows?ref={quote(ref, safe='')}", paginate=False)
-        if directory.status == 404 and listed.ok and not any(p.startswith(".github/workflows/") for p in states):
+        listed_from_dir = any(p.startswith(".github/workflows/") for p in states)
+        if directory.status == 404 and listed.ok and not listed_from_dir:
             return []  # no directory, and GitHub lists no workflow from it (only its own dynamic ones, if any)
+        if directory.status == 404 and not listed_from_dir and self.contents_readable(ref):
+            return []  # another content read of the same ref worked, so the 404 means the directory is absent
         if not directory.ok or not isinstance(directory.data, list):
             self.record_failure(".github/workflows directory", directory)
             return None
