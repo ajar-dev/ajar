@@ -400,6 +400,19 @@ class RefusalTests(Isolated):
         with mock.patch.dict(os.environ, {WRITE_ONLY_TO_ENV: "someone/else"}), self.assertRaises(WriteRefused):
             check_write(SANDBOX, "POST", f"repos/{SANDBOX}/rulesets")
 
+    def test_guard_checks_the_prefix_itself_not_only_the_first_segment(self):
+        """Paths whose segment after `repos/<this repo>/`'s length reads "rulesets": only the prefix and `..`
+        checks stop them (another repository with a name as long as the sandbox's, and a climb out of it)."""
+        owner, name = SANDBOX.split("/")
+        prefix = f"repos/{SANDBOX}/"
+        for path in (f"repos/{owner}/{'x' * len(name)}/rulesets", f"repos/{'y' * len(owner)}/{name}/environments/release",
+                     f"repos/{SANDBOX}/rulesets/../../demo-autorelease/rulesets",
+                     f"repos/{SANDBOX}/environments/../../../{AUTO}/environments/release"):
+            # The segment check alone would let each of these through.
+            self.assertIn(path[len(prefix):].split("/")[0], ("rulesets", "environments"), path)
+            with self.assertRaises(WriteRefused, msg=path):
+                check_write(SANDBOX, "PUT", path)
+
     def test_gh_send_builds_the_write_command(self):
         seen = []
 
@@ -431,6 +444,25 @@ class ExistingItemTests(Isolated):
         self.assertNotIn("move_secrets_to_environment", ids)
         self.assertTrue(any("already has you as required reviewer" in s["text"] for s in plan["skipped"]))
         self.assertIsNotNone(plan["manual"], "the manual steps still show: the job does not use it yet")
+
+    def test_ajar_ruleset_with_the_same_settings_is_not_rewritten(self):
+        """The branch rules could not be read, so the check still asks for the default branch ruleset; the
+        ruleset itself reads back exactly as Ajar would make it, so apply skips it instead of a PUT."""
+        fake = FakeGitHub()
+        rid = fake.add_ruleset(ap.default_branch_body())
+        real = fake.read
+        fake.read = lambda path: (403, None) if path.split("?")[0] == f"repos/{SANDBOX}/rules/branches/main" else real(path)
+        with mock.patch("subprocess.run", fake):
+            plan = ap.prepare(SANDBOX)
+        self.assertIn(f"repos/{SANDBOX}/rulesets/{rid}", fake.reads, "the existing ruleset was read back")
+        self.assertNotIn("default_branch_ruleset", [s["id"] for s in plan["steps"]])
+        self.assertIn(f'ruleset "{ap.NAME_DEFAULT_BRANCH}" already exists with these settings (skipped)',
+                      [s["text"] for s in plan["skipped"]])
+        code, _, _, _ = run(["apply", SANDBOX], fake, [CONFIRM])
+        self.assertEqual(code, 0)
+        self.assertFalse(any(p == f"repos/{SANDBOX}/rulesets/{rid}" or (b or {}).get("name") == ap.NAME_DEFAULT_BRANCH
+                             for _, p, b in fake.writes), "the equal ruleset is neither rewritten nor duplicated")
+        self.assertEqual(sorted(r["name"] for r in fake.rulesets.values()), [ap.NAME_DEFAULT_BRANCH, ap.NAME_TAGS])
 
     def test_protections_already_in_place_are_skipped(self):
         fake = FakeGitHub(immutable=True)
@@ -699,6 +731,18 @@ class BranchPolicyTests(Isolated):
         code, _, _, _ = run(["undo", str(newest_undo())], fake, [f"undo {SANDBOX}"])
         self.assertEqual((code, fake.rulesets, fake.envs, fake.policies), (0, {}, {}, {}))
         self.assertTrue(json.loads(newest_undo().read_text())["undone_at"])
+
+    def test_failed_first_rule_sends_no_other_rule(self):
+        """The branch rule (write 4) fails: the tag rule after it in the same environment is never sent."""
+        fake = FakeGitHub(fail=lambda method, path, count: path.endswith("deployment-branch-policies") and count == 4)
+        code, out, _, _ = run(["apply", SANDBOX], fake, [CONFIRM, "immutable"])
+        self.assertEqual(code, ap.EXIT_WRITE_FAILED)
+        self.assertEqual(len(fake.writes), 4, "nothing after the failed rule is sent")
+        self.assertEqual(fake.writes[-1][2], {"name": "main", "type": "branch"})
+        self.assertEqual(fake.env_rules("release"), [])
+        record = json.loads(newest_undo().read_text())
+        self.assertEqual(record["failed"]["item"], "environment_branch_policy")
+        self.assertEqual([a["type"] for a in record["actions"]], ["ruleset", "ruleset", "environment"])
 
     def test_rules_stay_with_an_environment_that_stays(self):
         fake = FakeGitHub()

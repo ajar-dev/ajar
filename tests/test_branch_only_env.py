@@ -10,7 +10,7 @@ import json
 import re
 import unittest
 
-from ajar.capabilities import environment_allows_branch, fires_on_default_push
+from ajar.capabilities import ACTIONS_UNREAD_NOTE, environment_allows_branch, fires_on_default_push
 from tests.test_cli import AUTO, MANUAL, ReplayGh, check_json, run_cli
 from tests.test_public_unread import (CUSTOM_RULES, ENV_SECRETS, POLICIES, REPO, REPO_SECRETS, TAG_ONLY, TOKEN_403,
                                       answers, by_what, policies, run)
@@ -112,6 +112,17 @@ class BranchOnlyDeployTests(unittest.TestCase):
         for what in (ENV_SECRETS, REPO_SECRETS):
             self.assertEqual(items[what]["impact"]["then"], "the required change alone would be enough to move to write")
         self.assertIn(f"Reading could change this: {ENV_SECRETS} and {REPO_SECRETS} (together, if", self.details)
+
+    def test_the_yes_carries_the_actions_assumption(self):
+        """Actions could not be read (403): the YES rests on "assumed enabled". Today that is said in the JSON
+        only as a note string on the capability (no key of its own) and, in the terminal, only under COULD
+        NOT READ (report.py leaves the note out next to the YES)."""
+        self.assertIn(ACTIONS_UNREAD_NOTE, self.cap["notes"])
+        self.assertIsNone(self.result["snapshot"]["actions"])
+        self.assertIn("whether Actions is enabled", by_what(self.result))
+        self.assertIn("whether Actions is enabled (HTTP 403, token cannot read", self.details)
+        self.assertIn("effect: could change the recommendation: if Actions is disabled here, write could be granted",
+                      self.details)
 
     def test_short_lists_credentialed_workflows_as_yes(self):
         self.assertIn("credentialed workflows, overwriting secrets; unknown (token cannot read): swapping release "
@@ -222,6 +233,15 @@ class NoYesTests(unittest.TestCase):
         _, cap = self.deploy(**policies(("ma?n", "branch")))
         self.assertIn("a branch rule could not be resolved", details_text(cap))
 
+    def test_glob_characters_in_a_branch_rule_are_unknown_never_yes_or_no(self):
+        """`?`, `[...]` and `{...}` are not modeled: the deploy stays unknown, for that reason, even when the rule
+        would (or would not) cover main. Only a rule the model reads (a literal or `*`) can decide."""
+        for rule in ("ma?n", "mai?", "ma[i]n", "[m]ain", "{main}", "{main,dev}", "ma{i}n"):
+            for rules in (((rule, "branch"),), ((rule, "branch"), ("v*", "tag")), ((rule, "branch"), ("dev", "branch"))):
+                _, cap = self.deploy(**policies(*rules))
+                self.assertEqual((cap["status"], deploy_paths(cap)["push"]), ("unknown", "unknown"), rules)
+                self.assertIn("a branch rule could not be resolved", details_text(cap), rules)
+
     def test_a_branch_rule_for_other_branches(self):
         self.deploy(**policies(("release/*", "branch")))
 
@@ -284,6 +304,11 @@ class PatternTests(unittest.TestCase):
         self.assertIsNone(allows("main", ("ma?n", "branch")))
         self.assertIsNone(allows("main", ("main", None)))
         self.assertIsNone(allows("main", ("dev", "branch"), ("ma[i]n", "branch")))
+        for rule in ("{main}", "{main,dev}", "ma{i}n", "mai?", "[m]ain"):
+            self.assertIsNone(allows("main", (rule, "branch")), rule)
+        # A branch named with the glob characters themselves: never a literal match (a wrong YES).
+        for name in ("a{b}", "a?b", "a[b]"):
+            self.assertIsNone(allows(name, (name, "branch")), name)
         self.assertIs(True, allows("main", ("ma[i]n", "branch"), ("main", "branch")))
 
 

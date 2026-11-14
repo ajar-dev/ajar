@@ -135,6 +135,14 @@ MUTATIONS = [
     ("deploy: motivo do desconhecido some do topo", CAP,
      '        failed = [e for e in push_evidence if e.get("_unread") or e.get("_vague")]\n',
      '        failed = []\n'),
+    ("deploy: ? no padrão do environment vira literal", CAP, r'if re.search(r"[?\[\]{}\\!+]", pattern',
+     r'if re.search(r"[\[\]{}\\!+]", pattern'),
+    ("deploy: [ ] no padrão do environment vira literal", CAP, r'if re.search(r"[?\[\]{}\\!+]", pattern',
+     r'if re.search(r"[?{}\\!+]", pattern'),
+    ("deploy: { } no padrão do environment vira literal", CAP, r'if re.search(r"[?\[\]{}\\!+]", pattern',
+     r'if re.search(r"[?\[\]\\!+]", pattern'),
+    ("deploy: suposição de Actions ligado some do YES", CAP,
+     'return [ACTIONS_UNREAD_NOTE] if snapshot.get("actions") is None else []', "return []"),
     ("revisão: palavra acusatória passa", SIG, "words = forbidden_words(written)", "words = []"),
     ("revisão: trecho inventado passa", SIG, 'if not excerpt_in_text(item["excerpt"], request_text):', "if False:"),
     ("revisão: tipo de sinal fora da lista passa", SIG, 'if item["type"] not in SIGNAL_TYPES:', "if False:"),
@@ -308,15 +316,15 @@ MUTATIONS = [
 
 
 # Everything the suite reads (tests/test_cli.py reads CLAUDE.md; tests/test_site_panel.py, tools/ and the
-# site's panel data).
-COPY_DIRS = ("ajar", "tests", "results", "docs", "data", "tools", "web/site/data")
-COPY_FILES = ("pyproject.toml", "CLAUDE.md")
+# site's panel data; tests/test_server.py, which runs only with FastAPI (.venv), the whole site and app.py).
+COPY_DIRS = ("ajar", "tests", "results", "docs", "data", "tools", "web/site")
+COPY_FILES = ("pyproject.toml", "CLAUDE.md", "app.py")
 
 
 def _copy(work: Path) -> Path:
     work.mkdir()
     for name in COPY_DIRS:
-        shutil.copytree(ROOT / name, work / name, ignore=shutil.ignore_patterns("__pycache__"))
+        shutil.copytree(ROOT / name, work / name, ignore=shutil.ignore_patterns("__pycache__", "node_modules"))
     for name in COPY_FILES:
         shutil.copy(ROOT / name, work / name)
     return work

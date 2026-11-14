@@ -309,6 +309,17 @@ class RecommendationTests(unittest.TestCase):
         hardened = apply_hardening(snapshot, recommend(snapshot)["config_changes"])
         self.assertEqual(recommend(hardened)["decision"], "grant_now")
 
+    def test_job_already_behind_a_reviewer_is_not_asked_to_move(self):
+        """Two credentialed jobs: `ship` has no environment, `sign` already waits for prod's required reviewer.
+        The required change names only `ship` and its secret; `sign` and SIGN_KEY have nothing to move."""
+        signed = GATED_TAG.replace("  ship:", "  sign:").replace("SHIP_KEY", "SIGN_KEY")
+        snapshot = snap({"rel.yml": TAG_RELEASE, "sign.yml": signed}, ["SHIP_KEY"],
+                        environments=[env(secrets=("SIGN_KEY",))])
+        change = plan_item(recommend(snapshot), "move_secrets_to_environment")
+        self.assertEqual(change["params"]["jobs"], [".github/workflows/rel.yml#ship"])
+        self.assertEqual(change["params"]["secrets"], ["SHIP_KEY"])
+        self.assertNotIn("sign", change["text"])
+
     def test_text_speaks_only_about_configuration(self):
         banned = re.compile(r"suspeit|malicios|mal-intencion|confiáve|desconfi|atacante|invasor|jia tan|golpe|fraude", re.I)
         for snapshot in (snap({"rel.yml": TAG_RELEASE}, ["SHIP_KEY"]), snap({"ci.yml": CI}, None),
