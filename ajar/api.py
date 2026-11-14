@@ -27,6 +27,15 @@ _NETWORK_TEXT = re.compile(
     r"i/o timeout|tls handshake|timeout exceeded|server misbehaving|temporary failure|unexpected eof",
     re.I)
 _AUTH_TEXT = re.compile(r"gh auth login|bad credentials|authentication", re.I)
+# GitHub's 403 for a feature the account's plan lacks on a repository that is not public. Read on
+# 14/11/2026 (rulesets, rules/branches and branches/.../protection of a private repository):
+# "Upgrade to GitHub Pro or make this repository public to enable this feature."
+_PLAN_TEXT = re.compile(r"upgrade to github (pro|team|enterprise)|make this repository public to enable this feature", re.I)
+
+
+def plan_limited(result: "ApiResult") -> bool:
+    """A 403 that says the plan lacks the feature here, not that this account lacks permission."""
+    return result.status == 403 and bool(_PLAN_TEXT.search(result.error or ""))
 
 
 @dataclass

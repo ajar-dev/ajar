@@ -96,7 +96,8 @@ function changeItem(data, change, required = false) {
   const item = element('article', 'change-item'); item.append(element('h4', '', changeTitles[change.id] || 'Repository protection'));
   if (required) item.append(element('p', 'fine-print', 'Required before increasing access'));
   item.append(termText(element('p'), change.text || 'See the report for this configuration change.'));
-  if (change.limit) item.append(element('p', 'change-limit', `Limit: ${change.limit}`));
+  if (change.available === false) item.append(element('p', 'change-limit', `Not available on this GitHub plan: ${change.plan_note || 'this repository’s plan does not allow it'}. Left out of the simulation.`));
+  else if (change.limit) item.append(element('p', 'change-limit', `Limit: ${change.limit}`));
   for (const effect of change.effects || []) item.append(element('p', 'effect-line', `${friendlyCapabilities[effect.id] || effect.summary}: ${stateWords[effect.before] || effect.before} → ${stateWords[effect.after] || effect.after}`));
   const refs = evidence(data, change.evidence); if (refs) item.append(refs); return item;
 }
@@ -112,7 +113,7 @@ function renderAdvice(data, find) {
     if (step.command) { li.append(document.createTextNode(' ')); li.append(element('code', 'step-command', step.command)); }
     return li;
   }));
-  const changes = steps.filter(s => s.id !== 'confirm_unread');
+  const changes = steps.filter(s => s.id !== 'confirm_unread' && !s.unavailable);
   const apply = find('apply-note'); apply.hidden = !changes.length; apply.replaceChildren();
   if (changes.length) {
     const [before, after] = applyNote(data).split(/ajar apply \S+/);
@@ -185,8 +186,12 @@ export function renderReport(data, simulatedModel, onRole, onPreview, { mock = f
   if (data.unread.length) {
     unknowns.append(element('p', '', `${data.unread.length} read${data.unread.length === 1 ? '' : 's'} could not be completed:`));
     const list = element('ul');
-    data.unread.forEach(u => { const li = element('li', '', `${u.what || 'Repository information'} — ${u.reason || 'could not be read'}${u.status ? ` (HTTP ${u.status})` : ''}`); if (u.endpoint) li.append(element('p', 'evidence-detail', u.endpoint)); list.append(li); }); unknowns.append(list);
+    data.unread.forEach(u => { const li = element('li', '', `${u.what || 'Repository information'} — ${u.plan === true ? 'not available on this GitHub plan' : u.reason || 'could not be read'}${u.status ? ` (HTTP ${u.status})` : ''}`); if (u.endpoint) li.append(element('p', 'evidence-detail', u.endpoint)); list.append(li); }); unknowns.append(list);
   } else unknowns.append(element('p', '', 'No failed reads from the endpoints used in this check.'));
+  if (Array.isArray(data.plan_limited) && data.plan_limited.length) {
+    unknowns.append(element('p', '', 'Not available on this GitHub plan, so none applies here:'));
+    const list = element('ul'); data.plan_limited.forEach(u => { const li = element('li', '', `${u.what || 'Repository feature'} (HTTP ${u.status || 403})`); if (u.endpoint) li.append(element('p', 'evidence-detail', u.endpoint)); list.append(li); }); unknowns.append(list);
+  }
   if (Array.isArray(data.not_visible) && data.not_visible.length) {
     unknowns.append(element('p', 'fine-print', 'Outside this check’s visibility:'));
     const list = element('ul', 'coverage-list'); data.not_visible.forEach(text => list.append(element('li', '', text))); unknowns.append(list);

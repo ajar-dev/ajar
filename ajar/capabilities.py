@@ -27,6 +27,21 @@ DOC_FORKS = ("https://docs.github.com/en/pull-requests/collaborating-with-pull-r
              "about-permissions-and-visibility-of-forks")
 DOC_IMMUTABLE_ENABLE = ("https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/"
                         "establish-provenance-and-integrity/prevent-release-changes")
+DOC_RULESETS = ("https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/"
+                "managing-rulesets/about-rulesets")
+DOC_PROTECTED = ("https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/"
+                 "managing-protected-branches/about-protected-branches")
+# What the plan allows in a repository that is not public, quoted from the docs (checked 14/11/2026).
+RULESETS_PLAN = ("Rulesets are available in public repositories with GitHub Free and GitHub Free for organizations, "
+                 "and in public and private repositories with GitHub Pro, GitHub Team, and GitHub Enterprise Cloud.")
+PROTECTED_PLAN = ("Protected branches are available in public repositories with GitHub Free and GitHub Free for "
+                  "organizations, and in public and private repositories with GitHub Pro, GitHub Team, GitHub "
+                  "Enterprise Cloud, and GitHub Enterprise Server.")
+ENVIRONMENTS_PLAN = ("Users with GitHub Free plans can only configure environments for public repositories. If you "
+                     "convert a repository from public to private, any configured protection rules or environment "
+                     "secrets will be ignored")
+REVIEWERS_PLAN = ("If you are on a GitHub Free, GitHub Pro, or GitHub Team plan, required reviewers are only available "
+                  "for public repositories.")
 
 ROLES = ("triage", "write", "maintain")
 PUSH_ROLES = ("write", "maintain")
@@ -71,6 +86,25 @@ def gap(evidence, *endpoints):
 def vague(evidence):
     evidence["_vague"] = True
     return evidence
+
+
+def plan_limited_features(snapshot):
+    """Features GitHub said this plan lacks here (its 403 "Upgrade to GitHub Pro or make this repository
+    public"), read as absent: "rulesets", "branch_rules", "classic_protection". Empty on a public repository."""
+    if (snapshot.get("repo") or {}).get("visibility") == "public":
+        return set()
+    return {item.get("feature") for item in snapshot.get("plan_limited") or []}
+
+
+def on_free_private(snapshot):
+    """GitHub answered with its plan 403 on rulesets or branch protection: a repository that is not public, on
+    GitHub Free (every paid plan has both in private repositories). Environments are not available either."""
+    return bool(plan_limited_features(snapshot))
+
+
+def _plan_absent_ev(endpoint, what, url, quote):
+    return [api_ev(endpoint, f"{what} not available on this GitHub plan here (HTTP 403), so none applies"),
+            doc_ev(url, quote)]
 
 
 def _worst(statuses, default="no"):
@@ -149,7 +183,9 @@ def ruleset_state(snapshot, target, ref, blocking, role, uncertain=frozenset()):
             state = "unknown"
             evidence.append(vague(api_ev(ruleset["endpoint"],
                                          f"ruleset '{name}' has {sorted(rules & uncertain)} on {ref}; effect not calculated")))
-    if not evidence:
+    if not evidence and "rulesets" in plan_limited_features(snapshot):
+        evidence += _plan_absent_ev(list_ep, "rulesets", DOC_RULESETS, RULESETS_PLAN)
+    elif not evidence:
         evidence.append(api_ev(list_ep, f"{len(rulesets)} ruleset(s) read; no active one blocks {ref}"))
     return state, evidence
 
@@ -227,6 +263,11 @@ def job_gate(snapshot, workflow, job):
     if environment is None:
         evidence.append(api_ev(f"GET /repos/{snapshot['repo']['full_name']}/environments",
                                f"environment '{name}' is not configured, so it has no rules"))
+        return "open", evidence
+    if (environment["reviewers"] or environment.get("branch_policy")) and on_free_private(snapshot):
+        evidence += [api_ev(environment["endpoint"], f"'{name}' has rules, but this GitHub plan ignores environment "
+                                                     "rules in a repository that is not public"),
+                     doc_ev(DOC_MANAGE_ENVS, ENVIRONMENTS_PLAN)]
         return "open", evidence
     if environment["reviewers"]:
         evidence.append(api_ev(environment["endpoint"], f"'{name}' needs approval from a required reviewer"))
@@ -367,6 +408,9 @@ def default_push_state(snapshot, role):
             status = "unknown"
             evidence.append(gap(api_ev(info["endpoint"], f"{branch}: protected=true, details not read"),
                                 info["endpoint"] + "/protection"))
+        elif details.get("classic") is False and "classic_protection" in plan_limited_features(snapshot):
+            evidence += _plan_absent_ev(info["endpoint"] + "/protection", f"{branch}: classic branch protection",
+                                        DOC_PROTECTED, PROTECTED_PLAN)
         elif details.get("classic") is False:
             evidence.append(api_ev(info["endpoint"] + "/protection",
                                    f"{branch}: no classic protection (only rulesets protect it)"))
@@ -395,6 +439,8 @@ def default_push_state(snapshot, role):
                 vague(evidence[-1])
             else:
                 status = "no"
+        elif "branch_rules" in plan_limited_features(snapshot):
+            evidence += _plan_absent_ev(info["rules_endpoint"], f"branch rules on {branch}", DOC_RULESETS, RULESETS_PLAN)
         else:
             evidence.append(api_ev(info["rules_endpoint"], f"{len(rules)} active rule(s) on {branch}; none stops a direct push"))
     return status, evidence, notes

@@ -19,15 +19,21 @@ def _endpoint_key(endpoint: str) -> str:
 
 
 def unknown_reason(cap: dict, unread: list[dict]) -> str | None:
-    """Why a capability is unknown: "needs_admin" when every read behind it failed with HTTP 403 and
-    nothing else is uncertain; "other" for any other unknown; None when the status is known."""
+    """Why a capability is unknown, when every read behind it failed with HTTP 403 and nothing else is
+    uncertain: "plan" when each 403 is GitHub's "not on this plan" answer, "needs_admin" when none is.
+    "other" for any other unknown (a mix of both included); None when the status is known."""
     if cap["status"] != "unknown":
         return None
-    status_by_endpoint = {_endpoint_key(item.get("endpoint")): item.get("status") for item in unread}
-    gaps = [endpoint for item in cap["evidence"] for endpoint in item.get("_unread", [])]
+    by_endpoint = {_endpoint_key(item.get("endpoint")): item for item in unread}
+    gaps = [by_endpoint.get(_endpoint_key(endpoint)) or {}
+            for item in cap["evidence"] for endpoint in item.get("_unread", [])]
     if gaps and not any(item.get("_vague") for item in cap["evidence"]) and \
-            all(status_by_endpoint.get(_endpoint_key(endpoint)) == 403 for endpoint in gaps):
-        return "needs_admin"
+            all(item.get("status") == 403 for item in gaps):
+        plan = [bool(item.get("plan")) for item in gaps]
+        if all(plan):
+            return "plan"
+        if not any(plan):
+            return "needs_admin"
     return "other"
 
 
@@ -68,6 +74,9 @@ def build_result(snapshot: dict, intent: str) -> dict:
     raised = rec["protections_if_raised"]
     covers_with_write = rec["smallest_role_covering_request"] == "write"
     unread = snapshot.get("unread") or []
+    # Changes this plan does not allow here: left out of the simulation behind the residual risk.
+    excluded = [c["id"] for c in (changes if rec["smallest_role_covering_request"] else raised)
+                if c.get("available") is False]
     result = {
         "schema_version": SCHEMA_VERSION,
         "ok": True,
@@ -105,10 +114,13 @@ def build_result(snapshot: dict, intent: str) -> dict:
             "required_if_raised": [c for c in raised if c["required"]],
             "in_place": rec["protections_in_place"],
         },
-        "residual_risk": {"role": rec["residual_role"], "text": rec["residual_risk"]},
+        "residual_risk": {"role": rec["residual_role"], "text": rec["residual_risk"],
+                          **({"plan_excluded": excluded} if excluded else {})},
         "unread": analysis["unread"],
         "not_visible": rec["not_visible"],
     }
+    if snapshot.get("plan_limited"):  # only when GitHub said so, so other results keep their exact shape
+        result["plan_limited"] = snapshot["plan_limited"]
     return {**_public(result), "snapshot": snapshot}
 
 

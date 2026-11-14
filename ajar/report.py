@@ -5,10 +5,12 @@ import re
 import textwrap
 
 from .capabilities import (ACTIONS_UNREAD_NOTE, DOC_ENVS, DOC_IMMUTABLE, DOC_IMMUTABLE_ENABLE, DOC_MANAGE_ENVS, DOC_PERSONAL,
-                           DOC_RELEASES, DOC_REVIEWS, DOC_ROLES, DOC_SECURE, ROLES)
+                           DOC_RELEASES, DOC_REVIEWS, DOC_PROTECTED, DOC_ROLES, DOC_RULESETS, DOC_SECURE, ROLES)
 
 STATUS = {"yes": "YES", "no": "NO", "gated": "NEEDS APPROVAL", "unknown": "UNKNOWN"}
 NEEDS_ADMIN = "needs admin to read"
+NOT_ON_PLAN = "not available on this GitHub plan"
+REASON_TEXT = {"needs_admin": NEEDS_ADMIN, "plan": NOT_ON_PLAN}
 WIDTH = 100
 MAX_FILES = 3
 MAX_ALERTS = 5
@@ -16,6 +18,7 @@ DOC_LABELS = {
     DOC_ROLES: "repository roles", DOC_PERSONAL: "personal account permissions", DOC_SECURE: "secure use of Actions",
     DOC_ENVS: "deployment environments", DOC_MANAGE_ENVS: "managing environments", DOC_RELEASES: "managing releases",
     DOC_IMMUTABLE: "immutable releases", DOC_IMMUTABLE_ENABLE: "immutable releases", DOC_REVIEWS: "required reviews",
+    DOC_RULESETS: "about rulesets", DOC_PROTECTED: "about protected branches",
 }
 # Compact names for the capabilities a role does not have, which share one line.
 SHORT = {
@@ -89,9 +92,17 @@ def _wrap(text: str, first: str, rest: str) -> list[str]:
 
 
 def _label(cap: dict) -> str:
-    if cap.get("unknown_reason") == "needs_admin":
-        return f"{STATUS['unknown']} ({NEEDS_ADMIN})"
+    if cap.get("unknown_reason") in REASON_TEXT:
+        return f"{STATUS['unknown']} ({REASON_TEXT[cap['unknown_reason']]})"
     return STATUS[cap["status"]]
+
+
+def _unread_status(item: dict) -> str:
+    """Why a read failed, as the lists show it: HTTP status, plus what a 403 means."""
+    status = f"HTTP {item['status']}" if item.get("status") else (item.get("reason") or "no status")
+    if item.get("status") == 403:
+        status += f", {NOT_ON_PLAN if item.get('plan') else NEEDS_ADMIN}"
+    return status
 
 
 def _capability_lines(capabilities: list[dict]) -> list[str]:
@@ -179,6 +190,8 @@ def _roles_section(result: dict) -> list[str]:
 
 def _change_lines(change: dict) -> list[str]:
     lines = _wrap(change["text"], "  - ", "    ")
+    if change.get("available") is False:  # never offered as if it could be applied
+        return lines + _wrap(f"{change['plan_note']}; left out of the simulation", f"    {NOT_ON_PLAN}: ", "      ")
     if change.get("effects"):
         effects = "; ".join(f"{SHORT.get(e['id'], e['summary'])} {STATUS[e['before']]} -> {STATUS[e['after']]}"
                             for e in change["effects"])
@@ -227,19 +240,20 @@ def _protection_lines(protections: dict) -> list[str]:
 
 
 def _residual_lines(residual: dict) -> list[str]:
-    who = f" ({residual['role']}, all changes applied)" if residual["role"] else ""
+    applied = "every change this GitHub plan allows here" if residual.get("plan_excluded") else "all changes applied"
+    who = f" ({residual['role']}, {applied})" if residual["role"] else ""
     return _wrap(residual["text"] or "none calculated", f"RESIDUAL RISK{who}: ", "  ")
 
 
 def _unread_lines(result: dict) -> list[str]:
     lines = ["COULD NOT READ (unknown never counts as safe)"]
     for item in result["unread"]:
-        status = f"HTTP {item['status']}" if item.get("status") else (item.get("reason") or "no status")
-        if item.get("status") == 403:
-            status += f", {NEEDS_ADMIN}"
-        lines += _wrap(f"{item['what']} ({status}, {_short_endpoint(item['endpoint'])})", "  - ", "    ")
+        lines += _wrap(f"{item['what']} ({_unread_status(item)}, {_short_endpoint(item['endpoint'])})", "  - ", "    ")
     if not result["unread"]:
         lines.append("  - nothing from the endpoints this tool uses")
+    if result.get("plan_limited"):
+        lines += _wrap("; ".join(f"{item['what']} ({_short_endpoint(item['endpoint'])})" for item in result["plan_limited"]),
+                       f"  Not available on this GitHub plan here (HTTP 403), so none applies: ", "    ")
     if result.get("not_visible"):
         lines += _wrap("; ".join(result["not_visible"]), "  Out of reach of this read: ", "    ")
     return lines
@@ -265,16 +279,19 @@ SHORT_ROLE = {**SHORT, "triage_issues_prs": "organize issues and pull requests",
               "land_without_approval": "landing code with no approval", "trigger_tag_workflows": "workflows fired by tags"}
 # Unknown splits in two: what a 403 kept from this account, and every other unknown.
 _SHORT_GROUPS = (("yes", None, ""), ("gated", None, "after approval: "),
-                 ("unknown", "needs_admin", f"unknown ({NEEDS_ADMIN}): "), ("unknown", "other", "unknown: "),
+                 ("unknown", "needs_admin", f"unknown ({NEEDS_ADMIN}): "),
+                 ("unknown", "plan", f"unknown ({NOT_ON_PLAN}): "), ("unknown", "other", "unknown: "),
                  ("no", None, "no: "))
 _LONG_GROUPS = (("yes", None, "YES"), ("gated", None, "NEEDS APPROVAL"),
-                ("unknown", "needs_admin", f"UNKNOWN ({NEEDS_ADMIN})"), ("unknown", "other", "UNKNOWN"), ("no", None, "NO"))
+                ("unknown", "needs_admin", f"UNKNOWN ({NEEDS_ADMIN})"), ("unknown", "plan", f"UNKNOWN ({NOT_ON_PLAN})"),
+                ("unknown", "other", "UNKNOWN"), ("no", None, "NO"))
 
 
 def _in_group(cap: dict, status: str, reason: str | None) -> bool:
     if cap["status"] != status:
         return False
-    return reason is None or (cap.get("unknown_reason") == "needs_admin") == (reason == "needs_admin")
+    actual = cap.get("unknown_reason") if cap.get("unknown_reason") in REASON_TEXT else "other"
+    return reason is None or actual == reason
 MAX_SHORT_ALERTS = 2
 DETAILS_HINT = "Evidence for each line (file:line, endpoints, docs) and the full report: add --details."
 
@@ -340,6 +357,12 @@ def _short_roles(result: dict) -> list[str]:
     return lines
 
 
+# A change this plan does not allow, named in the short report's "not available" list.
+SHORT_UNAVAILABLE = {"default_branch_ruleset": "the default branch ruleset", "tag_ruleset": "the tag ruleset",
+                     "move_secrets_to_environment": "the environment with a required reviewer"}
+SHORT_REQUIRED_UNAVAILABLE = {"move_secrets_to_environment": "credentials behind a required reviewer"}
+
+
 def _short_change(change: dict) -> str:
     params = change.get("params") or {}
     if change["id"] == "default_branch_ruleset":
@@ -357,22 +380,30 @@ def _short_change(change: dict) -> str:
 def _short_recommendation(rec: dict) -> list[str]:
     lines = _wrap(rec["recommended_now"], "RECOMMENDED NOW: ", "  ")
     smallest = rec["smallest_role"]
+    blocked = any(c.get("available") is False for c in rec["required_changes"])
     if smallest and smallest != rec["role_now"]:
-        after = f"; move to it after {rec['condition']}" if rec["role_after_condition"] == smallest and rec["condition"] else ""
+        condition = "the required change below" if blocked else rec["condition"]
+        after = f"; move to it after {condition}" if rec["role_after_condition"] == smallest and condition else ""
         lines += _wrap(f"{smallest}{after}", "  Smallest role that covers the request: ", "    ")
     for change in rec["required_changes"]:
-        lines += _wrap(change["text"], "  - required: ", "    ")
+        text = (f"{SHORT_REQUIRED_UNAVAILABLE.get(change['id'], change['text'])} ({NOT_ON_PLAN})"
+                if change.get("available") is False else change["text"])
+        lines += _wrap(text, "  - required: ", "    ")
     return lines
 
 
 def _short_protections(protections: dict) -> list[str]:
-    changes = [_short_change(c) for c in protections["changes"]]
+    listed = list(protections["changes"])
     if protections["applies_to_recommended_role"]:
         head = f"PROTECTIONS for {protections['for_role']} (simulated; nothing was changed): "
     else:
-        changes = [_short_change(c) for c in protections["required_if_raised"]] + changes
+        listed = protections["required_if_raised"] + listed
         head = f"PROTECTIONS if ever raised to {protections['for_role']} (simulated; nothing was changed): "
-    text = "; ".join(changes) if changes else "none available for this configuration"
+    changes = [_short_change(c) for c in listed if c.get("available") is not False]
+    blocked = [SHORT_UNAVAILABLE.get(c["id"], c["text"]) for c in listed if c.get("available") is False]
+    text = "; ".join(changes) if changes or blocked else "none available for this configuration"
+    if blocked:
+        text += ("; " if changes else "") + f"{NOT_ON_PLAN} here, so left out: " + ", ".join(blocked)
     if protections["in_place"]:
         text += "; already in place: " + "; ".join(item["text"] for item in protections["in_place"])
     return _wrap(text, head, "  ")
@@ -382,12 +413,21 @@ def _short_unread(result: dict) -> list[str]:
     count = len(result["unread"])
     if not count:
         return ["COULD NOT READ: nothing from the endpoints this tool uses"]
-    admin = sum(1 for item in result["unread"] if item.get("status") == 403)  # HTTP 403
-    if admin:
-        text = f"{count} item(s), {admin} need admin to read; unknown never counts as safe (see --details)"
+    admin = sum(1 for item in result["unread"] if item.get("status") == 403 and not item.get("plan"))  # HTTP 403
+    plan = sum(1 for item in result["unread"] if item.get("status") == 403 and item.get("plan"))
+    parts = ([f"{admin} need admin to read"] if admin else []) + ([f"{plan} {NOT_ON_PLAN}"] if plan else [])
+    if parts:
+        text = f"{count} item(s), {', '.join(parts)}; unknown never counts as safe (see --details)"
     else:
         text = f"{count} item(s); unknown never counts as safe (listed with --details)"
     return _wrap(text, "COULD NOT READ: ", "  ")
+
+
+def _short_plan(result: dict) -> list[str]:
+    names = {"rulesets": "rulesets", "branch_rules": "branch rules", "classic_protection": "classic protection"}
+    items = [names.get(item.get("feature"), item["what"]) for item in result.get("plan_limited") or []]
+    return _wrap(", ".join(dict.fromkeys(items)) + "; none applies here",
+                 f"{NOT_ON_PLAN.upper()}: ", "  ") if items else []
 
 
 def render_short(result: dict) -> str:
@@ -398,7 +438,7 @@ def render_short(result: dict) -> str:
                       "this describes the configuration if it is.", "  ", "  ")
     sections = [head, _short_roles(result),
                 _short_recommendation(result["recommendation"]) + _short_protections(result["protections"])
-                + _residual_lines(result["residual_risk"]) + _short_unread(result),
+                + _residual_lines(result["residual_risk"]) + _short_unread(result) + _short_plan(result),
                 [DETAILS_HINT]]
     return sanitize("\n\n".join("\n".join(section) for section in sections))
 

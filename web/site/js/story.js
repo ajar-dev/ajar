@@ -52,10 +52,14 @@ export function combined(statuses) {
   for (const s of ['yes', 'unknown', 'gated']) if (statuses.includes(s)) return s;
   return statuses.length ? 'no' : 'unknown';
 }
+// GitHub's own "upgrade or make this repository public" answer: the plan lacks the feature, so reading as
+// an admin would not help. The core marks those reads with plan: true.
+export const notOnPlan = 'not available on this GitHub plan';
 function unreadReason(data) {
-  const unread = data?.unread || [];
-  if (unread.some(u => u?.status === 403 || u?.status === 404)) return 'some settings need an admin to read';
-  if (unread.length) return 'some settings could not be read';
+  const unread = data?.unread || [], plan = unread.filter(u => u?.plan === true), other = unread.filter(u => u?.plan !== true);
+  if (other.some(u => u?.status === 403 || u?.status === 404)) return plan.length ? `some settings need an admin to read and others are ${notOnPlan}` : 'some settings need an admin to read';
+  if (other.length) return 'some settings could not be read';
+  if (plan.length) return `some settings are ${notOnPlan}`;
   return 'the check could not tell';
 }
 
@@ -214,13 +218,15 @@ const stepText = {
 // that close a way to a credential; then the rest, in the result's order.
 export function adviceSteps(data, max = 3) {
   const r = data?.recommendation || {}, p = data?.protections || {}, steps = [];
-  if ((data?.unread || []).length) steps.push({ id: 'confirm_unread', what: 'Run the check yourself as an admin', why: 'some settings can only be read by an admin, and anything unconfirmed is treated as not safe.', command: `ajar check ${data.repository.full_name}` });
+  if ((data?.unread || []).some(u => u?.plan !== true)) steps.push({ id: 'confirm_unread', what: 'Run the check yourself as an admin', why: 'some settings can only be read by an admin, and anything unconfirmed is treated as not safe.', command: `ajar check ${data.repository.full_name}` });
   const all = [...new Map([...(r.required_changes || []), ...(p.required_if_raised || []), ...(p.changes || [])].map(c => [c.id, c])).values()];
   const rank = c => (r.required_changes || []).some(x => x.id === c.id) || c.required ? 0 : (c.effects || []).some(e => credentialIds.includes(e.id) && e.after !== e.before) ? 1 : 2;
   const ordered = all.map((c, i) => [c, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([c]) => c);
   for (const c of ordered) {
     const [what, why] = stepText[c.id]?.(c, data) || [title(String(c.text || 'Add the protection listed in the technical details')), c.limit ? `limit: ${c.limit}.` : 'see the technical details.'];
-    steps.push({ id: c.id, what, why });
+    // Never offered as if it could be applied: the plan does not allow it in this repository.
+    if (c.available === false) steps.push({ id: c.id, what: `${what}: ${notOnPlan}`, why: `${c.plan_note || 'this repository’s plan does not allow it'}.`, unavailable: true });
+    else steps.push({ id: c.id, what, why });
   }
   return first(steps, max);
 }

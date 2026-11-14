@@ -149,3 +149,20 @@ test('glossary: release tag, workflow, secret, environment and ruleset, each exp
   assert.ok(terms.every(t => t.tip.length > 20 && !/\b(OIDC|ref|YAML)\b/.test(t.tip)));
   assert.equal(parts.map(p => typeof p === 'string' ? p : p.text).join(''), 'A release tag starts the release workflow, which uses a secret; secrets, an environment and a ruleset.');
 });
+
+// Private repository on GitHub Free (tests/fixtures/unknowns-plan.json): GitHub's plan 403 on rulesets and
+// branch rules. The steps never offer those protections as if they could be applied.
+test('plan: protections the GitHub plan lacks read as not available, never as a step to apply', () => {
+  const plan = read('./fixtures/unknowns-plan.json');
+  assert.deepEqual(steps(plan), [
+    'Run the check yourself as an admin — some settings can only be read by an admin, and anything unconfirmed is treated as not safe.',
+    'Require a review before code reaches main: not available on this GitHub plan — rulesets and branch protection in a private repository need GitHub Pro, or a public repository.',
+    'Let only admins create release tags: not available on this GitHub plan — rulesets and branch protection in a private repository need GitHub Pro, or a public repository.',
+  ]);
+  assert.ok(adviceSteps(plan).filter(s => s.unavailable).every(s => !s.command));
+  // A plan-only unread read: no "run it as an admin" step, and the reason names the plan.
+  const only = copy(plan); only.unread = only.unread.map(u => ({ ...u, plan: true }));
+  assert.notEqual(adviceSteps(only)[0].id, 'confirm_unread');
+  assert.match(text(only), /because some settings are not available on this GitHub plan\./);
+  assert.match(text(plan), /because some settings need an admin to read\./);
+});

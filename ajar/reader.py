@@ -11,7 +11,7 @@ import re
 from datetime import datetime, timezone
 from urllib.parse import quote
 
-from .api import FATAL_KINDS, ApiResult, ReadStopped, gh_get
+from .api import FATAL_KINDS, ApiResult, ReadStopped, gh_get, plan_limited
 from .workflow_parser import parse_workflow
 
 # Always used with fullmatch, and \Z instead of $: "$" would also accept a newline at the end.
@@ -38,22 +38,39 @@ class _Reader:
         self.base = f"repos/{full_name}"
         self.get = get
         self.unread: list[dict] = []
+        self.plan_limited: list[dict] = []
+        self.public = True  # set from the repository data; until then no 403 is read as a plan limit
 
-    def fetch(self, what: str, path: str, paginate: bool = False) -> ApiResult:
+    def fetch(self, what: str, path: str, paginate: bool = False, feature: str | None = None) -> ApiResult:
         result = self.get(path, paginate=paginate)
-        if not result.ok:
+        if not result.ok and not self.absent_on_plan(what, result, feature):
             self.record_failure(what, result)
         return result
+
+    def absent_on_plan(self, what: str, result: ApiResult, feature: str | None) -> bool:
+        """The plan's 403 on a feature whose absence is itself the answer (rulesets, branch protection): per the
+        docs they exist only in public repositories on GitHub Free, so none can apply. Recorded apart, not unread."""
+        if feature is None or self.public or not plan_limited(result):
+            return False
+        self.plan_limited.append({"what": what, "feature": feature, "endpoint": result.endpoint,
+                                  "status": result.status, "reason": result.error})
+        return True
+
+    def has_plan_limit(self, feature: str) -> bool:
+        return any(item["feature"] == feature for item in self.plan_limited)
 
     def record_failure(self, what: str, result: ApiResult) -> None:
         if result.kind in FATAL_KINDS:
             raise ReadStopped(result)
-        self.unread.append({
+        item = {
             "what": what,
             "endpoint": result.endpoint,
             "status": result.status,
             "reason": result.error,
-        })
+        }
+        if not self.public and plan_limited(result):
+            item["plan"] = True  # the plan lacks this feature here; admin rights would not change the answer
+        self.unread.append(item)
 
     def contents_readable(self, ref: str) -> bool:
         """Does a content read of this repository, at this ref, work? Proves that a 404 inside it is an absence."""
@@ -147,9 +164,10 @@ class _Reader:
         return environments
 
     def rulesets(self) -> list[dict] | None:
-        listed = self.fetch("rulesets", f"{self.base}/rulesets?includes_parents=true&per_page=100", True)
+        listed = self.fetch("rulesets", f"{self.base}/rulesets?includes_parents=true&per_page=100", True,
+                            feature="rulesets")
         if not listed.ok:
-            return None
+            return [] if self.has_plan_limit("rulesets") else None
         rulesets = []
         for raw in listed.data or []:
             endpoint = f"{self.base}/rulesets/{raw['id']}"
@@ -174,7 +192,8 @@ class _Reader:
         encoded = quote(branch, safe="")
         summary = self.fetch(f"branch {branch}", f"{self.base}/branches/{encoded}")
         rules = self.fetch(f"active rules on branch {branch}", f"{self.base}/rules/branches/{encoded}?per_page=100",
-                           True)
+                           True, feature="branch_rules")
+        no_rules = not rules.ok and self.has_plan_limit("branch_rules")
         info = {
             "name": branch,
             "endpoint": f"GET /{self.base}/branches/{branch}",
@@ -183,7 +202,7 @@ class _Reader:
             "protection": None,
             "active_rules": ([{"type": r.get("type"), "ruleset_id": r.get("ruleset_id"),
                                "parameters": r.get("parameters")} for r in rules.data]
-                             if rules.ok else None),
+                             if rules.ok else [] if no_rules else None),
         }
         if info["protected"]:  # details need admin rights and may come back 403
             detail = self.get(f"{self.base}/branches/{encoded}/protection", paginate=False)
@@ -198,8 +217,9 @@ class _Reader:
                     "requires_status_checks": "required_status_checks" in detail.data,
                     "restricts_pushers": "restrictions" in detail.data,
                 }
-            elif no_classic_protection(detail):
-                # A known state: GitHub says so itself; `protected` comes from rulesets alone.
+            elif no_classic_protection(detail) or \
+                    self.absent_on_plan(f"classic protection of branch {branch}", detail, "classic_protection"):
+                # A known state: GitHub says so itself (no classic protection, or none on this plan here).
                 info["protection"] = dict(NO_CLASSIC_PROTECTION)
             else:
                 self.record_failure(f"classic protection of branch {branch}", detail)
@@ -261,6 +281,7 @@ def read_repository(full_name: str, get=gh_get) -> dict:
         "allow_forking": data.get("allow_forking"),
         "archived": data.get("archived"),
     }
+    reader.public = data.get("visibility") == "public"
     if not branch:
         reader.unread.append({"what": "default branch", "endpoint": snapshot["repo"]["endpoint"],
                               "status": 200, "reason": "the repository reports no default branch"})
@@ -284,4 +305,6 @@ def read_repository(full_name: str, get=gh_get) -> dict:
     if actions.ok:
         snapshot["actions"] = {"enabled": actions.data.get("enabled"),
                                "endpoint": f"GET /{reader.base}/actions/permissions"}
+    if reader.plan_limited:  # only when present, so results without it keep their exact shape
+        snapshot["plan_limited"] = reader.plan_limited
     return snapshot

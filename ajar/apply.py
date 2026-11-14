@@ -41,6 +41,7 @@ CUSTOM_POLICY = {"protected_branches": False, "custom_branch_policies": True}
 EXIT_CANCELLED = 1
 EXIT_NOT_ADMIN = 9
 EXIT_WRITE_FAILED = 10
+EXIT_NOT_ON_PLAN = 11
 
 ORDER = ("default_branch_ruleset", "tag_ruleset", "move_secrets_to_environment", "immutable_releases")
 SKIP_LABELS = {
@@ -387,6 +388,25 @@ def suggested_patch(repo: str, snapshot: dict, jobs: list[str], get) -> dict:
     return {"text": text or None, "left_to_maintainer": left}
 
 
+PLAN_NAMES = {"default_branch_ruleset": "the default branch ruleset", "tag_ruleset": "the tag ruleset",
+              "move_secrets_to_environment": "the environment with a required reviewer"}
+
+
+def plan_refusal(repo: str, changes: list[dict]) -> dict | None:
+    """The error object when the check finds that this GitHub plan does not allow a recommended change here.
+    Refused as a whole, before any write: half of the protections would read as safer than it is."""
+    blocked = [c for c in changes if c.get("available") is False]
+    if not blocked:
+        return None
+    notes: dict[str, list[str]] = {}
+    for change in blocked:
+        notes.setdefault(change["plan_note"], []).append(PLAN_NAMES.get(change["id"], change["text"]))
+    why = "; ".join(f"{' and '.join(names)}: {note}" for note, names in notes.items())
+    return _fail("not_on_plan", f"Not available on this GitHub plan: {why}. GitHub answered the check's reads "
+                 f"of {repo} with \"Upgrade to GitHub Pro or make this repository public to enable this feature\", "
+                 "so Ajar did not try any of the recommended changes. Nothing was changed.", EXIT_NOT_ON_PLAN, repo)
+
+
 def _manual_steps(change: dict, patch: dict) -> dict:
     params = change.get("params") or {}
     return {"environment": ENVIRONMENT, "secrets": list(params.get("secrets") or []),
@@ -405,6 +425,9 @@ def prepare(repo: str, intent: str = DEFAULT_INTENT, get=gh_get, on_read_start=N
     snapshot = before["snapshot"]
     steps, skipped, manual = [], [], None
     planned = {change["id"]: (change, role) for change, role in _changes(snapshot, intent)}
+    refused = plan_refusal(repo, [change for change, _ in planned.values()])
+    if refused:
+        return refused
     for change_id in ORDER:
         if change_id not in planned:
             skipped.append({"id": change_id, "text": SKIP_LABELS[change_id] + " (skipped)"})

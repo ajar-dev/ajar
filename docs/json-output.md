@@ -22,8 +22,9 @@ The same object comes back, with no printing, from `ajar.core.check_repository(r
 - `alerts`: `[{message, evidence}]`.
 - `recommendation`: see below.
 - `protections`: see below.
-- `residual_risk`: `{role, text}`. `role` is the role it applies to, or null when no role is recommended.
-- `unread`: `[{what, endpoint, status, reason}]`, every read that failed. `status` is the HTTP status, or null.
+- `residual_risk`: `{role, text}`. `role` is the role it applies to, or null when no role is recommended. With `plan_excluded` (list of change ids) only when some changes were left out of the simulation because this GitHub plan does not allow them here (see `available` under Changes).
+- `unread`: `[{what, endpoint, status, reason}]`, every read that failed. `status` is the HTTP status, or null. `plan: true` is added (only then) when the read is a 403 with GitHub's plan text on a repository that is not public (see below): admin rights would not change the answer.
+- `plan_limited`: present only when GitHub answered with its plan 403 on a feature whose absence is itself the answer: `[{what, feature, endpoint, status, reason}]`, `feature` one of `rulesets`, `branch_rules`, `classic_protection`. These are not in `unread`: the feature cannot exist here, so the calculation reads it as "none applies" (rulesets `[]`, branch rules `[]`, no classic protection).
 - `not_visible`: list of things this kind of read cannot see.
 - `snapshot`: the raw configuration read. Pass it back with `check --snapshot FILE` to repeat the analysis with no network. Same fields as `ajar/reader.py` builds.
 
@@ -61,7 +62,11 @@ Capability `status`:
 Capability `unknown_reason`:
 - `null` when `status` is not `unknown`.
 - `needs_admin`: every read behind this item failed with HTTP 403 (the account running the check lacks admin access), and nothing else about it is uncertain. The terminal says "needs admin to read".
-- `other`: any other unknown (a read that failed in another way, an expression or pattern that cannot be resolved, a rule the tool does not model, or a 403 mixed with one of these).
+- `plan`: every read behind this item failed with GitHub's plan 403 (`unread[].plan: true`), and nothing else about it is uncertain. The terminal and the site say "not available on this GitHub plan".
+- `other`: any other unknown (a read that failed in another way, an expression or pattern that cannot be resolved, a rule the tool does not model, a 403 mixed with one of these, or a mix of plan and permission 403s).
+
+### GitHub's plan 403
+On a repository that is not public, GitHub answers some reads with HTTP 403 and the message "Upgrade to GitHub Pro or make this repository public to enable this feature." (read on 14/11/2026 from `rulesets`, `rules/branches/{branch}` and `branches/{branch}/protection` of a private repository on GitHub Free; the tool also accepts "GitHub Team"/"GitHub Enterprise" in that sentence). The docs: rulesets and protected branches exist in private repositories only on GitHub Pro, Team and Enterprise Cloud; environments in private repositories need GitHub Pro (users) or Team (organizations), and their rules are ignored on GitHub Free; required reviewers in private repositories are not on GitHub Free, Pro or Team. Any other 403 (for example "Resource not accessible by personal access token") stays `needs_admin`. On a public repository the plan text is never treated specially.
 
 ## Evidence
 Each item has a `kind`:
@@ -98,6 +103,7 @@ Used in `required_changes`, `protections.changes` and `protections.required_if_r
 - `params`: machine-readable details of the change, for example `{secrets, jobs, only_workflow_token}` or `{patterns, bypass_actors}`. For `move_secrets_to_environment`, `only_workflow_token` is true when the jobs have no stored secret (only the workflow's own token and OIDC): then the text asks to put the job itself behind a required reviewer instead of moving credentials.
 - `effects`: `[{id, summary, before, after}]`, the capabilities this change alone improves, recomputed by simulation.
 - `evidence`: list of evidence.
+- `available`: present (and false) only when this GitHub plan does not allow the change here, after GitHub's plan 403. Then `plan_note` says what it needs (for example "rulesets and branch protection in a private repository need GitHub Pro, or a public repository"), `effects` is empty, and the change is left out of the simulation and the residual risk. `ajar apply` refuses before writing anything (exit code 11). Immutable releases is never marked: the docs do not limit it by plan, and it was read on such a repository.
 
 ## `protections`
 - `for_role`: the role these reduce the risk of.

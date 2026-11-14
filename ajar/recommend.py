@@ -3,8 +3,10 @@ from __future__ import annotations
 
 import copy
 
-from .capabilities import (DOC_ENVS, DOC_IMMUTABLE, DOC_IMMUTABLE_ENABLE, DOC_ROLES, ROLES, SEVERITY, UNIVERSAL_TAG_PATTERNS,
-                           analyze, doc_ev, job_gate, ruleset_patterns, version_tag_patterns)
+from .capabilities import (DOC_ENVS, DOC_IMMUTABLE, DOC_IMMUTABLE_ENABLE, DOC_MANAGE_ENVS, DOC_PROTECTED, DOC_ROLES,
+                           DOC_RULESETS, ENVIRONMENTS_PLAN, PROTECTED_PLAN, REVIEWERS_PLAN, ROLES, RULESETS_PLAN,
+                           SEVERITY, UNIVERSAL_TAG_PATTERNS, analyze, doc_ev, job_gate, on_free_private,
+                           ruleset_patterns, version_tag_patterns)
 
 DEFAULT_INTENT = "prepare-release"
 # Fixed intents. In prepare-release, publishing stays with the maintainer.
@@ -81,6 +83,31 @@ def _few(items, limit=3):
     return f"{', '.join(items[:limit])} and {len(items) - limit} more"
 
 
+def plan_notes(snapshot):
+    """Change id -> why this GitHub plan does not allow it here. Empty unless GitHub answered with its plan
+    403 (a repository that is not public, on GitHub Free). Immutable releases is not limited by plan in the
+    docs and was read on such a repository, so it never appears here."""
+    if not on_free_private(snapshot):
+        return {}
+    if snapshot["repo"].get("owner_type") == "User":
+        rules = "rulesets and branch protection in a private repository need GitHub Pro, or a public repository"
+        reviewers = ("required reviewers in a private repository are not on GitHub Free or GitHub Pro; "
+                     "they need a public repository")
+    else:
+        rules = ("rulesets and branch protection in a private repository need GitHub Team or GitHub Enterprise "
+                 "Cloud, or a public repository")
+        reviewers = "required reviewers in a private repository need GitHub Enterprise Cloud, or a public repository"
+    rules_docs = [doc_ev(DOC_RULESETS, RULESETS_PLAN), doc_ev(DOC_PROTECTED, PROTECTED_PLAN)]
+    reviewer_docs = [doc_ev(DOC_MANAGE_ENVS, ENVIRONMENTS_PLAN), doc_ev(DOC_ENVS, REVIEWERS_PLAN)]
+    return {"default_branch_ruleset": (rules, rules_docs), "tag_ruleset": (rules, rules_docs),
+            "move_secrets_to_environment": (reviewers, reviewer_docs)}
+
+
+def available(plan):
+    """The changes this plan allows: only these enter the simulation and the residual risk."""
+    return [item for item in plan if item.get("available") is not False]
+
+
 def _hardening_plan(snapshot, analysis, role):
     caps = _caps(analysis, role)
     plan = []
@@ -151,6 +178,11 @@ def _hardening_plan(snapshot, analysis, role):
                         + [doc_ev(DOC_IMMUTABLE, "Only the assets and tag are locked."),
                            doc_ev(DOC_IMMUTABLE_ENABLE, "immutability will only apply to future releases")],
         })
+    notes = plan_notes(snapshot)
+    for item in plan:  # keys only when the plan says no, so other results keep their exact shape
+        if item["id"] in notes:
+            note, docs = notes[item["id"]]
+            item.update(available=False, plan_note=note, evidence=item["evidence"] + docs)
     return plan
 
 
@@ -212,6 +244,9 @@ def _with_effects(snapshot, analysis, plan, role):
     """Measure each change alone by recomputing, rather than asserting what it does."""
     before = _caps(analysis, role)
     for item in plan:
+        if item.get("available") is False:  # not simulated: the plan does not allow it here
+            item["effects"] = []
+            continue
         after = _caps(analyze(apply_hardening(snapshot, [item])), role)
         item["effects"] = [{"id": c, "summary": before[c]["summary"], "before": before[c]["status"],
                             "after": after[c]["status"]}
@@ -286,8 +321,8 @@ def recommend(snapshot, intent=DEFAULT_INTENT):
     plan, simulation, residual = [], None, None
     if role_exists:
         plan = _with_effects(snapshot, analysis, _hardening_plan(snapshot, analysis, covering), covering)
-        after = analyze(apply_hardening(snapshot, plan))
-        required_only = analyze(apply_hardening(snapshot, [i for i in plan if i["required"]]))
+        after = analyze(apply_hardening(snapshot, available(plan)))
+        required_only = analyze(apply_hardening(snapshot, [i for i in available(plan) if i["required"]]))
         remaining = _high_risk(after, covering)
         simulation = {
             "role": covering,
@@ -312,18 +347,23 @@ def recommend(snapshot, intent=DEFAULT_INTENT):
             residual = "triage can still close, label and assign issues and pull requests; it reaches no code, tag, release or secret."
         elif covering is None:
             residual_role = "write"
-            residual = _residual_risk(analyze(apply_hardening(snapshot, raised_plan)), "write", ruleset_patterns(version_tag_patterns(snapshot)))
+            residual = _residual_risk(analyze(apply_hardening(snapshot, available(raised_plan))), "write",
+                                      ruleset_patterns(version_tag_patterns(snapshot)))
     in_place = [{"id": key, "text": text} for key, text in PROTECTION_LABELS.items()
                 if key not in {item["id"] for item in planned_for}]
 
     open_reads = [u["what"] for u in analysis["unread"]]
-    if decision == "harden_first":
+    blocked_required = any(i["required"] and i.get("available") is False for i in plan)
+    if decision == "harden_first" and blocked_required:
+        condition = "applying the required changes, which are not available on this GitHub plan here"
+    elif decision == "harden_first":
         condition = "applying the required changes"
         if simulation and not simulation["required_changes_clear_high_risk"]:
             condition += " and confirming what could not be read"
     elif decision == "confirm_first":
         condition = "confirming what could not be read"
-        condition += ("; the required change applies if it is confirmed" if any(i["required"] for i in plan)
+        condition += ("; the required change is not available on this GitHub plan here" if blocked_required
+                      else "; the required change applies if it is confirmed" if any(i["required"] for i in plan)
                       else "; no configuration change is a precondition")
     else:
         condition = None
@@ -343,7 +383,9 @@ def recommend(snapshot, intent=DEFAULT_INTENT):
                     "with no triage or maintain, and a person with no role cannot see the repository or fork it. "
                     "So the smallest possible role is collaborator (write)"
                     + (", which goes past this request" if covering == "write" and "push_branches" not in tasks else "")
-                    + ", with the protections. Smaller roles would require moving the repository to an organization.")
+                    + ", with the protections. Smaller roles would require moving the repository to an organization."
+                    + (" Some of those protections are not available on this GitHub plan here."
+                       if len(available(planned_for)) < len(planned_for) else ""))
         elif not public:
             text = ("this repository is not public and the roles that exist here could not be confirmed; "
                     "a person with no role cannot see the repository or fork it.")
