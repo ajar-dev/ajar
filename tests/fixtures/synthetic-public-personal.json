@@ -71,6 +71,12 @@
     "total_count": 1
    }
   },
+  "repos/acme-demo/public-app/environments/github-pages/deployment_protection_rules": {
+   "body": {
+    "custom_deployment_protection_rules": [],
+    "total_count": 0
+   }
+  },
   "repos/acme-demo/public-app/environments/github-pages/secrets?per_page=100": {
    "http_status": 403,
    "stderr": "gh: Resource not accessible by personal access token (HTTP 403)"

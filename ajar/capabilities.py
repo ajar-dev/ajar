@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import fnmatch
 import re
+from urllib.parse import quote
 
 DOC_ROLES = ("https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/"
              "managing-repository-roles/repository-roles-for-an-organization")
@@ -244,8 +245,105 @@ def _branch_probes(trigger):
     return [PROBE_BRANCH]
 
 
-def job_gate(snapshot, workflow, job):
-    """open|gated|unknown for the secrets of a job, based on its environment."""
+def _plain_glob(pattern, any_char):
+    """A regex for a pattern made only of literal characters and `*` (where `*` stays inside one path segment
+    and a run of `**` is `any_char`), or None when it has anything else: a pattern not modeled."""
+    if re.search(r"[?\[\]{}\\!+]", pattern or "") or not pattern:
+        return None
+    parts = re.split(r"(\*+)", pattern)
+    return re.compile("".join((any_char if p.startswith("**") else "[^/]*") if p.startswith("*") else re.escape(p)
+                              for p in parts))
+
+
+def environment_allows_branch(environment, branch):
+    """Do an environment's read branch rules let `branch` deploy? True, False, or None (a rule not modeled).
+    Docs: name patterns use fnmatch, and "Wildcard characters will not match /", so `*` never crosses a
+    slash here, even in a run (the narrower reading: a wrong "allows" would be a wrong YES)."""
+    unmodeled = False
+    for rule in environment.get("branch_patterns") or []:
+        if rule.get("type") == "tag":
+            continue
+        regex = _plain_glob(rule.get("name"), "[^/]*")
+        if rule.get("type") != "branch" or regex is None:
+            unmodeled = True
+        elif regex.fullmatch(branch):
+            return True
+    return None if unmodeled else False
+
+
+def fires_on_default_push(trigger, branch):
+    """Does this trigger fire on a push to the default branch? Only the plain cases are modeled (no filter, or
+    a branch filter that names it with literals and `*`); anything else counts as "not shown", never as yes."""
+    if trigger.get("event") != "push" or "branches_ignore" in trigger:
+        return False
+    if "branches" not in trigger:
+        return "tags" not in trigger and "tags_ignore" not in trigger  # a tag filter alone: tag pushes only
+    patterns = trigger["branches"] or []
+    if any(p.startswith("!") for p in patterns):
+        return False
+    return any((regex := _plain_glob(p, ".*")) is not None and regex.fullmatch(branch) for p in patterns)
+
+
+DEPLOY_WITHOUT_APPROVAL = "{role} can start this deploy without approval"
+
+
+def branch_only_gate(snapshot, environment, role, trigger):
+    """A job whose environment only limits branches/tags, reached by `role` through a push trigger.
+    open only when every condition was read and holds: no required reviewer, no custom protection rule,
+    branch rules that include the default branch, the trigger fires on a push to it, and `role` can push
+    to it directly (rulesets and classic protection read, nothing stops it). Otherwise unknown, with the
+    condition that failed named (a read: `_unread`; anything else: `_vague`)."""
+    name, endpoint = environment["name"], environment["endpoint"]
+    repo = snapshot["repo"]
+    branch = repo["default_branch"]
+    env_ep = f"GET /repos/{repo['full_name']}/environments/{quote(name, safe='')}"
+    limited = f"'{name}' only limits branches/tags, with no required reviewer"
+    policy = environment.get("branch_policy") or {}
+    if role not in PUSH_ROLES or not fires_on_default_push(trigger, branch):
+        return "unknown", [vague(api_ev(endpoint, f"{limited}; effect not guaranteed"))]
+    if not policy.get("custom_branch_policies"):
+        return "unknown", [vague(api_ev(endpoint, f"{limited} (protected branches only); effect not calculated"))]
+    if environment.get("branch_patterns") is None:
+        return "unknown", [gap(api_ev(f"{env_ep}/deployment-branch-policies",
+                                      f"{limited}; its branch/tag rules were not read"))]
+    allows = environment_allows_branch(environment, branch)
+    if allows is None:
+        return "unknown", [vague(api_ev(f"{env_ep}/deployment-branch-policies",
+                                        f"{limited}; a branch rule could not be resolved; effect not calculated"))]
+    if not allows:
+        return "unknown", [vague(api_ev(endpoint, f"{limited}; effect not guaranteed"))]
+    # The reason (what failed, or the conclusion) comes first: it is the line the report shows.
+    evidence = [api_ev(endpoint, f"'{name}' has no required reviewer"),
+                api_ev(f"{env_ep}/deployment-branch-policies", f"'{name}' branch rules allow {branch}")]
+    custom = environment.get("custom_rules")
+    if custom is None:
+        return "unknown", [gap(api_ev(f"{env_ep}/deployment_protection_rules",
+                                      f"{limited}, allowing {branch}; its custom deployment protection rules "
+                                      "were not read"))] + evidence
+    if custom:
+        return "unknown", [vague(api_ev(f"{env_ep}/deployment_protection_rules",
+                                        f"{limited}, allowing {branch}, but it has {len(custom)} custom deployment "
+                                        "protection rule(s), decided by an app; effect not calculated"))] + evidence
+    evidence.append(api_ev(f"{env_ep}/deployment_protection_rules", f"'{name}' has no custom deployment protection rule"))
+    if snapshot.get("rulesets") is None:
+        return "unknown", [gap(api_ev(f"GET /repos/{repo['full_name']}/rulesets",
+                                      f"{limited}, allowing {branch}; rulesets not read, so a push to {branch} "
+                                      "is not confirmed"))] + evidence
+    push, push_evidence, _ = default_push_state(snapshot, role)
+    if push == "unknown":
+        failed = [e for e in push_evidence if e.get("_unread") or e.get("_vague")]
+        return "unknown", failed + evidence + [e for e in push_evidence if e not in failed]
+    if push != "yes":
+        return "unknown", [vague(api_ev(endpoint, f"{limited}; {role} cannot push to {branch} directly; "
+                                                  "effect not guaranteed"))] + evidence + push_evidence
+    return "open", [api_ev(endpoint, f"'{name}' only limits branches/tags, allowing {branch}, with no required "
+                                     f"reviewer; {role} can push to {branch} directly, and the push fires this job: "
+                                     + DEPLOY_WITHOUT_APPROVAL.format(role=role))] + evidence + push_evidence
+
+
+def job_gate(snapshot, workflow, job, role=None, trigger=None):
+    """open|gated|unknown for the secrets of a job, based on its environment. With `role` and `trigger` (a
+    branch push the role makes), an environment that only limits branches is measured against that push."""
     path = workflow["path"]
     name = job.get("environment")
     if job.get("environment_line") is None:
@@ -273,9 +371,12 @@ def job_gate(snapshot, workflow, job):
         evidence.append(api_ev(environment["endpoint"], f"'{name}' needs approval from a required reviewer"))
         return "gated", evidence
     if environment.get("branch_policy"):
-        evidence.append(vague(api_ev(environment["endpoint"],
-                                     f"'{name}' only limits branches/tags, with no required reviewer; effect not guaranteed")))
-        return "unknown", evidence
+        if role is None:
+            evidence.append(vague(api_ev(environment["endpoint"],
+                                         f"'{name}' only limits branches/tags, with no required reviewer; effect not guaranteed")))
+            return "unknown", evidence
+        gate, gate_evidence = branch_only_gate(snapshot, environment, role, trigger)
+        return gate, evidence + gate_evidence
     evidence.append(api_ev(environment["endpoint"], f"'{name}' has no required reviewer and no branch/tag limit"))
     return "open", evidence
 
@@ -348,7 +449,10 @@ def automation_paths(snapshot, role):
             for kind, trigger_status, trigger_evidence in fired:
                 for job in workflow.get("jobs", []):
                     credentials = _job_credentials(workflow, job)
-                    gate, gate_evidence = job_gate(snapshot, workflow, job)
+                    # Only a branch push is measured against an environment's branch rules: a tag, a manual
+                    # run or another event runs on a ref this model does not tie to the default branch.
+                    gate, gate_evidence = job_gate(snapshot, workflow, job,
+                                                   *((role, trigger) if kind == "branch" else ()))
                     if trigger_status == "no" or not credentials:
                         status = trigger_status
                     elif gate == "gated":

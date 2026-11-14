@@ -1,8 +1,11 @@
 """A public repository on a personal account, read with a fine-grained token that lacks some read permissions.
 
 Fixture: tests/fixtures/synthetic-public-personal.json (acme-demo/public-app). The GitHub Pages deploy job
-can write and sign (OIDC) in an environment that only limits branches; four reads answer HTTP 403:
-environment secrets, repository secrets, immutable releases and whether Actions is enabled.
+can write and sign (OIDC) in an environment that only limits branches (to main); four reads answer HTTP 403:
+environment secrets, repository secrets, immutable releases and whether Actions is enabled. Everything the
+deploy depends on was read, and write can push to main directly, so write can start the deploy without
+approval (BranchOnlyDeployTests). TwoReasonsTests keeps the environment limited to tags (v*): the deploy
+stays unknown there, as before.
 """
 import json
 import re
@@ -42,15 +45,29 @@ def by_what(result):
     return {item["what"]: item for item in result["unread"]}
 
 
+POLICIES = f"repos/{REPO}/environments/github-pages/deployment-branch-policies?per_page=100"
+CUSTOM_RULES = f"repos/{REPO}/environments/github-pages/deployment_protection_rules"
+TOKEN_403 = {"http_status": 403, "stderr": "gh: Resource not accessible by personal access token (HTTP 403)"}
+
+
+def policies(*rules):
+    return {POLICIES: {"body": {"total_count": len(rules),
+                                "branch_policies": [{"name": n, "type": t} for n, t in rules]}}}
+
+
+TAG_ONLY = policies(("v*", "tag"))
+
+
 class TwoReasonsTests(unittest.TestCase):
     """The required change and the failed reads are two reasons, said apart."""
 
     @classmethod
     def setUpClass(cls):
-        cls.result = run("--json")
+        responses = answers(**TAG_ONLY)
+        cls.result = run("--json", responses=responses)
         cls.rec = cls.result["recommendation"]
-        cls.short = run()
-        cls.details = run("--details")
+        cls.short = run(responses=responses)
+        cls.details = run("--details", responses=responses)
 
     def test_same_decision_and_role_as_before(self):
         self.assertEqual((self.rec["decision"], self.rec["smallest_role"], self.rec["role_now"]),
@@ -110,7 +127,7 @@ class TwoReasonsTests(unittest.TestCase):
 
     def test_impacts_are_measured_not_asserted(self):
         """With the four reads answered in their safest form, the recommendation is what the impacts said."""
-        safest = answers(**{
+        safest = answers(**TAG_ONLY, **{
             f"repos/{REPO}/actions/permissions": {"body": {"enabled": True}},
             f"repos/{REPO}/actions/secrets?per_page=100": {"body": {"total_count": 0, "secrets": []}},
             f"repos/{REPO}/environments/github-pages/secrets?per_page=100": {"body": {"total_count": 0, "secrets": []}},
@@ -122,7 +139,7 @@ class TwoReasonsTests(unittest.TestCase):
         self.assertEqual(rec["condition"], "applying the required change")  # only the required change is left
         self.assertEqual(rec["waiting_for"]["reads"], [])
         self.assertEqual(rec["simulation"]["still_open"], [])
-        off = answers(**{f"repos/{REPO}/actions/permissions": {"body": {"enabled": False}}})
+        off = answers(**TAG_ONLY, **{f"repos/{REPO}/actions/permissions": {"body": {"enabled": False}}})
         self.assertEqual(run("--json", responses=off)["recommendation"]["decision"], "grant_now")
 
     def test_roles_say_the_token_not_admin(self):
@@ -204,6 +221,7 @@ class WhoCanReadTests(unittest.TestCase):
         expected = {"/actions/secrets": "Secrets: read", "/actions/organization-secrets": "Secrets: read",
                     "/environments/x/secrets": "Environments: read", "/environments": "Actions: read",
                     "/environments/x/deployment-branch-policies": "Actions: read",
+                    "/environments/x/deployment_protection_rules": "Actions: read",
                     "/actions/workflows": "Actions: read", "/actions/permissions": "Administration: read",
                     "/immutable-releases": "Administration: read", "/branches/main/protection": "Administration: read",
                     "/branches/main": "Contents: read", "/rules/branches/main": "Metadata: read",

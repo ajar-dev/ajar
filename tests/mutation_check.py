@@ -102,6 +102,39 @@ MUTATIONS = [
     ("plano: grant_now sem aviso de write sem proteção", REC, 'elif decision == "grant_now" and simulation:', "elif False:"),
     ("plano: aviso no grant_now some da saída curta", REPORT, '"RECOMMENDED NOW: ", "  ")\n    if rec.get("plan_warning"):',
      '"RECOMMENDED NOW: ", "  ")\n    if False:'),
+    # Environment that only limits branches, reached by write's own push to the default branch.
+    ("deploy: regra de branch vale para qualquer gatilho", CAP, '*((role, trigger) if kind == "branch" else ())',
+     "*(role, trigger)"),
+    ("deploy: gatilho que não roda na branch padrão conta", CAP,
+     'if role not in PUSH_ROLES or not fires_on_default_push(trigger, branch):', "if role not in PUSH_ROLES:"),
+    ("deploy: protected branches only conta como regra lida", CAP,
+     'if not policy.get("custom_branch_policies"):\n        return "unknown"', 'if False:\n        return "unknown"'),
+    ("deploy: regras de branch não lidas viram vagas", CAP,
+     'if environment.get("branch_patterns") is None:\n        return "unknown", [gap(',
+     'if False:\n        return "unknown", [gap('),
+    ("deploy: padrão não modelado conta como permitido", CAP, "return None if unmodeled else False",
+     "return True if unmodeled else False"),
+    ("deploy: regra de tag conta como branch", CAP, 'if rule.get("type") == "tag":\n            continue', "if False:\n            continue"),
+    ("deploy: * do environment passa da barra", CAP, 'regex = _plain_glob(rule.get("name"), "[^/]*")',
+     'regex = re.compile(fnmatch.translate(rule.get("name") or ""))'),
+    ("deploy: regras custom não lidas contam como nenhuma", CAP, "if custom is None:\n        return", "if False:\n        return"),
+    ("deploy: regra custom ignorada", CAP, "if custom:\n        return", "if False:\n        return"),
+    ("deploy: rulesets ilegíveis ignorados", CAP,
+     'if snapshot.get("rulesets") is None:\n        return "unknown", [gap(api_ev(f"GET /repos/{repo[\'full_name\']}/rulesets"',
+     'if False:\n        return "unknown", [gap(api_ev(f"GET /repos/{repo[\'full_name\']}/rulesets"'),
+    ("deploy: push bloqueado ignorado", CAP, 'if push != "yes":\n        return "unknown", [vague(',
+     'if False:\n        return "unknown", [vague('),
+    ("deploy: filtro só de tag dispara na branch", CAP,
+     'return "tags" not in trigger and "tags_ignore" not in trigger', "return True"),
+    ("deploy: filtro negado ignorado", CAP, 'if any(p.startswith("!") for p in patterns):\n        return False',
+     "if False:\n        return False"),
+    ("deploy: leitor não lê regras custom", READ, 'if policy and policy.get("custom_branch_policies") and not reviewers:',
+     "if False:"),
+    ("deploy: regras custom ilegíveis viram vazias", READ, "custom_rules = None\n            if policy",
+     "custom_rules = []\n            if policy"),
+    ("deploy: motivo do desconhecido some do topo", CAP,
+     '        failed = [e for e in push_evidence if e.get("_unread") or e.get("_vague")]\n',
+     '        failed = []\n'),
     ("revisão: palavra acusatória passa", SIG, "words = forbidden_words(written)", "words = []"),
     ("revisão: trecho inventado passa", SIG, 'if not excerpt_in_text(item["excerpt"], request_text):', "if False:"),
     ("revisão: tipo de sinal fora da lista passa", SIG, 'if item["type"] not in SIGNAL_TYPES:', "if False:"),
@@ -274,6 +307,21 @@ MUTATIONS = [
 ]
 
 
+# Everything the suite reads (tests/test_cli.py reads CLAUDE.md; tests/test_site_panel.py, tools/ and the
+# site's panel data).
+COPY_DIRS = ("ajar", "tests", "results", "docs", "data", "tools", "web/site/data")
+COPY_FILES = ("pyproject.toml", "CLAUDE.md")
+
+
+def _copy(work: Path) -> Path:
+    work.mkdir()
+    for name in COPY_DIRS:
+        shutil.copytree(ROOT / name, work / name, ignore=shutil.ignore_patterns("__pycache__"))
+    for name in COPY_FILES:
+        shutil.copy(ROOT / name, work / name)
+    return work
+
+
 def suite_passes(cwd: Path) -> bool:
     proc = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-t", "."],
                           cwd=cwd, capture_output=True, text=True)
@@ -290,12 +338,13 @@ def main() -> int:
         return 1
     problems = 0
     with tempfile.TemporaryDirectory() as tmp:
+        # The copy must pass on its own before any mutation counts: a copy missing a file the suite reads
+        # would fail every time, and every mutation would look detected.
+        if not suite_passes(_copy(Path(tmp) / "baseline")):
+            print("A suíte não passa na cópia sem mutação (falta arquivo na cópia?); nada foi medido.")
+            return 1
         for index, (label, relative, old, new) in enumerate(selected, start=1):
-            work = Path(tmp) / str(index)
-            work.mkdir()
-            for name in ("ajar", "tests", "results", "docs", "data"):
-                shutil.copytree(ROOT / name, work / name, ignore=shutil.ignore_patterns("__pycache__"))
-            shutil.copy(ROOT / "pyproject.toml", work / "pyproject.toml")
+            work = _copy(Path(tmp) / str(index))
             target = work / relative
             source = target.read_text()
             if source.count(old) != 1:

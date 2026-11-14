@@ -148,9 +148,18 @@ class _Reader:
                 if custom.ok:
                     patterns = [{"name": p.get("name"), "type": p.get("type")}
                                 for p in custom.data.get("branch_policies", [])]
+            # Custom deployment protection rules (an app that approves or rejects) are a gate the environment
+            # list does not show. Read only where it decides the answer: a branch/tag limit with no reviewer.
+            custom_rules = None
+            if policy and policy.get("custom_branch_policies") and not reviewers:
+                custom = self.fetch(f"custom deployment protection rules of environment {name}",
+                                    f"{self.base}/environments/{encoded}/deployment_protection_rules")
+                if custom.ok:
+                    custom_rules = [{"app": (r.get("app") or {}).get("slug"), "enabled": r.get("enabled")}
+                                    for r in custom.data.get("custom_deployment_protection_rules") or []]
             secrets = self.fetch(f"secret names of environment {name}",
                                  f"{self.base}/environments/{encoded}/secrets?per_page=100", True)
-            environments.append({
+            environment = {
                 "name": name,
                 "endpoint": f"GET /{self.base}/environments",
                 "reviewers": reviewers,
@@ -160,7 +169,10 @@ class _Reader:
                 "branch_policy": policy,
                 "branch_patterns": patterns,
                 "secrets": [s["name"] for s in secrets.data.get("secrets", [])] if secrets.ok else None,
-            })
+            }
+            if custom_rules is not None:  # only when read, so results without it keep their exact shape
+                environment["custom_rules"] = custom_rules
+            environments.append(environment)
         return environments
 
     def rulesets(self) -> list[dict] | None:

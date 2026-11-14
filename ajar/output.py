@@ -49,6 +49,8 @@ TOKEN_PERMISSIONS = (
     (re.compile(r"/actions/organization-secrets"), "Secrets: read"),
     (re.compile(r"/environments/[^/]+/secrets"), "Environments: read"),
     (re.compile(r"/environments/[^/]+/deployment-branch-policies"), "Actions: read"),
+    # Docs only (same page, "Repository permissions for Actions", checked 14/11/2026); its header not seen yet.
+    (re.compile(r"/environments/[^/]+/deployment_protection_rules"), "Actions: read"),
     (re.compile(r"/environments"), "Actions: read"),
     (re.compile(r"/actions/workflows"), "Actions: read"),
     (re.compile(r"/actions/permissions"), "Administration: read"),
