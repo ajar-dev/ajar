@@ -1,10 +1,38 @@
-import { roles, title, modelFor, friendlyCapabilities, credentialIds, changeTitles, plainSummary } from './analysis.js';
+import { roles, title, modelFor, friendlyCapabilities, credentialIds, changeTitles } from './analysis.js';
+import { story, adviceLine, adviceSteps, stepsHeading, applyNote, roleGrid, gridRoles, cellWords, gridNote, withTerms } from './story.js';
 
 export function element(tag, cls = '', text) {
   const node = document.createElement(tag); if (cls) node.className = cls; if (text !== undefined) node.textContent = text; return node;
 }
 const stateWords = { yes: 'Can', no: 'Cannot', gated: 'Needs another approval', unknown: 'Unknown' };
-const badgeWords = { reachable: 'Credential reachable', blocked: 'No credential route found', approval: 'Approval required', unknown: 'Not fully confirmed', unavailable: 'Role unavailable' };
+const badgeWords = { reachable: 'Not safe yet', blocked: 'No secret reached', approval: 'Needs approval', unknown: 'Not confirmed', unavailable: 'Role not available' };
+// Glossary terms: a dotted word that explains itself on hover, focus or tap.
+let tipCount = 0;
+function placeTip(tip) {
+  // Kept inside the report column (a phone's layout viewport grows with overflow, so the
+  // window width is not a safe limit).
+  tip.style.left = '0px';
+  const r = tip.getBoundingClientRect(), box = tip.closest('.report-inner')?.getBoundingClientRect();
+  if (!box || !r.width) return;
+  const left = box.left + 16, right = box.right - 16;
+  if (r.right > right) tip.style.left = `${Math.round(Math.max(left - r.left, right - r.right))}px`;
+  else if (r.left < left) tip.style.left = `${Math.round(left - r.left)}px`;
+}
+function term(part) {
+  const wrap = element('span', 'term'), word = element('button', 'term-word', part.text), tip = element('span', 'term-tip', part.tip);
+  const id = `term-tip-${++tipCount}`; tip.id = id; tip.setAttribute('role', 'tooltip');
+  word.type = 'button'; word.setAttribute('aria-describedby', id); word.setAttribute('aria-expanded', 'false');
+  word.addEventListener('click', () => { const open = word.getAttribute('aria-expanded') !== 'true'; word.setAttribute('aria-expanded', String(open)); if (open) placeTip(tip); });
+  word.addEventListener('focus', () => placeTip(tip)); wrap.addEventListener('mouseenter', () => placeTip(tip));
+  word.addEventListener('blur', () => word.setAttribute('aria-expanded', 'false'));
+  word.addEventListener('keydown', event => { if (event.key === 'Escape') { word.setAttribute('aria-expanded', 'false'); word.blur(); } });
+  wrap.append(word, tip); return wrap;
+}
+// Text with its glossary terms (each term once per block, via `seen`).
+export function termText(node, text, seen = new Set()) {
+  node.replaceChildren(...withTerms(text, seen).map(part => typeof part === 'string' ? document.createTextNode(part) : term(part)));
+  return node;
+}
 function safeHref(value) { try { const url = new URL(value); return url.protocol === 'https:' ? url.href : null; } catch { return null; } }
 function evidence(data, items = [], label = 'Show evidence') {
   const unique = [...new Map(items.filter(Boolean).map(e => [JSON.stringify(e), e])).values()];
@@ -67,10 +95,49 @@ function roleCard(data, role, selectedRole, onRole) {
 function changeItem(data, change, required = false) {
   const item = element('article', 'change-item'); item.append(element('h4', '', changeTitles[change.id] || 'Repository protection'));
   if (required) item.append(element('p', 'fine-print', 'Required before increasing access'));
-  item.append(element('p', '', change.text || 'See the report for this configuration change.'));
+  item.append(termText(element('p'), change.text || 'See the report for this configuration change.'));
   if (change.limit) item.append(element('p', 'change-limit', `Limit: ${change.limit}`));
   for (const effect of change.effects || []) item.append(element('p', 'effect-line', `${friendlyCapabilities[effect.id] || effect.summary}: ${stateWords[effect.before] || effect.before} → ${stateWords[effect.after] || effect.after}`));
   const refs = evidence(data, change.evidence); if (refs) item.append(refs); return item;
+}
+function renderAdvice(data, find) {
+  const seen = new Set();
+  termText(find('advice'), adviceLine(data), seen);
+  const steps = adviceSteps(data), list = find('advice-steps');
+  find('steps-heading').textContent = steps.length ? stepsHeading(data) : '';
+  find('steps-heading').hidden = !steps.length;
+  list.replaceChildren(...steps.map(step => {
+    const li = element('li'); li.dataset.step = step.id;
+    li.append(termText(element('strong', 'step-what'), step.what, seen), document.createTextNode(' — '), termText(element('span', 'step-why'), step.why, seen));
+    if (step.command) { li.append(document.createTextNode(' ')); li.append(element('code', 'step-command', step.command)); }
+    return li;
+  }));
+  const changes = steps.filter(s => s.id !== 'confirm_unread');
+  const apply = find('apply-note'); apply.hidden = !changes.length; apply.replaceChildren();
+  if (changes.length) {
+    const [before, after] = applyNote(data).split(/ajar apply \S+/);
+    apply.append(document.createTextNode(before), element('code', '', `ajar apply ${data.repository.full_name}`), document.createTextNode(after));
+  }
+}
+function renderGrid(data, role, find) {
+  const table = find('role-grid'); table.replaceChildren();
+  const caption = element('caption', 'sr-only', 'What each role could do in this repository'), head = element('thead'), hr = element('tr');
+  hr.append(element('th', 'grid-corner', ''));
+  for (const r of gridRoles) { const th = element('th', r === role ? 'selected' : '', title(r)); th.setAttribute('scope', 'col'); hr.append(th); }
+  head.append(hr);
+  const body = element('tbody'), seen = new Set();
+  for (const row of roleGrid(data)) {
+    const tr = element('tr'), th = termText(element('th'), row.label, seen); th.setAttribute('scope', 'row'); tr.append(th);
+    row.cells.forEach((status, i) => { const td = element('td', gridRoles[i] === role ? 'selected' : ''); td.dataset.status = status; td.append(element('span', 'cell-mark', cellWords[status])); tr.append(td); });
+    body.append(tr);
+  }
+  table.append(caption, head, body);
+  const legend = find('grid-legend'); legend.replaceChildren();
+  for (const [status, text] of [['yes', 'they can'], ['no', 'they can’t'], ['gated', 'only after another person approves'], ['unknown', 'couldn’t confirm, treated as not safe']]) {
+    const item = element('span', 'legend-item'); const mark = element('span', 'cell-mark', cellWords[status]); mark.dataset.status = status;
+    item.append(mark, document.createTextNode(` ${text}`)); legend.append(item);
+  }
+  find('grid-note').textContent = gridNote(data);
 }
 export function renderReport(data, simulatedModel, onRole, onPreview, { mock = false, whatIf = false } = {}) {
   const model = modelFor(data, simulatedModel.role);
@@ -82,8 +149,13 @@ export function renderReport(data, simulatedModel, onRole, onPreview, { mock = f
   if (!Number.isNaN(date.getTime())) collected = `Configuration read ${new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(date)} UTC`;
   find('report-date').textContent = collected;
   const badge = find('result-badge'); badge.textContent = badgeWords[model.outcome]; badge.dataset.outcome = model.outcome;
-  find('report-summary').textContent = model.summary;
-  find('analysis-summary').textContent = `${whatIf ? 'This report shows the configuration as checked. ' : ''}${plainSummary(data)}`;
+  // 1. What happened, 2. our advice, 3. what each role could do. Everything else is in the
+  // technical details, collapsed.
+  termText(find('story'), story(data, model.role).join(' '));
+  const note = find('whatif-note'); note.hidden = !whatIf; note.textContent = whatIf ? 'This report shows the repository as it is now, without the simulated protections.' : '';
+  renderAdvice(data, find);
+  renderGrid(data, model.role, find);
+  find('technical-details').open = false;
   const ladder = find('role-ladder'); ladder.replaceChildren(); roles.forEach(role => ladder.append(roleCard(data, role, model.role, onRole)));
   const admin = element('article', 'role-card'); admin.append(element('h4', '', 'Admin'));
   const personal = data.repository.owner_type === 'User', org = data.repository.owner_type === 'Organization';

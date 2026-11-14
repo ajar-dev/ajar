@@ -73,19 +73,23 @@
 
   <section class="report" id="report" aria-labelledby="report-title" hidden>
     <div class="report-inner">
-      <div class="section-kicker"><span>01 / YOUR ACCESS REPORT</span><span id="report-source"></span></div>
+      <div class="section-kicker"><span>YOUR ACCESS REPORT</span><span id="report-source"></span></div>
       <div class="report-heading"><div><h2 id="report-title" tabindex="-1"></h2><p class="report-date" id="report-date"></p></div><button class="subtle-button" id="new-check">Check another repository <span aria-hidden="true">↑</span></button></div>
-      <div class="report-intro"><p class="result-badge" id="result-badge"></p><p class="report-lead" id="report-summary"></p><p class="analysis-summary" id="analysis-summary"></p></div>
-      <section class="checked-section" aria-labelledby="checked-title"><h3 id="checked-title">What we checked</h3><p>Each place in the scene, in the order the simulation reached it.</p><ol class="checked-list" id="checked-list"></ol></section>
-      <div class="section-heading"><h3>Five roles. Different doors.</h3><p>What each level means in this repository.</p></div>
+      <section class="story-section" aria-labelledby="story-title"><p class="result-badge" id="result-badge"></p><h3 id="story-title">What happened</h3><p class="story" id="story"></p><p class="fine-print" id="whatif-note" hidden></p></section>
+      <section class="advice-section" aria-labelledby="advice-title"><h3 id="advice-title">Our advice</h3><p class="advice" id="advice"></p><p class="steps-heading" id="steps-heading"></p><ol class="advice-steps" id="advice-steps"></ol><p class="apply-note" id="apply-note"></p></section>
+      <section class="grid-section" aria-labelledby="grid-title"><h3 id="grid-title">What each role could do here</h3><div class="grid-wrap"><table class="role-grid" id="role-grid"></table></div><p class="grid-legend" id="grid-legend"></p><p class="grid-note" id="grid-note"></p></section>
+      <details class="technical" id="technical-details"><summary>Technical details</summary>
+      <section class="checked-section" aria-labelledby="checked-title"><h3 id="checked-title">What we checked</h3><p>Every question the simulation asked, in order.</p><ol class="checked-list" id="checked-list"></ol></section>
+      <div class="section-heading"><h3>Every role, every capability</h3><p>Open a role to see all it can do here, with the evidence.</p></div>
       <div class="role-ladder" id="role-ladder"></div>
       <div class="recommendation-grid">
-        <section class="recommendation" aria-labelledby="recommendation-title"><p class="section-kicker">02 / THE SMALLEST STEP</p><h3 id="recommendation-title"></h3><p id="recommendation-body"></p><div id="required-changes"></div></section>
-        <section class="protection-section" aria-labelledby="protection-title"><p class="section-kicker">03 / BEFORE MORE ACCESS</p><h3 id="protection-title">Put a few things in place.</h3><p id="protection-context"></p><div id="protections"></div><button class="subtle-button" id="preview-protections" hidden>Simulate the recommended protections <span aria-hidden="true">↗</span></button><p class="fine-print">A what-if calculation. Nothing is applied.</p></section>
+        <section class="recommendation" aria-labelledby="recommendation-title"><p class="section-kicker">THE DECISION</p><h3 id="recommendation-title"></h3><p id="recommendation-body"></p><div id="required-changes"></div></section>
+        <section class="protection-section" aria-labelledby="protection-title"><p class="section-kicker">PROTECTIONS</p><h3 id="protection-title">Every suggested change.</h3><p id="protection-context"></p><div id="protections"></div><button class="subtle-button" id="preview-protections" hidden>Simulate the recommended protections <span aria-hidden="true">↗</span></button><p class="fine-print">A what-if calculation. Nothing is applied.</p></section>
       </div>
-      <section class="residual-section" aria-labelledby="residual-title"><p class="section-kicker">04 / WHAT REMAINS</p><h3 id="residual-title">A smaller role is still a decision.</h3><p id="residual-risk"></p></section>
-      <section class="unknown-section" aria-labelledby="unknown-title"><div><p class="section-kicker">05 / THE LIMITS</p><h3 id="unknown-title">Unknown never means protected.</h3></div><div id="unknowns"></div></section>
+      <section class="residual-section" aria-labelledby="residual-title"><p class="section-kicker">WHAT REMAINS</p><h3 id="residual-title">A smaller role is still a decision.</h3><p id="residual-risk"></p></section>
+      <section class="unknown-section" aria-labelledby="unknown-title"><div><p class="section-kicker">THE LIMITS</p><h3 id="unknown-title">Unknown never means protected.</h3></div><div id="unknowns"></div></section>
       <section class="evidence-section" aria-labelledby="evidence-title"><h3 id="evidence-title">Every conclusion has a trail.</h3><p>Open a role or a protection to see the files, API reads and docs behind it.</p><div id="alerts"></div><button class="text-button" id="download-json">Download the full JSON report <span aria-hidden="true">↓</span></button></section>
+      </details>
       <footer class="report-footer"><a class="brand" href="#home">Ajar.</a><p>The maintainer decides.</p><a href="https://github.com/ajar-dev/genhacks" target="_blank" rel="noopener noreferrer">Built for GenHacks 2026 <span aria-hidden="true">↗</span></a></footer>
     </div>
   </section>

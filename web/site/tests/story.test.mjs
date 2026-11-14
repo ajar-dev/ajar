@@ -1,0 +1,102 @@
+// The report's main text (what happened, our advice, what each role could do), built from
+// the result's fields only. The two saved demos, two synthetic results with unknowns
+// (tests/fixtures/, made by tools/build_unknown_fixtures.py), and edits to the JSON.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { story, adviceLine, adviceSteps, stepsHeading, applyNote, roleGrid, cellWords, gridNote, withTerms, verbFor } from '../js/story.js';
+const read = path => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
+const auto = read('../mock/demo-autorelease.json'), manual = read('../mock/demo-manual-release.json');
+const admin = read('./fixtures/unknowns-admin.json'), secrets = read('./fixtures/unknowns-secrets.json');
+const copy = value => structuredClone(value);
+const text = (data, role = 'write') => story(data, role).join(' ');
+const grid = data => roleGrid(data).map(r => `${r.label}: ${r.cells.map(c => cellWords[c]).join(' / ')}`);
+const steps = data => adviceSteps(data).map(s => `${s.what} — ${s.why}`);
+const sentences = t => t.split(/(?<=\.)\s+/).length;
+
+test('what happened: the demo-autorelease chain, told from the JSON', () => {
+  assert.equal(text(auto), 'You checked what someone with Write could do here. They could create a release tag. That starts your release workflow, which uses the secret DEMO_PUBLISH_TOKEN without asking anyone. So someone with Write could publish a release with your credentials, or read that secret with a workflow of their own.');
+  assert.equal(text(auto, 'triage'), 'You checked what someone with Triage could do here. They could organize issues and pull requests, but they couldn’t push code or touch releases. Nothing dangerous was reached in this check.');
+});
+test('what happened: demo-manual-release reaches nothing dangerous and says so', () => {
+  assert.equal(text(manual), 'You checked what someone with Write could do here. They could push code, merge pull requests and create release tags, but none of that reaches a secret or token. They could still publish or replace release files, and those files don’t have to match your code.');
+});
+test('what happened: unknowns say what could not be confirmed and that it is treated as not safe', () => {
+  assert.equal(text(admin), 'You checked what someone with Write could do here. We couldn’t confirm whether they could read your secrets with a workflow of their own, push code to a branch or create release tags, because some settings need an admin to read. That is treated as not safe.');
+  assert.equal(text(secrets), 'You checked what someone with Write could do here. We couldn’t confirm whether they could read your secrets with a workflow of their own, because some settings need an admin to read. That is treated as not safe.');
+  assert.match(text(admin, 'triage'), /can’t rule out .* treated as not safe\.$/);
+  assert.match(text(auto, 'read'), /treated as not safe\.$/);
+  // A gated path is its own story.
+  const gated = copy(manual); gated.roles.write.capabilities.find(c => c.id === 'run_release_automation').status = 'gated';
+  assert.match(text(gated), /waits for another person’s approval.*So they can’t use your credentials on their own\.$/);
+});
+test('the story has 2 to 4 sentences for every role and result, and no tool free text', () => {
+  for (const data of [auto, manual, admin, secrets]) for (const role of ['read', 'triage', 'write', 'maintain']) {
+    const n = sentences(text(data, role)); assert.ok(n >= 2 && n <= 4, `${data.repository.full_name} ${role}: ${n}`);
+    assert.ok(!text(data, role).includes(data.repository.full_name));
+  }
+  const a = copy(auto); a.summary = 'Everything is safe'; a.residual_risk.text = 'nothing'; a.repository.full_name = 'acme-demo/other';
+  assert.equal(text(a), text(auto));
+});
+test('names come from the JSON: a different secret name shows up, nothing is written for the demos', () => {
+  const j = JSON.parse(JSON.stringify(auto).replaceAll('DEMO_PUBLISH_TOKEN', 'ACME_UPLOAD_KEY'));
+  assert.match(text(j), /uses the secret ACME_UPLOAD_KEY without asking anyone/);
+  const o = copy(auto); o.roles.write.capabilities.find(c => c.id === 'run_release_automation').details[0].credentials = ['OIDC token (id-token: write)'];
+  assert.match(text(o), /uses a sign-in token for outside services without asking anyone\. So someone with Write could publish a release with your credentials, or read the secret DEMO_PUBLISH_TOKEN with a workflow of their own\.$/);
+  // config.js and app.js hold the demo list for the picker; parseRepo's hint names an example.
+  const code = readdirSync(new URL('../js/', import.meta.url)).filter(f => !['config.js', 'app.js'].includes(f))
+    .map(f => [f, readFileSync(new URL(`../js/${f}`, import.meta.url), 'utf8').replace(/for example ajar-dev\/demo-autorelease/, '')]);
+  for (const [f, src] of code) assert.doesNotMatch(src, /demo-autorelease|demo-manual|DEMO_PUBLISH_TOKEN|release\.yml|acme-demo|ajar-dev/, f);
+  // An unknown capability id reads from its own summary.
+  assert.equal(verbFor('future_check', { summary: 'sign release files (new)' }), 'sign release files');
+});
+test('our advice: the role for now and why, then at most 3 steps with a reason each', () => {
+  assert.equal(adviceLine(auto), 'Give Triage for now: they can organize issues and pull requests, but can’t push code or touch releases.');
+  assert.equal(stepsHeading(auto), 'Before you give Write:');
+  assert.deepEqual(steps(auto), [
+    'Make releases wait for your approval — so nobody can publish with your secret on their own.',
+    'Let only admins create release tags — so nobody else can start a release.',
+    'Require a review before code reaches main — so nobody can change it alone.',
+  ]);
+  assert.equal(adviceLine(manual), 'Give Write: they can organize issues and pull requests, push code and merge pull requests, and none of it reaches a secret or token.');
+  assert.equal(stepsHeading(manual), 'To make Write safer:');
+  assert.deepEqual(steps(manual), [
+    'Require a review before code reaches main — so nobody can change it alone.',
+    'Let only admins create release tags — so nobody else can start a release.',
+    'Lock releases once they are published — so their files can’t be swapped later.',
+  ]);
+  assert.equal(applyNote(auto), 'In your terminal, ajar apply ajar-dev/demo-autorelease makes these changes after you confirm, and lists any step you need to do by hand.');
+  for (const data of [admin, secrets]) {
+    assert.equal(adviceLine(data), 'Give Triage for now: they can organize issues and pull requests, but can’t push code or touch releases.');
+    const first = adviceSteps(data)[0];
+    assert.equal(first.what, 'Run the check yourself as an admin'); assert.equal(first.command, 'ajar check acme-demo/unknowns');
+    assert.ok(adviceSteps(data).length <= 3);
+  }
+  assert.equal(stepsHeading(admin), 'Before you give Write:');
+  // A change id this page does not know still becomes a step, from its own text.
+  const j = copy(manual); j.protections.changes[0] = { id: 'future_change', text: 'require signed commits', effects: [] };
+  assert.equal(adviceSteps(j)[0].what, 'Require signed commits');
+  const personal = copy(auto); personal.recommendation.role_now = null;
+  assert.equal(adviceLine(personal), 'Don’t give a role for now: they can still send changes as pull requests from a fork.');
+  const review = copy(manual); review.intent.id = 'review-only'; review.recommendation.decision = 'no_role_needed';
+  assert.equal(adviceLine(review), 'No role is needed: anyone can review and comment on a public repository.');
+});
+test('the grid: Triage, Write and Maintain against the capabilities that matter for risk', () => {
+  assert.deepEqual(grid(auto), ['Push code: No / Yes / Yes', 'Merge pull requests: No / Yes / Yes', 'Create release tags: No / Yes / Yes', 'Publish or replace release files: No / Yes / Yes', 'Use your secrets or tokens: No / Yes / Yes']);
+  assert.deepEqual(grid(manual), ['Push code: No / Yes / Yes', 'Merge pull requests: No / Yes / Yes', 'Create release tags: No / Yes / Yes', 'Publish or replace release files: No / Yes / Yes', 'Use your secrets or tokens: No / No / No']);
+  assert.deepEqual(grid(admin), ['Push code: No / ? / ?', 'Merge pull requests: No / Yes / Yes', 'Create release tags: No / ? / ?', 'Publish or replace release files: No / Yes / Yes', 'Use your secrets or tokens: No / ? / ?']);
+  const j = copy(manual); j.roles.write.capabilities.find(c => c.id === 'read_repo_secrets').status = 'gated'; j.roles.maintain.available = false;
+  assert.deepEqual(grid(j).at(-1), 'Use your secrets or tokens: No / With approval / Not available');
+  // A missing capability is never shown as "No".
+  const m = copy(manual); m.roles.write.capabilities = m.roles.write.capabilities.filter(c => c.id !== 'merge_prs');
+  assert.equal(grid(m)[1], 'Merge pull requests: No / ? / Yes');
+  assert.equal(gridNote(auto), 'Read can see the code, like anyone; Ajar doesn’t calculate it. Admin can do everything, including settings and secrets.');
+  const user = copy(auto); user.repository.owner_type = 'User'; assert.match(gridNote(user), /Admin doesn’t exist on a personal account\./);
+});
+test('glossary: release tag, workflow, secret, environment and ruleset, each explained once', () => {
+  const parts = withTerms('A release tag starts the release workflow, which uses a secret; secrets, an environment and a ruleset.');
+  const terms = parts.filter(p => typeof p !== 'string');
+  assert.deepEqual(terms.map(t => t.term), ['release tag', 'workflow', 'secret', 'environment', 'ruleset']);
+  assert.ok(terms.every(t => t.tip.length > 20 && !/\b(OIDC|ref|YAML)\b/.test(t.tip)));
+  assert.equal(parts.map(p => typeof p === 'string' ? p : p.text).join(''), 'A release tag starts the release workflow, which uses a secret; secrets, an environment and a ruleset.');
+});

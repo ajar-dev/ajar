@@ -167,7 +167,7 @@ test('at the end of a check the summary and report link are in the card, and the
 
 // Text sizes: nothing informative under 13 px; body copy at least 16 px on desktop and 15 px on a phone.
 const TEXT_SIZES = `(() => {
-  const body = '.hero-deck, .checked-list li, .simulation-detail, .report-lead, .analysis-summary, .section-heading>p, .role-list>li, .change-item>p:not([class]), .residual-section>p:last-child, .unknown-section p:not([class]), .evidence-section>p, .about-steps p, .dialog-deck, .case-panel>p:not([class]), .scene-legend li, .panel-votes, .panel-signals li, .ai-card';
+  const body = '.hero-deck, .checked-list li, .simulation-detail, .story, .advice, .advice-steps li, .apply-note, .role-grid tbody th, .grid-note, .section-heading>p, .role-list>li, .change-item>p:not([class]), .residual-section>p:last-child, .unknown-section p:not([class]), .evidence-section>p, .about-steps p, .dialog-deck, .case-panel>p:not([class]), .scene-legend li, .panel-votes, .panel-signals li, .ai-card';
   const shown = el => { const r = el.getBoundingClientRect(), cs = getComputedStyle(el); return r.width > 1 && r.height > 1 && cs.visibility !== 'hidden' && cs.clip === 'auto' && cs.clipPath === 'none' && !el.closest('[hidden]'); };
   const small = [], thin = [];
   for (const el of document.querySelectorAll('body *')) {
@@ -246,4 +246,27 @@ test('during a whole Write check on 1280x720, no two visible name tags overlap i
   assert.equal(found.done, 'done');
   assert.deepEqual(found.found, []);
   await page.close();
+});
+
+test('report: technical details start collapsed, and a glossary explanation stays on screen when tapped', { skip }, async () => {
+  for (const [w, h] of [[1366, 768], [390, 844]]) {
+    const page = await browser.page(w, h);
+    assert.equal(await page.evaluate(finishCheck('write')), 'done');
+    const r = await page.evaluate(`(async () => {
+      const details = document.querySelector('#technical-details'), list = document.querySelector('#checked-list');
+      const out = { open: details.open, listShown: list.checkVisibility(), tips: [] };
+      for (const word of document.querySelectorAll('#report .term-word')) {
+        word.scrollIntoView({ block: 'center' }); word.click(); await new Promise(r => setTimeout(r, 30));
+        const t = word.nextElementSibling.getBoundingClientRect();
+        out.tips.push({ text: word.textContent, shown: t.height > 0, left: t.left, right: t.right, docW: document.documentElement.scrollWidth });
+        word.click(); word.blur();
+      }
+      return out;
+    })()`);
+    assert.equal(r.open, false, `${w}x${h}: technical details collapsed`);
+    assert.equal(r.listShown, false, `${w}x${h}: the full check list is inside the collapsed details`);
+    assert.ok(r.tips.length >= 3, `${w}x${h}: glossary terms on the main report`);
+    for (const t of r.tips) assert.ok(t.shown && t.left >= 0 && t.right <= w && t.docW <= w, `${w}x${h}: tip for "${t.text}" ${JSON.stringify(t)}`);
+    await page.close();
+  }
 });

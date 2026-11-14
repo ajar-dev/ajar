@@ -47,11 +47,32 @@ test('a Write check on demo-autorelease plays every narration step and shows the
   for (const line of logText()) assert.doesNotMatch(line, /claude|gpt|gemini/i);
 });
 
+test('the report: what happened, our advice and the grid on top; technical details collapsed', async () => {
+  const { story, adviceLine } = await import('../js/story.js');
+  // The visible text: glossary explanations (shown on hover, focus or tap) left out.
+  const shown = el => el.isText ? el.data : el.classList?.contains('term-tip') ? '' : (el._text || '') + el.children.map(shown).join('');
+  assert.equal(shown(page.$('story')), story(auto, 'write').join(' '));
+  assert.equal(shown(page.$('advice')), adviceLine(auto));
+  assert.equal(page.$('advice-steps').querySelectorAll('li').length, 3);
+  assert.match(page.$('apply-note').textContent, /ajar apply ajar-dev\/demo-autorelease/);
+  const rows = page.$('role-grid').querySelectorAll('tbody tr');
+  assert.equal(rows.length, 5);
+  assert.deepEqual(rows.at(-1).querySelectorAll('td').map(td => td.dataset.status), ['no', 'yes', 'yes']);
+  // Glossary terms are buttons with their explanation next to them.
+  const terms = page.$('report').querySelectorAll('.term-word').map(b => b.textContent.toLowerCase());
+  for (const t of ['release tag', 'workflow', 'secret']) assert.ok(terms.some(x => x.startsWith(t)), t);
+  const details = page.$('technical-details');
+  assert.equal(details.open, false);
+  for (const id of ['checked-list', 'role-ladder', 'protections', 'preview-protections', 'download-json', 'unknowns']) assert.ok(page.$(id).closest('#technical-details'), id);
+  // Said once on top: the old one-line summaries are gone.
+  assert.equal(page.$('report-summary'), null); assert.equal(page.$('analysis-summary'), null);
+});
+
 test('Read folds its unknown checks into one line and keeps "?" on the scene', async () => {
   page.root.querySelector('button[data-role="read"]').click();
   await settle();
   await runToEnd();
-  assert.deepEqual(logText(), ['Simulating Read access…', "Couldn't confirm 9 paths for Read. Treated as not safe."]);
+  assert.deepEqual(logText(), ['Checking what someone with Read could do in ajar-dev/demo-autorelease.', "Couldn't confirm 9 things Read could do. Treated as not safe."]);
   assert.equal(page.root.querySelector('#checked-list li[data-status="unknown"]').textContent[0], '?');
   const door = page.root.querySelectorAll('.door-button')[0], question = door.querySelector('.door-symbol span');
   assert.equal(question.hidden, false);
