@@ -54,6 +54,11 @@ def _capability(cap: dict, unread: list[dict]) -> dict:
 def _summary(full_name: str, intent: str, rec: dict) -> str:
     role = rec["smallest_role_covering_request"]
     now = rec["recommended_now"]
+    pre = rec.get("plan_precondition")
+    if pre and rec["decision"] == "confirm_first":  # not only the unknowns stand between now and the role
+        return (f"{full_name}: {role} covers {intent}, but this GitHub plan does not allow {pre['what']} here, so "
+                f"{role} would be unprotected, and part of the configuration could not be read; "
+                f"recommended now: {now}.")
     texts = {
         "grant_now": f"{role} covers {intent} and reaches no credential here; recommended: {now}, with the protections below.",
         "confirm_first": f"{role} covers {intent}, but part of the configuration could not be read; recommended now: {now}.",
@@ -106,6 +111,8 @@ def build_result(snapshot: dict, intent: str) -> dict:
             "unlocks_now": rec["unlocks_now"],
             "role_note": rec["availability_note"],
             "simulation": rec["simulation_after_changes"],
+            # only when the plan says no, so other results keep their exact shape
+            **({"plan_precondition": rec["plan_precondition"]} if rec.get("plan_precondition") else {}),
         },
         "protections": {
             "for_role": "write",

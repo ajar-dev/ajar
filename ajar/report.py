@@ -210,6 +210,10 @@ def _recommendation_lines(rec: dict) -> list[str]:
         lines.append("  Required configuration changes:")
         for change in rec["required_changes"]:
             lines += _change_lines(change)
+    elif rec.get("plan_precondition"):  # "none" would read as if nothing stood between now and the role
+        pre = rec["plan_precondition"]
+        lines += _wrap(f"none that this GitHub plan allows; {pre['what']} need {pre['needs']} first "
+                       "(see PROTECTIONS)", "  Required configuration changes: ", "    ")
     else:
         lines.append("  Required configuration changes: none")
     if rec["tasks_left_with_maintainer"]:
@@ -382,9 +386,16 @@ def _short_recommendation(rec: dict) -> list[str]:
     smallest = rec["smallest_role"]
     blocked = any(c.get("available") is False for c in rec["required_changes"])
     if smallest and smallest != rec["role_now"]:
-        condition = "the required change below" if blocked else rec["condition"]
+        pre = rec.get("plan_precondition")
+        if pre:  # the full sentence, with what the role could do, is in --details
+            condition = f"{pre['needs']}, so {pre['what']} can exist" + (
+                ", and confirming what could not be read" if pre["unconfirmed"] else "")
+        else:
+            condition = "the required change below" if blocked else rec["condition"]
         after = f"; move to it after {condition}" if rec["role_after_condition"] == smallest and condition else ""
         lines += _wrap(f"{smallest}{after}", "  Smallest role that covers the request: ", "    ")
+    if rec.get("plan_precondition"):  # the required reviewer is named in the line above
+        return lines
     for change in rec["required_changes"]:
         text = (f"{SHORT_REQUIRED_UNAVAILABLE.get(change['id'], change['text'])} ({NOT_ON_PLAN})"
                 if change.get("available") is False else change["text"])

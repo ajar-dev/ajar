@@ -388,23 +388,26 @@ def suggested_patch(repo: str, snapshot: dict, jobs: list[str], get) -> dict:
     return {"text": text or None, "left_to_maintainer": left}
 
 
+NOT_ON_PLAN_TEXT = "not available on this GitHub plan here"
 PLAN_NAMES = {"default_branch_ruleset": "the default branch ruleset", "tag_ruleset": "the tag ruleset",
               "move_secrets_to_environment": "the environment with a required reviewer"}
 
 
-def plan_refusal(repo: str, changes: list[dict]) -> dict | None:
-    """The error object when the check finds that this GitHub plan does not allow a recommended change here.
-    Refused as a whole, before any write: half of the protections would read as safer than it is."""
-    blocked = [c for c in changes if c.get("available") is False]
-    if not blocked:
-        return None
+def not_on_plan(changes: list[dict]) -> list[dict]:
+    """The recommended changes this GitHub plan does not allow here, each with why and the plan it needs."""
+    return [{"id": c["id"], "name": PLAN_NAMES.get(c["id"], c["text"]), "plan_note": c["plan_note"]}
+            for c in changes if c.get("available") is False]
+
+
+def plan_refusal(repo: str, blocked: list[dict]) -> dict:
+    """The error object when nothing the check recommends can be applied on this GitHub plan here."""
     notes: dict[str, list[str]] = {}
-    for change in blocked:
-        notes.setdefault(change["plan_note"], []).append(PLAN_NAMES.get(change["id"], change["text"]))
+    for item in blocked:
+        notes.setdefault(item["plan_note"], []).append(item["name"])
     why = "; ".join(f"{' and '.join(names)}: {note}" for note, names in notes.items())
     return _fail("not_on_plan", f"Not available on this GitHub plan: {why}. GitHub answered the check's reads "
                  f"of {repo} with \"Upgrade to GitHub Pro or make this repository public to enable this feature\", "
-                 "so Ajar did not try any of the recommended changes. Nothing was changed.", EXIT_NOT_ON_PLAN, repo)
+                 "and nothing else the check recommends is left to apply. Nothing was changed.", EXIT_NOT_ON_PLAN, repo)
 
 
 def _manual_steps(change: dict, patch: dict) -> dict:
@@ -425,10 +428,12 @@ def prepare(repo: str, intent: str = DEFAULT_INTENT, get=gh_get, on_read_start=N
     snapshot = before["snapshot"]
     steps, skipped, manual = [], [], None
     planned = {change["id"]: (change, role) for change, role in _changes(snapshot, intent)}
-    refused = plan_refusal(repo, [change for change, _ in planned.values()])
-    if refused:
-        return refused
+    # Not tried at all: listed apart, before the confirmation, with the plan each one needs.
+    blocked = not_on_plan([change for change, _ in planned.values()])
+    blocked_ids = {item["id"] for item in blocked}
     for change_id in ORDER:
+        if change_id in blocked_ids:
+            continue
         if change_id not in planned:
             skipped.append({"id": change_id, "text": SKIP_LABELS[change_id] + " (skipped)"})
             continue
@@ -463,6 +468,10 @@ def prepare(repo: str, intent: str = DEFAULT_INTENT, get=gh_get, on_read_start=N
         else:
             step["role"] = role
             steps.append(step)
+    if blocked and not steps:
+        return plan_refusal(repo, blocked)
+    if [s["id"] for s in steps] == ["immutable_releases"]:  # nothing else to come after
+        steps[0]["reversible_text"] = steps[0]["reversible_text"].replace(". Asked separately, after the rest", "")
     denied = [u for u in snapshot.get("unread") or [] if u.get("status") == 403]
     warnings = []
     if denied:
@@ -473,7 +482,8 @@ def prepare(repo: str, intent: str = DEFAULT_INTENT, get=gh_get, on_read_start=N
             "warnings": warnings,
             "steps": [s for s in steps if s["id"] != "immutable_releases"],
             "immutable": next((s for s in steps if s["id"] == "immutable_releases"), None),
-            "skipped": skipped, "manual": manual}
+            "skipped": skipped, "manual": manual,
+            **({"not_on_plan": blocked} if blocked else {})}
 
 
 # --- applying ------------------------------------------------------------------------------------------------
@@ -591,7 +601,8 @@ def compare(before: dict, after: dict, manual: dict | None, applied_environment:
                                f"does not use it yet and {names} is still a repository secret, which a workflow that "
                                "this role pushes can read with no approval; the manual steps above close it")
         else:
-            reasons += [c["text"] for c in required]
+            reasons += [c["text"] + (f" ({NOT_ON_PLAN_TEXT}: {c['plan_note']})" if c.get("available") is False else "")
+                        for c in required]
         if not reasons:
             reasons.append("part of the configuration could not be read; unknown never counts as safe")
     return {"changed": changed, "decision_before": rec_before["decision"], "decision_after": rec_after["decision"],

@@ -165,6 +165,9 @@ def _run_apply(args) -> int:
         print("Nothing was changed.")
         return EXIT_OK
     print("\n".join(render_applied(record)))
+    if plan.get("not_on_plan"):
+        print("Not applied (not available on this GitHub plan here): "
+              + ", ".join(sanitize(item["name"]) for item in plan["not_on_plan"]) + ".")
     print(f"Undo file: {display(undo_file.path)}")
     applied_env = any(a["type"] == "environment" for a in record["actions"])
     if plan["manual"]:

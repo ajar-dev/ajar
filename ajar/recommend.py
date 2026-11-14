@@ -108,6 +108,52 @@ def available(plan):
     return [item for item in plan if item.get("available") is not False]
 
 
+# What the role could still do, in this order, when the protections that would limit it do not exist here.
+_UNPROTECTED = (("run_release_automation", "fire release automation with a credential"),
+                ("run_credentialed_workflow", "run a workflow that holds a credential"),
+                ("read_repo_secrets", "read secrets"),
+                ("push_default_branch", "push to {branch}"),
+                ("land_without_approval", "land code with no approval"),
+                ("create_tags", "create version tags"),
+                ("create_github_release", "publish releases"),
+                ("replace_release_assets", "replace release files"))
+
+
+def plan_precondition(snapshot, plan, status_after, role, unconfirmed):
+    """When this GitHub plan does not allow the protections that would limit `role`, the move to `role` waits
+    for a plan (or visibility) where they exist, and says what `role` could do without them. None otherwise,
+    so results without a plan limit keep their exact shape."""
+    blocked = [item["id"] for item in plan if item.get("available") is False]
+    if not blocked:
+        return None
+    personal = snapshot["repo"].get("owner_type") == "User"
+    reviewer = "move_secrets_to_environment" in blocked
+    if personal:
+        needs = "a public repository" if reviewer else "GitHub Pro or a public repository"
+    else:
+        needs = ("GitHub Enterprise Cloud or a public repository" if reviewer
+                 else "GitHub Team or GitHub Enterprise Cloud, or a public repository")
+    rules = [kind for cap_id, kind in (("default_branch_ruleset", "branch"), ("tag_ruleset", "tag")) if cap_id in blocked]
+    parts = (["the required reviewer"] if reviewer else []) + (
+        [f"the {' and '.join(rules)} rule{'s' if len(rules) > 1 else ''}"] if rules else [])
+    what = " and ".join(parts)
+    branch = (snapshot.get("default_branch") or {}).get("name") or snapshot["repo"].get("default_branch") or "the default branch"
+    could = [cap_id for cap_id, _ in _UNPROTECTED if status_after.get(cap_id) == "yes"]
+    if "push_default_branch" in could and "land_without_approval" in could:
+        could.remove("land_without_approval")  # a direct push already lands code with no approval
+    words = {cap_id: text.format(branch=branch) for cap_id, text in _UNPROTECTED}
+    if "create_github_release" in could and "replace_release_assets" in could:
+        words["replace_release_assets"] = "replace their files"
+    texts = [words[c] for c in could]
+    listed = (", ".join(texts[:-1]) + " and " + texts[-1]) if len(texts) > 1 else "".join(texts)
+    text = f"{needs}, so {what} can exist"
+    if unconfirmed:
+        text += ", and confirming what could not be read"
+    text += f"; on this plan, {role} would be unprotected" + (f": it could {listed}" if listed else "")
+    return {"needs": needs, "missing": blocked, "what": what, "unconfirmed": bool(unconfirmed), "unprotected": could,
+            "could": listed, "text": text}
+
+
 def _hardening_plan(snapshot, analysis, role):
     caps = _caps(analysis, role)
     plan = []
@@ -354,7 +400,15 @@ def recommend(snapshot, intent=DEFAULT_INTENT):
 
     open_reads = [u["what"] for u in analysis["unread"]]
     blocked_required = any(i["required"] and i.get("available") is False for i in plan)
-    if decision == "harden_first" and blocked_required:
+    precondition = None
+    if decision in ("harden_first", "confirm_first") and simulation:
+        unconfirmed = any(c["status"] == "unknown" for c in simulation["still_open"])
+        precondition = plan_precondition(snapshot, plan, simulation["status_after"], covering, unconfirmed)
+    if precondition:
+        # The protections that would limit the role do not exist on this plan: confirming the unknowns or
+        # applying what the plan allows does not make the move safe.
+        condition = precondition["text"]
+    elif decision == "harden_first" and blocked_required:
         condition = "applying the required changes, which are not available on this GitHub plan here"
     elif decision == "harden_first":
         condition = "applying the required changes"
@@ -416,6 +470,7 @@ def recommend(snapshot, intent=DEFAULT_INTENT):
         "recommended_now": recommended_now,
         "recommended_after_condition": covering if decision in ("harden_first", "confirm_first") else None,
         "upgrade_condition": condition,
+        "plan_precondition": precondition,
         "open_reads": open_reads,
         "unlocks_now": unlocks,
         "tasks_left_with_maintainer": tasks_left,

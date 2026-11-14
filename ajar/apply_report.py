@@ -25,11 +25,14 @@ def render_plan(plan: dict) -> str:
         for step in plan["steps"]:
             number += 1
             lines += _step_lines(number, step)
+    elif plan.get("not_on_plan"):  # "none needed" would read as if nothing else were missing
+        lines.append("Changes: none that this GitHub plan allows here besides what is listed below.")
     else:
         lines.append("Changes: none needed besides what is listed below.")
     if plan["immutable"]:
         number += 1
-        lines += ["", "Asked separately, after the changes above (not fully reversible):"]
+        lines += ["", "Asked separately, after the changes above (not fully reversible):" if plan["steps"]
+                  else "Asked on its own (not fully reversible):"]
         lines += _step_lines(number, plan["immutable"])
     for warning in plan.get("warnings") or []:
         lines += ["", f"Warning: {sanitize(warning)}."]
@@ -38,7 +41,21 @@ def render_plan(plan: dict) -> str:
         lines += [f"- {sanitize(item['text'])}" for item in plan["skipped"]]
     if plan["manual"]:
         lines += ["", "After applying:"] + render_manual(plan["manual"], None, planned=True)
+    if plan.get("not_on_plan"):  # last, so it is what sits right above the confirmation
+        lines += [""] + not_on_plan_lines(plan)
     return "\n".join(lines)
+
+
+def not_on_plan_lines(plan: dict) -> list[str]:
+    """What will NOT be applied because this GitHub plan does not allow it here, with the plan it needs."""
+    lines = ["NOT APPLIED: not available on this GitHub plan here, so Ajar will not try them:"]
+    lines += [f"- {sanitize(item['name'])}: {sanitize(item['plan_note'])}" for item in plan["not_on_plan"]]
+    pre = plan["before"]["recommendation"].get("plan_precondition")
+    if pre:
+        role = plan["before"]["recommendation"]["smallest_role"]
+        lines.append(f"Without them, {role} stays unprotected here even after this apply"
+                     + (f": it could still {sanitize(pre['could'])}." if pre["could"] else "."))
+    return lines
 
 
 def confirm_prompt(plan: dict) -> str:

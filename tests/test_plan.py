@@ -8,14 +8,16 @@ GitHub Enterprise. The same plan 403 on any other read stays unread, with unknow
 """
 import base64
 import json
+import os
 import unittest
+from unittest import mock
 
 from ajar import capabilities, core, report
 from ajar import apply as ap
 from ajar.api import ApiResult, plan_limited
 from ajar.output import unknown_reason
 from ajar.reader import read_repository
-from tests.test_apply import FakeGitHub, Isolated, run
+from tests.test_apply import FakeGitHub, Isolated, newest_undo, run
 from tests.test_cli import AUTO, MANUAL, ORG, SHORT_LIMIT, check_json
 from tests.test_private import FORBIDDEN, REPO, ROOT, ROOT_LISTING, cap, check, getter, responses
 
@@ -119,6 +121,32 @@ class PersonalFreeTests(unittest.TestCase):
         self.assertLessEqual(len(self.short.splitlines()), SHORT_LIMIT)
         self.assertLessEqual(max(len(line) for line in self.details.splitlines()), report.WIDTH)
 
+    def test_move_to_write_waits_for_a_plan_where_the_rules_exist(self):
+        """Confirming the unknowns is not enough: with no branch or tag rule possible, write is unprotected."""
+        rec = self.result["recommendation"]
+        self.assertEqual(rec["decision"], "confirm_first")
+        self.assertEqual(rec["condition"], "GitHub Pro or a public repository, so the branch and tag rules can exist, "
+                         "and confirming what could not be read; on this plan, write would be unprotected: it could "
+                         "push to main, create version tags, publish releases and replace their files")
+        pre = rec["plan_precondition"]
+        self.assertEqual((pre["needs"], pre["missing"]), ("GitHub Pro or a public repository",
+                                                          ["default_branch_ruleset", "tag_ruleset"]))
+        self.assertNotIn("precondition", rec["condition"].replace("plan_precondition", ""))
+        details = self.details.replace("\n    ", " ")
+        self.assertIn("  Move to write after: GitHub Pro or a public repository, so the branch and tag rules can exist", details)
+        self.assertNotIn("no configuration change is a precondition", self.details + self.short)
+        self.assertIn("  Required configuration changes: none that this GitHub plan allows; the branch and tag rules "
+                      "need GitHub Pro or a public repository first (see PROTECTIONS)", details)
+        self.assertNotIn("Required configuration changes: none\n", self.details)
+        self.assertIn("move to it after GitHub Pro or a public repository, so the branch and tag rules can exist, "
+                      "and confirming what could not be read", self.short.replace("\n    ", " "))
+
+    def test_top_line_says_write_would_be_unprotected(self):
+        self.assertEqual(self.result["summary"], "acme-demo/private-app: write covers prepare-release, but this GitHub "
+                         "plan does not allow the branch and tag rules here, so write would be unprotected, and part "
+                         "of the configuration could not be read; recommended now: no access yet; the maintainer "
+                         "keeps doing the work.")
+
     def test_plan_limited_protection_is_known_too(self):
         snapshot = read_repository(REPO, getter(free_private(**{BRANCH: {"body": {"name": "main", "protected": True}},
                                                                 PROTECTION: PLAN})))
@@ -171,6 +199,7 @@ class OrganizationFreeTests(unittest.TestCase):
             self.assertIs(found[cap_id]["available"], False, cap_id)
         self.assertIn("need GitHub Team or GitHub Enterprise Cloud, or a public repository",
                       found["tag_ruleset"]["plan_note"])
+        self.assertNotIn("plan_precondition", result["recommendation"])  # no move to write is offered here
         self.assertIn("required reviewers in a private repository need GitHub Enterprise Cloud",
                       found["move_secrets_to_environment"]["plan_note"])
         short = report.render_short(result)
@@ -191,15 +220,23 @@ class RequiredChangeTests(unittest.TestCase):
         required = rec["required_changes"][0]
         self.assertEqual((required["id"], required["available"]), ("move_secrets_to_environment", False))
         self.assertIn("they need a public repository", required["plan_note"])
-        self.assertEqual(rec["condition"], "applying the required changes, which are not available on this GitHub plan here")
+        self.assertEqual(rec["condition"], "a public repository, so the required reviewer and the branch and tag rules "
+                         "can exist; on this plan, write would be unprotected: it could fire release automation with a "
+                         "credential, read secrets, push to main, create version tags, publish releases and replace "
+                         "their files")
+        self.assertEqual(rec["plan_precondition"]["missing"],
+                         ["move_secrets_to_environment", "default_branch_ruleset", "tag_ruleset"])
         self.assertEqual(rec["simulation"]["status_after"]["run_release_automation"], "yes")
         self.assertIn("fire release automation with a credential", self.result["residual_risk"]["text"])
         self.assertIn("Some of those protections are not available on this GitHub plan here.", rec["role_note"]["text"])
 
     def test_short_output_fits(self):
         short = report.render_short(self.result)
-        self.assertIn("  - required: credentials behind a required reviewer (not available on this GitHub plan)", short)
-        self.assertIn("move to it after the required change below", short)
+        self.assertIn("move to it after a public repository, so the required reviewer and the branch and tag rules "
+                      "can exist", short.replace("\n    ", " "))
+        self.assertNotIn("the required change below", short)
+        details = report.render_check(self.result).replace("\n      ", " ")
+        self.assertIn("required reviewers in a private repository are not on GitHub Free or GitHub Pro", details)
         self.assertLessEqual(len(short.splitlines()), SHORT_LIMIT)
 
     def test_environment_reviewers_are_ignored_on_this_plan(self):
@@ -238,12 +275,21 @@ class PublicUnchangedTests(unittest.TestCase):
         self.assertEqual(json.dumps({k: v for k, v in plan.items() if k != "snapshot"}, sort_keys=True),
                          json.dumps({k: v for k, v in permission.items() if k != "snapshot"}, sort_keys=True))
 
+    def test_public_repository_and_paid_plans_keep_the_old_condition(self):
+        """GitHub answers rulesets with 200 there: nothing is plan-limited, so the condition is the old one."""
+        for owner in ("User", "Organization"):
+            answers = free_private(owner, answer={"body": []}, **{RULES: {"body": []}})
+            result = check(answers)
+            self.assertNotIn("plan_precondition", result["recommendation"], owner)
+            if result["recommendation"]["decision"] == "confirm_first":
+                self.assertTrue(result["recommendation"]["condition"].startswith("confirming what could not be read"))
+
     def test_demos_have_no_plan_keys(self):
         for repo in (AUTO, MANUAL, ORG):
             for personal in (False, True):
                 result = check_json(repo, personal=personal)
                 text = json.dumps(result)
-                for key in ('"plan_limited"', '"plan_excluded"', '"plan_note"', '"plan": true'):
+                for key in ('"plan_limited"', '"plan_excluded"', '"plan_note"', '"plan": true', '"plan_precondition"'):
                     self.assertNotIn(key, text, (repo, personal, key))
 
 
@@ -266,19 +312,77 @@ class PlanFake(FakeGitHub):
         return super().read(path)
 
 
-class ApplyRefusesTests(Isolated):
-    def test_apply_refuses_before_any_write(self):
+class ApplyPartialTests(Isolated):
+    """The fake GitHub only: the write guard points at the synthetic repository for these tests."""
+
+    def setUp(self):
+        super().setUp()
+        patcher = mock.patch.dict(os.environ, {"AJAR_WRITE_ONLY_TO": PLAN_REPO})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    NOT_APPLIED = ("NOT APPLIED: not available on this GitHub plan here, so Ajar will not try them:\n"
+                   "- the default branch ruleset: rulesets and branch protection in a private repository need "
+                   "GitHub Pro, or a public repository\n"
+                   "- the tag ruleset: rulesets and branch protection in a private repository need GitHub Pro, or a "
+                   "public repository\n"
+                   "- the environment with a required reviewer: required reviewers in a private repository are not "
+                   "on GitHub Free or GitHub Pro; they need a public repository\n"
+                   "Without them, write stays unprotected here even after this apply: it could still fire release "
+                   "automation with a credential, read secrets, push to main, create version tags and publish releases.")
+
+    def test_lists_what_is_not_applied_before_the_confirmation(self):
+        fake = PlanFake()
+        code, out, err, prompts = run(["apply", PLAN_REPO], fake, answers=["no"])
+        self.assertEqual((code, fake.writes), (0, []))
+        self.assertEqual(prompts, ['Type "immutable" to turn it on (anything else leaves it off): '])
+        self.assertIn(self.NOT_APPLIED, out)
+        self.assertLess(out.index("NOT APPLIED"), out.index("Immutable releases cannot be fully undone"))
+        self.assertIn("Changes: none that this GitHub plan allows here besides what is listed below.", out)
+        self.assertNotIn("none needed", out)
+        self.assertNotIn("after the rest", out)
+        self.assertIn("Immutable releases left off", out)
+        self.assertIn("Nothing was changed.", out)
+        self.assertEqual(err, "")
+
+    def test_plan_only_shows_the_same_list_and_writes_nothing(self):
+        fake = PlanFake()
+        code, out, err, prompts = run(["apply", PLAN_REPO, "--plan"], fake)
+        self.assertEqual((code, fake.writes, prompts), (0, [], []))
+        self.assertIn(self.NOT_APPLIED, out)
+        self.assertIn("Nothing was changed (--plan).", out)
+
+    def test_applies_only_what_the_plan_allows_and_undo_covers_only_that(self):
+        fake = PlanFake()
+        code, out, err, prompts = run(["apply", PLAN_REPO], fake, answers=["immutable"])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(fake.writes, [("PUT", f"repos/{PLAN_REPO}/immutable-releases", None)])
+        self.assertTrue(fake.immutable)
+        self.assertEqual((fake.rulesets, fake.envs), ({}, {}))
+        self.assertIn("Applied:\n- turned on immutable releases\nNot applied (not available on this GitHub plan "
+                      "here): the default branch ruleset, the tag ruleset, the environment with a required reviewer.", out)
+        self.assertIn("not available on this GitHub plan here: required reviewers in a private repository", out)
+        self.assertNotIn("Left to you", out)  # no manual steps for an environment this plan does not allow
+        record = json.loads(newest_undo().read_text())
+        self.assertEqual([a["type"] for a in record["actions"]], ["immutable_releases"])
+        fake.writes.clear()
+        code, out, err, prompts = run(["undo", str(newest_undo())], fake, answers=[f"undo {PLAN_REPO}"])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(fake.writes, [("DELETE", f"repos/{PLAN_REPO}/immutable-releases", None)])
+        self.assertFalse(fake.immutable)
+
+    def test_refuses_when_nothing_the_plan_allows_is_left(self):
         for args in (["apply", PLAN_REPO], ["apply", PLAN_REPO, "--plan"]):
-            fake = PlanFake()
+            fake = PlanFake(immutable=True)
             code, out, err, prompts = run(args, fake, answers=[f"apply {PLAN_REPO}", "immutable"])
-            self.assertEqual((code, fake.writes, prompts), (ap.EXIT_NOT_ON_PLAN, [], []), args)
+            self.assertEqual((code, fake.writes, prompts, out), (ap.EXIT_NOT_ON_PLAN, [], [], ""), args)
             self.assertIn("Not available on this GitHub plan: the default branch ruleset and the tag ruleset: "
                           "rulesets and branch protection in a private repository need GitHub Pro, or a public "
                           "repository", err)
             self.assertIn("Nothing was changed.", err)
 
-    def test_plan_refusal_is_none_without_a_blocked_change(self):
-        self.assertIsNone(ap.plan_refusal(PLAN_REPO, [{"id": "immutable_releases", "text": "turn on immutable releases"}]))
+    def test_not_on_plan_is_empty_without_a_blocked_change(self):
+        self.assertEqual(ap.not_on_plan([{"id": "immutable_releases", "text": "turn on immutable releases"}]), [])
 
 
 if __name__ == "__main__":
