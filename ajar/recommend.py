@@ -214,13 +214,16 @@ def _with_effects(snapshot, analysis, plan, role):
 def _residual_risk(after, role, patterns):
     """One line with what the role can still do once every change is applied."""
     caps = _caps(after, role)
-    parts = []
+    parts, maybe = [], None
     release = caps["create_github_release"]["status"]
     if release in ACTIVE:
         tags = ("a tag that already exists" if set(patterns) & UNIVERSAL_TAG_PATTERNS
                 else f"a tag outside {', '.join(patterns)} or one that exists")
-        parts.append(("publish" if release == "yes" else "possibly publish (not confirmed)")
-                     + f" a new GitHub Release with assets using {tags}, and the assets need not match the code")
+        publish = f" a new GitHub Release with assets using {tags}, and the assets need not match the code"
+        if release == "yes":
+            parts.append("publish" + publish)
+        else:
+            maybe = "publish (not confirmed)" + publish
     if caps["replace_release_assets"]["status"] in ACTIVE:
         parts.append("replace assets of published releases that are not locked")
     if caps["land_without_approval"]["status"] in ACTIVE:
@@ -228,6 +231,8 @@ def _residual_risk(after, role, patterns):
     for cap_id in HIGH_RISK:
         if caps[cap_id]["status"] in ACTIVE:
             parts.append(caps[cap_id]["summary"])
+    if maybe:
+        return f"{role} may still be able to {maybe}" + ("; it can still " + "; ".join(parts) if parts else "") + "."
     return f"{role} can still " + "; ".join(parts) + "." if parts else None
 
 

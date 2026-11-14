@@ -181,6 +181,26 @@ class WorkflowDirectoryTests(unittest.TestCase):
         self.assertEqual(stopped.exception.result.kind, KIND_RATE)
 
 
+class ResidualWordingTests(unittest.TestCase):
+    def test_unconfirmed_publish_reads_may_still_be_able_to(self):
+        snapshot = snap({}, [], "User")
+        snapshot["rulesets"] = None
+        residual = recommend(snapshot)["residual_risk"]
+        self.assertTrue(residual.startswith("write may still be able to publish (not confirmed) a new GitHub Release"),
+                        residual)
+        self.assertNotIn("possibly", residual)
+
+    def test_confirmed_publish_keeps_can_still(self):
+        residual = recommend(snap({}, [], "User"))["residual_risk"]
+        self.assertTrue(residual.startswith("write can still publish a new GitHub Release"), residual)
+
+    def test_unconfirmed_publish_with_other_items(self):
+        snapshot = snap({}, [], "User", releases=(1, 1))
+        snapshot["rulesets"] = None
+        residual = recommend(snapshot)["residual_risk"]
+        self.assertIn("; it can still replace assets of published releases that are not locked", residual)
+
+
 class SecretSourceTests(unittest.TestCase):
     def test_secret_overwrite_cites_the_secrets_pages(self):
         result = check_json(AUTO)
