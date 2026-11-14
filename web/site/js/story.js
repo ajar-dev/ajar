@@ -185,7 +185,10 @@ export function adviceLine(data) {
   if (r.decision === 'no_role_needed') return data?.intent?.id === 'review-only'
     ? 'No role is needed: anyone can review and comment on a public repository.'
     : 'No role is needed for this request: they can send changes as pull requests from a fork.';
-  if (!now) return 'Don’t give a role for now: they can still send changes as pull requests from a fork.';
+  // On a repository that is not public, someone with no role can’t see it, let alone fork it (the terminal’s Note).
+  if (!now) return data?.repository?.visibility === 'public'
+    ? 'Don’t give a role for now: they can still send changes as pull requests from a fork.'
+    : 'Don’t give a role for now: this repository is private, so someone with no role can’t see it or fork it, and you keep doing the work yourself.';
   const caps = capsOf(data, now), st = id => statusOf(caps, id);
   const wanted = (data?.intent?.tasks || []).map(t => t?.capability).filter(id => taskWords[id]);
   const can = first([...new Set(wanted.length ? wanted : ['triage_issues_prs', 'push_branches', 'merge_prs'])].filter(id => st(id) === 'yes').map(id => taskWords[id]), 3);
@@ -230,7 +233,13 @@ export function adviceSteps(data, max = 3) {
   }
   return first(steps, max);
 }
-export const applyNote = data => `In your terminal, ajar apply ${data.repository.full_name} makes these changes after you confirm, and lists any step you need to do by hand.`;
+export const applyNote = data => {
+  const p = data?.protections || {}, r = data?.recommendation || {};
+  const blocked = [...(r.required_changes || []), ...(p.required_if_raised || []), ...(p.changes || [])].some(c => c?.available === false);
+  return blocked
+    ? `In your terminal, ajar apply ${data.repository.full_name} makes the changes this GitHub plan allows after you confirm, and lists the ones it can’t make here.`
+    : `In your terminal, ajar apply ${data.repository.full_name} makes these changes after you confirm, and lists any step you need to do by hand.`;
+};
 
 // ---- Report: what each role could do here ------------------------------------------------
 export const gridRows = [

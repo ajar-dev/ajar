@@ -35,7 +35,7 @@
       }
     ]
   },
-  "summary": "acme-demo/unknowns: write covers prepare-release, but part of the configuration could not be read; recommended now: no access yet; the maintainer keeps doing the work.",
+  "summary": "acme-demo/unknowns: write covers prepare-release, but this GitHub plan does not allow the branch and tag rules here, so write would be unprotected, and part of the configuration could not be read; recommended now: no access yet; the maintainer keeps doing the work.",
   "roles": {
     "triage": {
       "available": false,
@@ -1216,7 +1216,7 @@
     "role_now": null,
     "recommended_now": "no access yet; the maintainer keeps doing the work",
     "role_after_condition": "write",
-    "condition": "confirming what could not be read; no configuration change is a precondition",
+    "condition": "GitHub Pro or a public repository, so the branch and tag rules can exist, and confirming what could not be read; on this plan, write would be unprotected: it could push to main, create version tags and publish releases",
     "required_changes": [],
     "blocked_by": [
       {
@@ -1316,6 +1316,22 @@
         "create_github_release": "yes",
         "replace_release_assets": "no"
       }
+    },
+    "plan_precondition": {
+      "needs": "GitHub Pro or a public repository",
+      "missing": [
+        "default_branch_ruleset",
+        "tag_ruleset"
+      ],
+      "what": "the branch and tag rules",
+      "unconfirmed": true,
+      "unprotected": [
+        "push_default_branch",
+        "create_tags",
+        "create_github_release"
+      ],
+      "could": "push to main, create version tags and publish releases",
+      "text": "GitHub Pro or a public repository, so the branch and tag rules can exist, and confirming what could not be read; on this plan, write would be unprotected: it could push to main, create version tags and publish releases"
     }
   },
   "protections": {

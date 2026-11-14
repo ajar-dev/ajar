@@ -166,3 +166,15 @@ test('plan: protections the GitHub plan lacks read as not available, never as a 
   assert.match(text(only), /because some settings are not available on this GitHub plan\./);
   assert.match(text(plan), /because some settings need an admin to read\./);
 });
+// Private: with no role, the person can’t see the repository, so there is no fork to send pull requests from.
+test('plan: our advice on a private repository never offers pull requests from a fork', () => {
+  const plan = read('./fixtures/unknowns-plan.json');
+  assert.equal(plan.repository.visibility, 'private');
+  assert.equal(adviceLine(plan), 'Don’t give a role for now: this repository is private, so someone with no role can’t see it or fork it, and you keep doing the work yourself.');
+  assert.doesNotMatch(adviceLine(plan), /pull requests from a fork|still send/);
+  for (const visibility of ['internal', null]) {
+    const j = copy(plan); j.repository.visibility = visibility;
+    assert.doesNotMatch(adviceLine(j), /pull requests from a fork/, String(visibility));
+  }
+  assert.equal(applyNote(plan), 'In your terminal, ajar apply acme-demo/unknowns makes the changes this GitHub plan allows after you confirm, and lists the ones it can’t make here.');
+});
