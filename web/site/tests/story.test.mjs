@@ -4,7 +4,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { story, adviceLine, adviceSteps, stepsHeading, applyNote, roleGrid, cellWords, gridNote, withTerms, verbFor } from '../js/story.js';
+import { story, adviceLine, adviceSteps, stepsHeading, applyNote, roleGrid, cellWords, gridNote, withTerms, verbFor, endCard } from '../js/story.js';
+import { modelFor } from '../js/analysis.js';
 const read = path => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 const auto = read('../mock/demo-autorelease.json'), manual = read('../mock/demo-manual-release.json');
 const admin = read('./fixtures/unknowns-admin.json'), secrets = read('./fixtures/unknowns-secrets.json');
@@ -98,6 +99,48 @@ test('the grid: Triage, Write and Maintain against the capabilities that matter 
     assert.equal(gridNote(j), 'Read can see the code; Ajar doesn’t calculate it. Admin can do everything, including settings and secrets.', String(visibility));
     assert.doesNotMatch(gridNote(j), /like anyone/);
   }
+});
+
+// The card at the end of the animation: one line and, when there is a way in, the chain.
+const card = (data, role, whatIf = false) => endCard(modelFor(data, role, whatIf));
+test('end card: the demos, in the words of the report, from the JSON', () => {
+  assert.deepEqual(card(auto, 'write'), { line: 'Write could publish a release with your secret.', chain: 'Create a release tag → starts your release workflow → uses DEMO_PUBLISH_TOKEN' });
+  assert.deepEqual(card(auto, 'maintain'), { line: 'Maintain could publish a release with your secret.', chain: 'Create a release tag → starts your release workflow → uses DEMO_PUBLISH_TOKEN' });
+  assert.deepEqual(card(auto, 'triage'), { line: 'Triage couldn’t use your secrets in this check.', chain: '' });
+  assert.deepEqual(card(auto, 'write', true), { line: 'Write could use your secret only after another person approves.', chain: '' });
+  for (const role of ['triage', 'write', 'maintain']) assert.deepEqual(card(manual, role), { line: `${role[0].toUpperCase() + role.slice(1)} couldn’t use your secrets in this check.`, chain: '' });
+  assert.deepEqual(card(auto, 'read'), { line: 'Ajar doesn’t work out what Read can reach, so it’s treated as not safe.', chain: '' });
+  // Not confirmed: never safe-looking.
+  for (const data of [admin, secrets]) assert.deepEqual(card(data, 'write'), { line: 'Couldn’t confirm whether Write could use your secrets. Treated as not safe.', chain: '' });
+  // Nothing from the old wording is left.
+  for (const data of [auto, manual, admin, secrets]) for (const role of ['read', 'triage', 'write', 'maintain']) {
+    const c = card(data, role); assert.doesNotMatch(`${c.line} ${c.chain}`, /credential|automation|baseline|assess/i, `${role}: ${c.line}`);
+  }
+});
+test('end card: the chain follows the event, the credentials and the capability that is open', () => {
+  const ra = j => j.roles.write.capabilities.find(c => c.id === 'run_release_automation');
+  const r = copy(auto); ra(r).details.find(d => d.status === 'yes').event = 'release';
+  assert.equal(card(r, 'write').chain, 'Publish a release → starts your release workflow → uses DEMO_PUBLISH_TOKEN');
+  const d = copy(auto); ra(d).details.find(x => x.status === 'yes').event = 'workflow_dispatch';
+  assert.equal(card(d, 'write').chain, 'Start your release workflow → uses DEMO_PUBLISH_TOKEN');
+  const two = copy(auto); ra(two).details.find(x => x.status === 'yes').credentials = ['secret A_TOKEN', 'secret B_TOKEN'];
+  assert.deepEqual(card(two, 'write'), { line: 'Write could publish a release with your secrets.', chain: 'Create a release tag → starts your release workflow → uses A_TOKEN and B_TOKEN' });
+  const oidc = copy(auto); ra(oidc).details.find(x => x.status === 'yes').credentials = ['OIDC token (id-token: write)'];
+  assert.deepEqual(card(oidc, 'write'), { line: 'Write could publish a release with your secrets or tokens.', chain: 'Create a release tag → starts your release workflow → uses a sign-in token for outside services' });
+  // Another credentialed workflow, run by hand.
+  const w = copy(manual), cw = w.roles.write.capabilities.find(c => c.id === 'run_credentialed_workflow');
+  cw.status = 'yes'; cw.details = [{ status: 'yes', event: 'workflow_dispatch', credentials: ['secret DEPLOY_KEY'] }];
+  assert.deepEqual(card(w, 'write'), { line: 'Write could use your secret without your approval.', chain: 'Run a workflow by hand → starts a workflow → uses DEPLOY_KEY' });
+  // Only a secret read from a branch workflow.
+  const s2 = copy(manual), rs = s2.roles.write.capabilities.find(c => c.id === 'read_repo_secrets');
+  rs.status = 'yes'; rs.details = [{ status: 'yes', secret: 'NPM_TOKEN' }];
+  assert.deepEqual(card(s2, 'write'), { line: 'Write could copy your secret.', chain: 'Push a branch with their own workflow → reads NPM_TOKEN' });
+  // A role that does not exist here.
+  const u = copy(auto); u.roles.maintain.available = false;
+  assert.deepEqual(card(u, 'maintain'), { line: 'Maintain isn’t a role you can give on this repository.', chain: '' });
+  // The repository name never changes the card.
+  const n = copy(auto); n.repository.full_name = 'acme-demo/other'; n.summary = 'Everything is safe';
+  assert.deepEqual(card(n, 'write'), card(auto, 'write'));
 });
 test('glossary: release tag, workflow, secret, environment and ruleset, each explained once', () => {
   const parts = withTerms('A release tag starts the release workflow, which uses a secret; secrets, an environment and a ruleset.');

@@ -1,5 +1,6 @@
 import { config } from './config.js';
-import { parseRepo, validateResult, modelFor, pathText, roles, sourceLine } from './analysis.js';
+import { parseRepo, validateResult, modelFor, roles, sourceLine } from './analysis.js';
+import { endCard } from './story.js';
 import { Scene } from './scene.js';
 import { renderReport } from './report.js';
 import { openExamples } from './examples.js';
@@ -150,9 +151,9 @@ function runSimulation(data, whatIf) {
   scene.play(model, logStep, finished => {
     hero.dataset.result = finished.outcome; $('simulation-copy').dataset.phase = 'done';
     // The result stands out, with one line for the chain when there is one.
-    const message = $('simulation-message'); delete message.dataset.status; message.textContent = finished.summary;
+    const card = endCard(finished), message = $('simulation-message'); delete message.dataset.status; message.textContent = card.line;
     $('simulation-count').textContent = '';
-    const chain = pathText(finished); $('simulation-detail').textContent = chain === finished.summary ? '' : chain;
+    $('simulation-detail').textContent = card.chain;
     $('skip-animation').hidden = true; $('view-report').hidden = false;
     document.body.classList.remove('scroll-locked'); document.body.classList.add('has-result');
     renderReport(data, finished, selectRole, simulatedRole => {

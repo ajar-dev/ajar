@@ -61,22 +61,9 @@ export function modelFor(data, role, whatIf = false) {
   if (rank >= 1 && data.roles.triage.available === true) route.push(1);
   if (rank >= 2) route.push(2);
   if (rank >= 3) route.push(3);
-  const labels = {
-    reachable: `${title(role)} can reach a workflow credential.`,
-    blocked: `No credential path was found for ${role} in this check.`,
-    approval: `Another person's approval is needed before ${role} can reach a credential.`,
-    unknown: role === 'read' ? 'Read is a public-code baseline; this result does not assess its credential reach.' : `Credential reach for ${role} could not be fully confirmed.`,
-    unavailable: `${title(role)} is not an available role on this repository.`,
-  };
-  return { role, rank, caps, outcome, route: outcome === 'unavailable' ? [] : route, whatIf, selected, detail, summary: labels[outcome] };
+  return { role, rank, caps, outcome, route: outcome === 'unavailable' ? [] : route, whatIf, selected, detail };
 }
-export function pathText(model) {
-  if (model.outcome !== 'reachable') return model.summary;
-  const c = model.selected;
-  if (c?.id === 'read_repo_secrets') return 'A writable branch can run a workflow that reads a repository secret.';
-  if (c?.id === 'run_release_automation') return model.detail?.event === 'push' ? 'Create a tag → start release automation → use a credential.' : 'Start release automation → use a credential.';
-  return 'A repository event can start a workflow that uses a credential.';
-}
+// The card's last line and chain come from js/story.js (endCard).
 export const friendlyCapabilities = {
   propose_via_fork: 'Propose changes from a fork', triage_issues_prs: 'Organize issues and pull requests', review_prs: 'Review and comment',
   push_branches: 'Push branches and workflow files', push_default_branch: 'Push directly to the main branch', merge_prs: 'Merge pull requests', land_without_approval: 'Land code without another approval',

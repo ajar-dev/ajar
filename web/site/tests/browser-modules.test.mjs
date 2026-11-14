@@ -41,8 +41,8 @@ test('a Write check on demo-autorelease plays every narration step and shows the
   await runToEnd();
   const expected = logLines(narrationSteps(modelFor(auto, 'write'), auto), 'write').map(l => l.text);
   assert.deepEqual(logText(), expected);
-  assert.equal(page.$('simulation-message').textContent, 'Write can reach a workflow credential.');
-  assert.equal(page.$('simulation-detail').textContent, 'Create a tag → start release automation → use a credential.');
+  assert.equal(page.$('simulation-message').textContent, 'Write could publish a release with your secret.');
+  assert.equal(page.$('simulation-detail').textContent, 'Create a release tag → starts your release workflow → uses DEMO_PUBLISH_TOKEN');
   assert.equal(page.$('simulation-kind').textContent, 'Saved demo');
   assert.equal(page.$('simulation-count').textContent, '');
   assert.equal(page.$('report').hidden, false);
@@ -81,6 +81,8 @@ test('Read folds its unknown checks into one line and keeps "?" on the scene', a
   const total = narrationSteps(modelFor(auto, 'read'), auto).length, during = seen.filter(([count]) => count);
   assert.deepEqual(during.map(([count]) => count), Array.from({ length: total }, (_, i) => `${i + 1} of ${total}`));
   assert.equal(new Set(during.map(([, line]) => line)).size, total, 'a new line each time the counter moves');
+  assert.equal(page.$('simulation-message').textContent, 'Ajar doesn’t work out what Read can reach, so it’s treated as not safe.');
+  assert.equal(page.$('simulation-detail').textContent, '');
   assert.deepEqual(logText(), ['Checking what someone with Read could do in ajar-dev/demo-autorelease.', "Couldn't confirm 9 things Read could do. Treated as not safe."]);
   assert.equal(page.root.querySelector('#checked-list li[data-status="unknown"]').textContent[0], '?');
   const door = page.root.querySelectorAll('.door-button')[0], question = door.querySelector('.door-symbol span');

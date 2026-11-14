@@ -76,6 +76,46 @@ export function questionLine(role, verb, status, blocker = null) {
 export const foldedUnknownLine = (role, count) => `Couldn't confirm ${count} things ${title(role)} could do. Treated as not safe.`;
 export const vaultVerb = 'use a secret or token without anyone’s approval';
 
+// ---- Card at the end of the animation ----------------------------------------------------
+// One line on what the chosen role could do with your secrets and, when there is a way in,
+// the chain that gets there (read from the same fields as "What happened"). The model's
+// capabilities are used, so the what-if run reads its own result.
+const secretOf = label => String(label).match(/^secret (\S+)$/)?.[1];
+// Chain: bare secret names ("NPM_TOKEN"), other credentials in words.
+const chainCredentials = labels => list([...new Set((labels || []).map(l => secretOf(l) || credentialWords([l])))]) || 'a secret or token';
+// Line: "your secret", "your secrets", or "your secrets or tokens" when not all are secrets.
+const yourCredentials = (labels = []) => labels.length && labels.every(secretOf)
+  ? new Set(labels.map(secretOf)).size === 1 ? 'your secret' : 'your secrets' : 'your secrets or tokens';
+const releaseStart = { push: 'Create a release tag', create: 'Create a release tag', release: 'Publish a release' };
+const workflowStart = { workflow_dispatch: 'Run a workflow by hand', push: 'Push a branch', create: 'Create a branch' };
+export function endCard(model) {
+  const Role = title(model.role), caps = model.caps || {}, st = id => caps[id]?.status || 'unknown';
+  if (model.outcome === 'unavailable') return { line: `${Role} isn’t a role you can give on this repository.`, chain: '' };
+  if (model.role === 'read') return { line: 'Ajar doesn’t work out what Read can reach, so it’s treated as not safe.', chain: '' };
+  if (model.outcome === 'reachable') {
+    if (st('run_release_automation') === 'yes') {
+      const d = openDetail(caps.run_release_automation), start = releaseStart[d?.event];
+      return { line: `${Role} could publish a release with ${yourCredentials(d?.credentials)}.`,
+        chain: `${start ? `${start} → starts` : 'Start'} your release workflow → uses ${chainCredentials(d?.credentials)}` };
+    }
+    if (st('run_credentialed_workflow') === 'yes') {
+      const d = openDetail(caps.run_credentialed_workflow), start = workflowStart[d?.event] || 'A repository event';
+      return { line: `${Role} could use ${yourCredentials(d?.credentials)} without your approval.`,
+        chain: `${start} → starts a workflow → uses ${chainCredentials(d?.credentials)}` };
+    }
+    const names = secretNames(caps.read_repo_secrets?.details);
+    return { line: `${Role} could copy ${names.length === 1 ? 'your secret' : 'your secrets'}.`,
+      chain: `Push a branch with their own workflow → reads ${names.length ? list(names) : 'your secrets'}` };
+  }
+  if (model.outcome === 'approval') {
+    const gated = credentialIds.map(id => caps[id]).find(c => c?.status === 'gated');
+    const noun = gated?.id === 'read_repo_secrets' ? secretNames(gated.details).length === 1 ? 'your secret' : 'your secrets' : yourCredentials(openDetail(gated)?.credentials);
+    return { line: `${Role} could use ${noun} only after another person approves.`, chain: '' };
+  }
+  if (model.outcome === 'blocked') return { line: `${Role} couldn’t use your secrets in this check.`, chain: '' };
+  return { line: `Couldn’t confirm whether ${Role} could use your secrets. Treated as not safe.`, chain: '' };
+}
+
 // ---- Report: what happened -------------------------------------------------------------
 const releaseTrigger = { push: 'They could create a release tag.', create: 'They could create a release tag.', release: 'They could publish a release.' };
 const eventWords = { workflow_dispatch: 'by running it by hand', push: 'by pushing a branch', create: 'by creating a branch' };
