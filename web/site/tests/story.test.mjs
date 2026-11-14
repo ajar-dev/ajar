@@ -92,6 +92,12 @@ test('the grid: Triage, Write and Maintain against the capabilities that matter 
   assert.equal(grid(m)[1], 'Merge pull requests: No / ? / Yes');
   assert.equal(gridNote(auto), 'Read can see the code, like anyone; Ajar doesn’t calculate it. Admin can do everything, including settings and secrets.');
   const user = copy(auto); user.repository.owner_type = 'User'; assert.match(gridNote(user), /Admin doesn’t exist on a personal account\./);
+  // "Like anyone" only on a public repository.
+  for (const visibility of ['private', 'internal', null]) {
+    const j = copy(auto); j.repository.visibility = visibility;
+    assert.equal(gridNote(j), 'Read can see the code; Ajar doesn’t calculate it. Admin can do everything, including settings and secrets.', String(visibility));
+    assert.doesNotMatch(gridNote(j), /like anyone/);
+  }
 });
 test('glossary: release tag, workflow, secret, environment and ruleset, each explained once', () => {
   const parts = withTerms('A release tag starts the release workflow, which uses a secret; secrets, an environment and a ruleset.');

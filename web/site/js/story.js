@@ -209,7 +209,8 @@ export function roleGrid(data) {
 }
 export function gridNote(data) {
   const repo = data?.repository || {};
-  const read = repo.visibility === 'public' ? 'Read can see the code, like anyone; Ajar doesn’t calculate it.' : 'Read is not calculated.';
+  // "Like anyone" only on a public repository; elsewhere Read is what lets someone see the code.
+  const read = repo.visibility === 'public' ? 'Read can see the code, like anyone; Ajar doesn’t calculate it.' : 'Read can see the code; Ajar doesn’t calculate it.';
   const admin = repo.owner_type === 'User' ? 'Admin doesn’t exist on a personal account.' : 'Admin can do everything, including settings and secrets.';
   return `${read} ${admin}`;
 }
