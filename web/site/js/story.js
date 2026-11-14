@@ -200,7 +200,9 @@ export function adviceLine(data) {
   const later = r.decision === 'grant_now' ? '' : ' for now';
   let tail = cant.length ? `, but can’t ${list(cant, 'or')}` : '';
   if (r.decision === 'grant_now') tail += reach === 'gated' ? ', and your secrets stay behind another person’s approval' : reach === 'no' ? ', and none of it reaches a secret or token' : '';
-  return `Give ${Now}${later}: ${canText}${tail}.`;
+  // GitHub Free, not public: the role is granted, but no branch or tag rule can exist to limit it here.
+  const warn = r.plan_warning?.could ? ` On this GitHub plan, ${Now} is unprotected: it could ${r.plan_warning.could}.` : '';
+  return `Give ${Now}${later}: ${canText}${tail}.${warn}`;
 }
 // Where the steps lead: before a bigger role, or to make the given role safer.
 export function stepsHeading(data) {

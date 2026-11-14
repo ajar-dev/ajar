@@ -281,8 +281,10 @@ class PublicUnchangedTests(unittest.TestCase):
             answers = free_private(owner, answer={"body": []}, **{RULES: {"body": []}})
             result = check(answers)
             self.assertNotIn("plan_precondition", result["recommendation"], owner)
-            if result["recommendation"]["decision"] == "confirm_first":
-                self.assertTrue(result["recommendation"]["condition"].startswith("confirming what could not be read"))
+            if result["recommendation"]["decision"] == "confirm_first":  # names the reads it waits for
+                waiting = result["recommendation"]["waiting_for"]
+                self.assertEqual(result["recommendation"]["condition"],
+                                 f"reading {' and '.join(waiting['reads'])}; no configuration change is a precondition")
 
     def test_demos_have_no_plan_keys(self):
         for repo in (AUTO, MANUAL, ORG):

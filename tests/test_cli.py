@@ -194,8 +194,10 @@ class ShortOutputTests(unittest.TestCase):
         unread = check_json(ORG)["unread"]
         admin = sum(1 for item in unread if item["status"] == 403)
         self.assertTrue(admin)
-        self.assertIn(f"COULD NOT READ: {len(unread)} item(s), {admin} need admin to read; unknown never counts as safe",
-                      check_text(ORG).replace("\n  ", " "))
+        changing = sum(1 for item in unread if item["impact"]["changes_recommendation"])
+        self.assertTrue(changing)
+        self.assertIn(f"COULD NOT READ: {len(unread)} item(s), {admin} need admin to read, {changing} could change this; "
+                      "unknown never counts as safe", check_text(ORG).replace("\n  ", " "))
         self.assertIn("COULD NOT READ: nothing from the endpoints this tool uses", check_text(AUTO))
 
     def test_archived_repository_is_stated(self):
@@ -571,7 +573,7 @@ class FixtureSafetyTests(unittest.TestCase):
 
     def test_there_are_fixtures_for_own_and_synthetic_repositories(self):
         names = {path.stem for path in self.files()}
-        self.assertEqual(names, {"demo-autorelease", "demo-manual-release", "synthetic-org"})
+        self.assertEqual(names, {"demo-autorelease", "demo-manual-release", "synthetic-org", "synthetic-public-personal"})
 
     def test_no_token_or_email_even_inside_workflow_contents(self):
         for path in self.files():

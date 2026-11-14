@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import copy
+from urllib.parse import unquote
 
 from .capabilities import (DOC_ENVS, DOC_IMMUTABLE, DOC_IMMUTABLE_ENABLE, DOC_MANAGE_ENVS, DOC_PROTECTED, DOC_ROLES,
                            DOC_RULESETS, ENVIRONMENTS_PLAN, PROTECTED_PLAN, REVIEWERS_PLAN, ROLES, RULESETS_PLAN,
@@ -300,6 +301,163 @@ def _with_effects(snapshot, analysis, plan, role):
     return plan
 
 
+def _endpoint_key(endpoint):
+    return unquote(endpoint or "")
+
+
+def required_short(change):
+    """The required change in a few words, for the summary line."""
+    params = change.get("params") or {}
+    if change["id"] == "move_secrets_to_environment":
+        if params.get("only_workflow_token"):
+            jobs = [job.rsplit("/", 1)[-1] for job in params.get("jobs") or []]  # the full paths are in `params`
+            return f"a required reviewer on {_few(jobs) or 'the jobs that can write and sign'}"
+        return f"{_few(params.get('secrets') or []) or 'the credentials'} behind a required reviewer"
+    return change["text"]
+
+
+def _waiting_for(analysis, plan, required_only, role):
+    """Why `role` is not granted now, as two separate reasons: the required changes that are missing, and
+    the reads that still hold it once those changes exist. A read counts only when a capability that stays
+    open after the required changes depends on it (its evidence names that read); what stays open for
+    any other reason (an expression, a branch-only rule, a confirmed path no change closes) is `unresolved`."""
+    required = [i for i in available(plan) if i["required"]]
+    changes = [i["id"] for i in required if i.get("effects")]
+    still = [c for c in required_only["capabilities"][role] if c["id"] in HIGH_RISK and c["status"] in ACTIVE]
+    behind = {_endpoint_key(endpoint) for c in still if c["status"] == "unknown"
+              for e in c["evidence"] for endpoint in e.get("_unread", [])}
+    reads = [u["what"] for u in analysis["unread"] if _endpoint_key(u.get("endpoint")) in behind]
+    unresolved = [c["id"] for c in still if c["status"] == "yes" or not any(e.get("_unread") for e in c["evidence"])
+                  or any(e.get("_vague") for e in c["evidence"])]
+    parts = []
+    if changes:
+        parts.append("applying the required change" + ("s" if len(changes) > 1 else ""))
+    if reads:
+        parts.append(f"reading {' and '.join([', '.join(reads[:-1]), reads[-1]] if len(reads) > 1 else reads)}")
+    text = " and ".join(parts) or "confirming what could not be read"
+    if unresolved:
+        summaries = "; ".join(c["summary"] for c in still if c["id"] in unresolved)
+        confirmed = all(c["status"] == "yes" for c in still if c["id"] in unresolved)
+        text += (f"; even then, {role} can still {summaries}" if confirmed
+                 else f"; even then, {role} may still be able to {summaries} (not confirmed)")
+    elif not changes and reads:
+        text += "; no configuration change is a precondition"
+    return {"role": role, "changes": changes, "reads": reads, "unresolved": unresolved, "text": text}
+
+
+# How each failed read would look in its safest form, to measure (by recomputing, never by assertion)
+# whether reading it could change the recommendation. Reads with no entry here are not measured.
+def _safest(snapshot, item):
+    """(copy of the snapshot with this read in its safest form, what that form is), or None."""
+    full_name = snapshot["repo"]["full_name"]
+    tail = _endpoint_key(item.get("endpoint"))[len(f"GET /repos/{full_name}"):]
+    result = copy.deepcopy(snapshot)
+    result["unread"] = [u for u in result.get("unread") or [] if u.get("endpoint") != item.get("endpoint")]
+    if tail == "/actions/secrets":
+        result["repo_secrets"], shows = [], "there are no repository secrets"
+    elif tail == "/actions/organization-secrets":
+        result["org_secrets"], shows = [], "no organization secret reaches this repository"
+    elif tail == "/actions/permissions":
+        result["actions"], shows = {"enabled": False, "endpoint": "simulated"}, "Actions is disabled here"
+    elif tail == "/immutable-releases":
+        result["immutable_releases"] = {"enabled": True, "enforced_by_owner": False, "endpoint": "simulated"}
+        shows = "immutable releases is already on"
+    elif tail.startswith("/environments/") and tail.endswith("/secrets"):
+        name = tail[len("/environments/"):-len("/secrets")]
+        matches = [e for e in result.get("environments") or [] if e["name"] == name]
+        if not matches:
+            return None
+        for environment in matches:
+            environment["secrets"] = []
+        shows = f"environment {name} has no secrets"
+    else:
+        return None
+    return result, shows
+
+
+def _outcome(rec):
+    simulation = rec.get("simulation_after_changes") or {}
+    return {"decision": rec["decision"], "role_now": rec["role_now"],
+            "required": sorted(i["id"] for i in rec["config_changes"] if i["required"]),
+            "still_open": sorted(c["id"] for c in simulation.get("still_open") or []),
+            "waiting_reads": sorted((rec.get("waiting_for") or {}).get("reads") or []),
+            "protections": sorted(i["id"] for i in rec["config_changes"] + rec["protections_if_raised"] if not i["required"])}
+
+
+def _what_changes(before, after, rec, changed_rec):
+    """The difference between two outcomes, in words; None when the recommendation stays the same."""
+    role = rec["smallest_role_covering_request"]
+    if after["decision"] == "grant_now" and before["decision"] != "grant_now":
+        return f"{role} could be granted now: it would reach no credential here"
+    if after["role_now"] != before["role_now"]:
+        return f"recommended now would be: {changed_rec['recommended_now']}"
+    if after["required"] != before["required"]:
+        return ("no configuration change would be required" if not after["required"]
+                else "the required changes would be: " + "; ".join(
+                    i["text"] for i in changed_rec["config_changes"] if i["required"]))
+    if after["still_open"] != before["still_open"] or after["waiting_reads"] != before["waiting_reads"]:
+        waiting = changed_rec.get("waiting_for") or {}
+        if role and not after["still_open"] and not waiting.get("reads") and not waiting.get("unresolved"):
+            return (f"the required change alone would be enough to move to {role}" if after["required"]
+                    else f"nothing else would hold {role} back")
+        return f"{role} would wait for less: " + (changed_rec["upgrade_condition"] or "nothing")
+    return None
+
+
+def read_impacts(snapshot, intent, rec):
+    """For each failed read (except the plan's 403, which no read can change): could reading it change the
+    recommendation, and what would change. Measured by recomputing with the read in its safest form, alone
+    and, for reads the role waits for together, all of them at once. Only the safest form is computed: the
+    current recommendation already counts every unknown as not safe."""
+    if rec.get("decision") in (None, "unreadable"):
+        return {}
+    base = _outcome(rec)
+    together = [u for u in snapshot.get("unread") or [] if u["what"] in ((rec.get("waiting_for") or {}).get("reads") or [])]
+    joint = None
+    if len(together) > 1:
+        safest, shows = copy.deepcopy(snapshot), []
+        for item in together:
+            step = _safest(safest, item)
+            if step is None:
+                safest = None
+                break
+            safest, shown = step
+            shows.append(shown)
+        if safest is not None:
+            joint_rec = recommend(safest, intent)
+            joint = (shows, _what_changes(base, _outcome(joint_rec), rec, joint_rec))
+    impacts = {}
+    for item in snapshot.get("unread") or []:
+        if item.get("plan"):
+            continue
+        step = _safest(snapshot, item)
+        if step is None:
+            impacts[item["endpoint"]] = {"changes_recommendation": None,
+                                         "text": "effect on the recommendation not calculated; it counts as not safe"}
+            continue
+        safest, shows = step
+        changed_rec = recommend(safest, intent)
+        then = _what_changes(base, _outcome(changed_rec), rec, changed_rec)
+        if joint and joint[1] and item in together:  # what they change together says more than one alone
+            others = [u["what"] for u in together if u is not item]
+            impacts[item["endpoint"]] = {"changes_recommendation": True, "if": " and ".join(joint[0]),
+                                         "then": joint[1], "together_with": others,
+                                         "text": f"could change the recommendation together with {', '.join(others)}: "
+                                                 f"if {' and '.join(joint[0])}, {joint[1]}"}
+        elif then:
+            impacts[item["endpoint"]] = {"changes_recommendation": True, "if": shows, "then": then,
+                                         "text": f"could change the recommendation: if {shows}, {then}"}
+        else:
+            changed = _outcome(changed_rec)
+            text = "does not change the recommendation"
+            dropped = [i["text"] for i in rec["config_changes"] + rec["protections_if_raised"]
+                       if not i["required"] and i["id"] not in changed["protections"]]
+            if dropped:
+                text += f"; if {shows}, the protections would no longer list: {'; '.join(dict.fromkeys(dropped))}"
+            impacts[item["endpoint"]] = {"changes_recommendation": False, "if": shows, "text": text}
+    return impacts
+
+
 def _residual_risk(after, role, patterns):
     """One line with what the role can still do once every change is applied."""
     caps = _caps(after, role)
@@ -400,14 +558,26 @@ def recommend(snapshot, intent=DEFAULT_INTENT):
 
     open_reads = [u["what"] for u in analysis["unread"]]
     blocked_required = any(i["required"] and i.get("available") is False for i in plan)
-    precondition = None
+    precondition = warning = waiting = None
     if decision in ("harden_first", "confirm_first") and simulation:
         unconfirmed = any(c["status"] == "unknown" for c in simulation["still_open"])
         precondition = plan_precondition(snapshot, plan, simulation["status_after"], covering, unconfirmed)
+        if not precondition:
+            waiting = _waiting_for(analysis, plan, required_only, covering)
+    elif decision == "grant_now" and simulation:
+        # The role is granted, but the protections that would limit it do not exist on this plan here.
+        warning = plan_precondition(snapshot, plan, simulation["status_after"], covering, False)
+        if warning and not warning["unprotected"]:
+            warning = None
+        elif warning:
+            warning["text"] = (f"on this GitHub plan, {covering} is unprotected: it could {warning['could']}; "
+                               f"{warning['what']} need {warning['needs']}")
     if precondition:
         # The protections that would limit the role do not exist on this plan: confirming the unknowns or
         # applying what the plan allows does not make the move safe.
         condition = precondition["text"]
+    elif waiting and (waiting["reads"] or waiting["unresolved"] or decision == "confirm_first"):
+        condition = waiting["text"]
     elif decision == "harden_first" and blocked_required:
         condition = "applying the required changes, which are not available on this GitHub plan here"
     elif decision == "harden_first":
@@ -471,6 +641,8 @@ def recommend(snapshot, intent=DEFAULT_INTENT):
         "recommended_after_condition": covering if decision in ("harden_first", "confirm_first") else None,
         "upgrade_condition": condition,
         "plan_precondition": precondition,
+        "plan_warning": warning,
+        "waiting_for": waiting,
         "open_reads": open_reads,
         "unlocks_now": unlocks,
         "tasks_left_with_maintainer": tasks_left,

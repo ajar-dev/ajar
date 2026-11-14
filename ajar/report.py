@@ -11,6 +11,8 @@ STATUS = {"yes": "YES", "no": "NO", "gated": "NEEDS APPROVAL", "unknown": "UNKNO
 NEEDS_ADMIN = "needs admin to read"
 NOT_ON_PLAN = "not available on this GitHub plan"
 REASON_TEXT = {"needs_admin": NEEDS_ADMIN, "plan": NOT_ON_PLAN}
+# When every failed read is the token's own (the account has admin here), "needs admin" would be wrong.
+TOKEN_LACKS = "token cannot read"
 WIDTH = 100
 MAX_FILES = 3
 MAX_ALERTS = 5
@@ -91,9 +93,9 @@ def _wrap(text: str, first: str, rest: str) -> list[str]:
                          break_long_words=False, break_on_hyphens=False) or [first.rstrip()]
 
 
-def _label(cap: dict) -> str:
+def _label(cap: dict, admin_text: str = NEEDS_ADMIN) -> str:
     if cap.get("unknown_reason") in REASON_TEXT:
-        return f"{STATUS['unknown']} ({REASON_TEXT[cap['unknown_reason']]})"
+        return f"{STATUS['unknown']} ({_reason_text(cap['unknown_reason'], admin_text)})"
     return STATUS[cap["status"]]
 
 
@@ -101,11 +103,21 @@ def _unread_status(item: dict) -> str:
     """Why a read failed, as the lists show it: HTTP status, plus what a 403 means."""
     status = f"HTTP {item['status']}" if item.get("status") else (item.get("reason") or "no status")
     if item.get("status") == 403:
-        status += f", {NOT_ON_PLAN if item.get('plan') else NEEDS_ADMIN}"
+        status += f", {NOT_ON_PLAN if item.get('plan') else TOKEN_LACKS if item.get('cause') == 'token' else NEEDS_ADMIN}"
     return status
 
 
-def _capability_lines(capabilities: list[dict]) -> list[str]:
+def _admin_text(result: dict) -> str:
+    """The roles' "needs admin to read" label, or the token's, when the account has admin and only the token
+    lacks permission for every failed read."""
+    return TOKEN_LACKS if result.get("token_advice") else NEEDS_ADMIN
+
+
+def _reason_text(reason: str, admin_text: str) -> str:
+    return admin_text if reason == "needs_admin" else REASON_TEXT[reason]
+
+
+def _capability_lines(capabilities: list[dict], admin_text: str = NEEDS_ADMIN) -> list[str]:
     lines = []
     merged: list[dict] = []
     for cap in capabilities:
@@ -119,7 +131,7 @@ def _capability_lines(capabilities: list[dict]) -> list[str]:
         else:
             merged.append(dict(cap))
     for cap in merged:
-        lines += _wrap(cap["summary"], f"  {_label(cap)}: ", "    ")
+        lines += _wrap(cap["summary"], f"  {_label(cap, admin_text)}: ", "    ")
         for item in _brief_evidence(cap["evidence"]):
             lines += _wrap(item, "    <- ", "       ")
         notes = [n for n in cap["notes"] if n != ACTIONS_UNREAD_NOTE]  # already under COULD NOT READ
@@ -176,7 +188,7 @@ def _roles_section(result: dict) -> list[str]:
         if statuses[role]["run_release_automation"] != "no" or statuses[role]["trigger_tag_workflows"] == "no":
             capabilities = [c for c in capabilities if c["id"] != "trigger_tag_workflows"]
         lines.append(title)
-        lines += _capability_lines(capabilities)
+        lines += _capability_lines(capabilities, _admin_text(result))
     lines.append(_admin_line(roles))
     alerts = result["alerts"]
     if alerts:
@@ -201,11 +213,31 @@ def _change_lines(change: dict) -> list[str]:
     return lines
 
 
-def _recommendation_lines(rec: dict) -> list[str]:
+def _changing_reads(result: dict) -> list[str]:
+    """Failed reads that could change the recommendation, each with what would change; reads the role waits
+    for together are one entry."""
+    entries, seen = [], set()
+    for item in result.get("unread") or []:
+        impact = item.get("impact") or {}
+        if not impact.get("changes_recommendation") or item["what"] in seen:
+            continue
+        names = [item["what"], *impact.get("together_with", [])]
+        seen.update(names)
+        together = "together, " if len(names) > 1 else ""
+        entries.append(f"{' and '.join(names)} ({together}if {impact['if']}: {impact['then']})")
+    return entries
+
+
+def _recommendation_lines(rec: dict, result: dict | None = None) -> list[str]:
     lines = [f"  Smallest role that covers the request: {rec['smallest_role'] or 'none confirmed'}"]
     lines += _wrap(rec["recommended_now"], "  Recommended now: ", "    ")
+    if rec.get("plan_warning"):
+        lines += _wrap(rec["plan_warning"]["text"], "  Warning: ", "    ")
     if rec["role_after_condition"]:
         lines += _wrap(rec["condition"], f"  Move to {rec['role_after_condition']} after: ", "    ")
+    reads = _changing_reads(result or {})
+    if reads:
+        lines += _wrap("; ".join(reads), "  Reading could change this: ", "    ")
     if rec["required_changes"]:
         lines.append("  Required configuration changes:")
         for change in rec["required_changes"]:
@@ -253,6 +285,12 @@ def _unread_lines(result: dict) -> list[str]:
     lines = ["COULD NOT READ (unknown never counts as safe)"]
     for item in result["unread"]:
         lines += _wrap(f"{item['what']} ({_unread_status(item)}, {_short_endpoint(item['endpoint'])})", "  - ", "    ")
+        if item.get("how_to_read") and item.get("cause") != "plan":
+            lines += _wrap(item["how_to_read"], "    to read it: ", "      ")
+        if (item.get("impact") or {}).get("text"):
+            lines += _wrap(item["impact"]["text"], "    effect: ", "      ")
+    if result.get("token_advice"):
+        lines += _wrap(result["token_advice"], "  Token: ", "    ")
     if not result["unread"]:
         lines.append("  - nothing from the endpoints this tool uses")
     if result.get("plan_limited"):
@@ -270,7 +308,7 @@ def render_check(result: dict) -> str:
         head += _wrap("Archived: GitHub blocks all writes until an admin unarchives it; "
                       "this describes the configuration if it is.", "  ", "  ")
     sections = [head, _roles_section(result),
-                ["RECOMMENDATION", *_recommendation_lines(result["recommendation"])],
+                ["RECOMMENDATION", *_recommendation_lines(result["recommendation"], result)],
                 _protection_lines(result["protections"]),
                 _residual_lines(result["residual_risk"]),
                 _unread_lines(result)]
@@ -283,11 +321,11 @@ SHORT_ROLE = {**SHORT, "triage_issues_prs": "organize issues and pull requests",
               "land_without_approval": "landing code with no approval", "trigger_tag_workflows": "workflows fired by tags"}
 # Unknown splits in two: what a 403 kept from this account, and every other unknown.
 _SHORT_GROUPS = (("yes", None, ""), ("gated", None, "after approval: "),
-                 ("unknown", "needs_admin", f"unknown ({NEEDS_ADMIN}): "),
+                 ("unknown", "needs_admin", "unknown ({admin}): "),
                  ("unknown", "plan", f"unknown ({NOT_ON_PLAN}): "), ("unknown", "other", "unknown: "),
                  ("no", None, "no: "))
 _LONG_GROUPS = (("yes", None, "YES"), ("gated", None, "NEEDS APPROVAL"),
-                ("unknown", "needs_admin", f"UNKNOWN ({NEEDS_ADMIN})"), ("unknown", "plan", f"UNKNOWN ({NOT_ON_PLAN})"),
+                ("unknown", "needs_admin", "UNKNOWN ({admin})"), ("unknown", "plan", f"UNKNOWN ({NOT_ON_PLAN})"),
                 ("unknown", "other", "UNKNOWN"), ("no", None, "NO"))
 
 
@@ -306,13 +344,13 @@ def _short_name(cap: dict, branch: str | None) -> str:
     return SHORT_ROLE.get(cap["id"], cap["summary"])
 
 
-def _status_groups(capabilities: list[dict], branch: str | None) -> str:
+def _status_groups(capabilities: list[dict], branch: str | None, admin_text: str = NEEDS_ADMIN) -> str:
     """'a, b; after approval: c; unknown: d', from the statuses present, in a fixed order."""
     parts = []
     for status, reason, label in _SHORT_GROUPS:
         names = [_short_name(c, branch) for c in capabilities if _in_group(c, status, reason)]
         if names:
-            parts.append(label + ", ".join(names))
+            parts.append(label.format(admin=admin_text) + ", ".join(names))
     return "; ".join(parts)
 
 
@@ -345,12 +383,13 @@ def _short_roles(result: dict) -> list[str]:
                 lines.append("  maintain: same as write here")
                 continue
             title = "maintain, where it differs from write"
-            text = "; ".join(f"{label} for " + ", ".join(_short_name(c, branch) for c in capabilities
+            text = "; ".join(f"{label.format(admin=_admin_text(result))} for " + ", ".join(_short_name(c, branch) for c in capabilities
                                                          if _in_group(c, status, reason))
                              for status, reason, label in _LONG_GROUPS
                              if any(_in_group(c, status, reason) for c in capabilities))
         else:
-            text = _status_groups([c for c in capabilities if c["status"] != "no"], branch) or "nothing more"
+            text = _status_groups([c for c in capabilities if c["status"] != "no"], branch,
+                                  _admin_text(result)) or "nothing more"
         lines += _wrap(text, f"  {title}: ", "    ")
     lines.append(f"  {_admin_line(roles)}")
     alerts = result["alerts"]
@@ -383,6 +422,8 @@ def _short_change(change: dict) -> str:
 
 def _short_recommendation(rec: dict) -> list[str]:
     lines = _wrap(rec["recommended_now"], "RECOMMENDED NOW: ", "  ")
+    if rec.get("plan_warning"):
+        lines += _wrap(rec["plan_warning"]["text"], "  Warning: ", "    ")
     smallest = rec["smallest_role"]
     blocked = any(c.get("available") is False for c in rec["required_changes"])
     if smallest and smallest != rec["role_now"]:
@@ -424,11 +465,20 @@ def _short_unread(result: dict) -> list[str]:
     count = len(result["unread"])
     if not count:
         return ["COULD NOT READ: nothing from the endpoints this tool uses"]
-    admin = sum(1 for item in result["unread"] if item.get("status") == 403 and not item.get("plan"))  # HTTP 403
+    forbidden = [item for item in result["unread"] if item.get("status") == 403 and not item.get("plan")]  # HTTP 403
+    token = [item for item in forbidden if item.get("cause") == "token"]
+    admin = len(forbidden) - len(token)
     plan = sum(1 for item in result["unread"] if item.get("status") == 403 and item.get("plan"))
-    parts = ([f"{admin} need admin to read"] if admin else []) + ([f"{plan} {NOT_ON_PLAN}"] if plan else [])
+    permissions = sorted({item["permission"] for item in token if item.get("permission")})
+    parts = ([f"{len(token)} need a token permission ({', '.join(permissions)})" if permissions
+              else f"{len(token)} need a token permission"] if token else []) \
+        + ([f"{admin} need admin to read"] if admin else []) + ([f"{plan} {NOT_ON_PLAN}"] if plan else [])
+    changing = sum(1 for item in result["unread"] if (item.get("impact") or {}).get("changes_recommendation"))
+    if changing:
+        parts.append(f"{changing} could change this")  # which, and how: --details
     if parts:
-        text = f"{count} item(s), {', '.join(parts)}; unknown never counts as safe (see --details)"
+        text = f"{count} item(s), {', '.join(parts)}; unknown never counts as safe" + (
+            "" if changing else " (see --details)")
     else:
         text = f"{count} item(s); unknown never counts as safe (listed with --details)"
     return _wrap(text, "COULD NOT READ: ", "  ")

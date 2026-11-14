@@ -1485,7 +1485,16 @@
       "what": "repository secret names",
       "endpoint": "GET /repos/acme-demo/unknowns/actions/secrets",
       "status": 403,
-      "reason": "Resource not accessible by integration (HTTP 403)"
+      "reason": "Resource not accessible by integration (HTTP 403)",
+      "cause": "not_confirmed",
+      "permission": "Secrets: read",
+      "how_to_read": "not confirmed whether the token or the account is missing it; the token permission that reads it is Secrets: read",
+      "impact": {
+        "changes_recommendation": true,
+        "if": "there are no repository secrets",
+        "then": "write could be granted now: it would reach no credential here",
+        "text": "could change the recommendation: if there are no repository secrets, write could be granted now: it would reach no credential here"
+      }
     }
   ],
   "not_visible": [

@@ -4,11 +4,12 @@ Format documented in docs/json-output.md. Bump SCHEMA_VERSION on any incompatibl
 """
 from __future__ import annotations
 
+import re
 from urllib.parse import unquote
 
 from . import __version__
 from .capabilities import ROLES, analyze
-from .recommend import INTENTS, recommend
+from .recommend import INTENTS, read_impacts, recommend, required_short
 
 SCHEMA_VERSION = 1
 TOOL = {"package": "ajar-cli", "version": __version__}
@@ -37,6 +38,91 @@ def unknown_reason(cap: dict, unread: list[dict]) -> str | None:
     return "other"
 
 
+# The fine-grained token permission that reads each endpoint this tool uses (repository permissions).
+# Checked on 14/11/2026 against two sources that agreed on every line: the docs page "Permissions required for
+# fine-grained personal access tokens" and the X-Accepted-GitHub-Permissions header of real responses (200 and
+# 403) to these endpoints. An endpoint not listed here gets no permission, and the text says "not confirmed".
+DOC_FINE_GRAINED = ("https://docs.github.com/en/rest/authentication/"
+                    "permissions-required-for-fine-grained-personal-access-tokens")
+TOKEN_PERMISSIONS = (
+    (re.compile(r"/actions/secrets"), "Secrets: read"),
+    (re.compile(r"/actions/organization-secrets"), "Secrets: read"),
+    (re.compile(r"/environments/[^/]+/secrets"), "Environments: read"),
+    (re.compile(r"/environments/[^/]+/deployment-branch-policies"), "Actions: read"),
+    (re.compile(r"/environments"), "Actions: read"),
+    (re.compile(r"/actions/workflows"), "Actions: read"),
+    (re.compile(r"/actions/permissions"), "Administration: read"),
+    (re.compile(r"/immutable-releases"), "Administration: read"),
+    (re.compile(r"/branches/[^/]+/protection"), "Administration: read"),
+    (re.compile(r"/branches/[^/]+"), "Contents: read"),
+    (re.compile(r"/rules/branches/[^/]+"), "Metadata: read"),
+    (re.compile(r"/rulesets(/\d+)?"), "Metadata: read"),
+    (re.compile(r"/tags"), "Metadata: read"),
+    (re.compile(r"/releases"), "Contents: read"),
+    (re.compile(r"/contents/.*"), "Contents: read"),
+    (re.compile(r""), "Metadata: read"),
+)
+_FINE_GRAINED_403 = re.compile(r"resource not accessible by (personal access token|integration)", re.I)
+_ROLE_403 = re.compile(r"must have admin rights|must be an admin|admin access", re.I)
+
+
+def token_permission(endpoint: str, full_name: str) -> str | None:
+    path = _endpoint_key(endpoint)
+    prefix = f"GET /repos/{full_name}"
+    if not path.startswith(prefix):
+        return None
+    tail = path[len(prefix):]
+    return next((permission for pattern, permission in TOKEN_PERMISSIONS if pattern.fullmatch(tail)), None)
+
+
+def read_access(item: dict, repo: dict) -> dict:
+    """Who could read a read that failed with HTTP 403: `cause` is "plan" (GitHub does not offer it on this
+    plan here; no token changes that), "token" (the account has admin here, so the token lacks the
+    permission), "account" (the account lacks the role the read needs) or "not_confirmed". Empty for other
+    failures. `permission` is the fine-grained permission that reads it, when known."""
+    if item.get("status") != 403:
+        return {}
+    permission = token_permission(item.get("endpoint"), repo.get("full_name") or "")
+    if item.get("plan"):
+        return {"cause": "plan", "how_to_read": "GitHub does not offer this on this plan here; no token or role changes that"}
+    reason, admin = item.get("reason") or "", repo.get("viewer_admin")
+    needs = permission or "a permission that is not confirmed"
+    if _ROLE_403.search(reason) or (admin is False and "personal access token" in reason.lower()
+                                    and permission == "Administration: read"):
+        cause, text = "account", (f"this account has no admin on this repository; only a token from an account "
+                                  f"that has it, with {needs}, can read it")
+    elif admin is True and _FINE_GRAINED_403.search(reason):
+        cause, text = "token", f"your token lacks {needs}; this account has admin here, so a token with it can read it"
+    else:
+        cause, text = "not_confirmed", ("not confirmed whether the token or the account is missing it; "
+                                        + (f"the token permission that reads it is {permission}" if permission
+                                           else "the token permission that reads it is not confirmed either"))
+    return {"cause": cause, **({"permission": permission} if permission else {}), "how_to_read": text}
+
+
+def _unread_items(unread: list[dict], repo: dict, impacts: dict) -> list[dict]:
+    """The failed reads, each with who could read it and whether reading it could change the recommendation."""
+    items = []
+    for item in unread:
+        extra = read_access(item, repo)
+        if item.get("endpoint") in impacts:
+            extra["impact"] = impacts[item["endpoint"]]
+        items.append({**item, **extra})
+    return items
+
+
+def token_advice(unread: list[dict], full_name: str) -> str | None:
+    """One line for the token, when every 403 that is not the plan's is the token's own."""
+    blocked = [u for u in unread if u.get("status") == 403 and u.get("cause") != "plan"]
+    if not blocked or any(u.get("cause") != "token" for u in blocked):
+        return None
+    permissions = sorted({u["permission"] for u in blocked if u.get("permission")})
+    if not permissions or len(permissions) < len({u.get("permission") for u in blocked}):
+        return None
+    return (f"add {', '.join(permissions)} to your fine-grained token for {full_name} (repository permissions, "
+            "keeping the ones it has), or create one with them, and run the check again")
+
+
 def _public(value):
     """A copy without the calculation's internal marks (keys starting with "_")."""
     if isinstance(value, dict):
@@ -59,6 +145,23 @@ def _summary(full_name: str, intent: str, rec: dict) -> str:
         return (f"{full_name}: {role} covers {intent}, but this GitHub plan does not allow {pre['what']} here, so "
                 f"{role} would be unprotected, and part of the configuration could not be read; "
                 f"recommended now: {now}.")
+    waiting = rec.get("waiting_for")
+    changes = [c for c in rec["config_changes"] if c["required"] and waiting and c["id"] in waiting["changes"]]
+    if waiting and changes and rec["decision"] == "confirm_first":
+        # The role waits for a required change; reading more is a second, separate reason, named only
+        # when a capability that stays open after the change depends on it.
+        reads = len(waiting["reads"])
+        return (f"{full_name}: {role} covers {intent} but waits for {'; '.join(required_short(c) for c in changes)}"
+                + (f" and {reads} failed read{'s' if reads > 1 else ''}" if reads else "")
+                + f"; recommended now: {now}.")
+    if waiting and waiting["reads"] and rec["decision"] == "harden_first":
+        return (f"{full_name}: {role} covers {intent} but reaches credentials with no approval step, and "
+                + (f"{len(waiting['reads'])} failed reads also hold" if len(waiting["reads"]) > 1 else "1 failed read also holds")
+                + f" it back; recommended now: {now}.")
+    warning = rec.get("plan_warning")
+    if warning and rec["decision"] == "grant_now":
+        return (f"{full_name}: {role} covers {intent} and reaches no credential here; recommended: {now}, "
+                f"but {warning['text']}.")
     texts = {
         "grant_now": f"{role} covers {intent} and reaches no credential here; recommended: {now}, with the protections below.",
         "confirm_first": f"{role} covers {intent}, but part of the configuration could not be read; recommended now: {now}.",
@@ -113,6 +216,11 @@ def build_result(snapshot: dict, intent: str) -> dict:
             "simulation": rec["simulation_after_changes"],
             # only when the plan says no, so other results keep their exact shape
             **({"plan_precondition": rec["plan_precondition"]} if rec.get("plan_precondition") else {}),
+            **({"plan_warning": rec["plan_warning"]} if rec.get("plan_warning") else {}),
+            # only with failed reads or a confirm_first, so the demos keep their exact shape
+            **({"waiting_for": rec["waiting_for"]} if rec.get("waiting_for") and (
+                rec["waiting_for"]["reads"] or rec["waiting_for"]["unresolved"] or rec["decision"] == "confirm_first")
+               else {}),
         },
         "protections": {
             "for_role": "write",
@@ -123,9 +231,12 @@ def build_result(snapshot: dict, intent: str) -> dict:
         },
         "residual_risk": {"role": rec["residual_role"], "text": rec["residual_risk"],
                           **({"plan_excluded": excluded} if excluded else {})},
-        "unread": analysis["unread"],
+        "unread": _unread_items(analysis["unread"], repo, read_impacts(snapshot, intent, rec)),
         "not_visible": rec["not_visible"],
     }
+    advice = token_advice(result["unread"], repo["full_name"])
+    if advice:  # only when every failed read is the token's own
+        result["token_advice"] = advice
     if snapshot.get("plan_limited"):  # only when GitHub said so, so other results keep their exact shape
         result["plan_limited"] = snapshot["plan_limited"]
     return {**_public(result), "snapshot": snapshot}

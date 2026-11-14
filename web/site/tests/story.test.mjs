@@ -178,3 +178,12 @@ test('plan: our advice on a private repository never offers pull requests from a
   }
   assert.equal(applyNote(plan), 'In your terminal, ajar apply acme-demo/unknowns makes the changes this GitHub plan allows after you confirm, and lists the ones it can’t make here.');
 });
+// GitHub Free, not public, nothing reaching a credential: Write stays the advice, and the line always says that
+// no branch or tag rule can limit it on this plan (recommendation.plan_warning, from the core).
+test('plan: our advice keeps Write and warns that it is unprotected on this plan', () => {
+  const free = copy(manual);
+  free.repository.visibility = 'private';
+  free.recommendation.plan_warning = { could: 'push to main, create version tags and publish releases' };
+  assert.equal(adviceLine(free), 'Give Write: they can organize issues and pull requests, push code and merge pull requests, and none of it reaches a secret or token. On this GitHub plan, Write is unprotected: it could push to main, create version tags and publish releases.');
+  assert.doesNotMatch(adviceLine(manual), /unprotected/);
+});

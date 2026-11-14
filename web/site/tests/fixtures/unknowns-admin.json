@@ -1306,19 +1306,41 @@
       "what": "environments",
       "endpoint": "GET /repos/acme-demo/unknowns/environments",
       "status": 403,
-      "reason": "Resource not accessible by integration (HTTP 403)"
+      "reason": "Resource not accessible by integration (HTTP 403)",
+      "cause": "not_confirmed",
+      "permission": "Actions: read",
+      "how_to_read": "not confirmed whether the token or the account is missing it; the token permission that reads it is Actions: read",
+      "impact": {
+        "changes_recommendation": null,
+        "text": "effect on the recommendation not calculated; it counts as not safe"
+      }
     },
     {
       "what": "rulesets",
       "endpoint": "GET /repos/acme-demo/unknowns/rulesets",
       "status": 403,
-      "reason": "Resource not accessible by integration (HTTP 403)"
+      "reason": "Resource not accessible by integration (HTTP 403)",
+      "cause": "not_confirmed",
+      "permission": "Metadata: read",
+      "how_to_read": "not confirmed whether the token or the account is missing it; the token permission that reads it is Metadata: read",
+      "impact": {
+        "changes_recommendation": null,
+        "text": "effect on the recommendation not calculated; it counts as not safe"
+      }
     },
     {
       "what": "repository secret names",
       "endpoint": "GET /repos/acme-demo/unknowns/actions/secrets",
       "status": 403,
-      "reason": "Resource not accessible by integration (HTTP 403)"
+      "reason": "Resource not accessible by integration (HTTP 403)",
+      "cause": "not_confirmed",
+      "permission": "Secrets: read",
+      "how_to_read": "not confirmed whether the token or the account is missing it; the token permission that reads it is Secrets: read",
+      "impact": {
+        "changes_recommendation": false,
+        "if": "there are no repository secrets",
+        "text": "does not change the recommendation"
+      }
     }
   ],
   "not_visible": [

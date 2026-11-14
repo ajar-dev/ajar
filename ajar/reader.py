@@ -307,4 +307,10 @@ def read_repository(full_name: str, get=gh_get) -> dict:
                                "endpoint": f"GET /{reader.base}/actions/permissions"}
     if reader.plan_limited:  # only when present, so results without it keep their exact shape
         snapshot["plan_limited"] = reader.plan_limited
+    # Whether the account running the check has admin here (GitHub's `permissions` in the repository data):
+    # it tells a token that lacks a permission from an account that lacks the role. Kept only when a read
+    # failed with a 403 that is not the plan's, so results without one keep their exact shape.
+    viewer_admin = (data.get("permissions") or {}).get("admin")
+    if isinstance(viewer_admin, bool) and any(u.get("status") == 403 and not u.get("plan") for u in reader.unread):
+        snapshot["repo"]["viewer_admin"] = viewer_admin
     return snapshot
