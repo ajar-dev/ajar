@@ -23,6 +23,8 @@ DOC_REVIEWS = "https://docs.github.com/en/pull-requests/how-tos/review-pull-requ
 DOC_IMMUTABLE = "https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases"
 DOC_USE_SECRETS = "https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets"
 DOC_REST_SECRETS = "https://docs.github.com/en/rest/actions/secrets"
+DOC_FORKS = ("https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/working-with-forks/"
+             "about-permissions-and-visibility-of-forks")
 DOC_IMMUTABLE_ENABLE = ("https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/"
                         "establish-provenance-and-integrity/prevent-release-changes")
 
@@ -581,10 +583,22 @@ def _capabilities_for_role(snapshot, role):
     pushes = role in PUSH_ROLES
     caps = []
     public_fork = repo.get("visibility") == "public" and repo.get("allow_forking") is not False
-    fork_evidence = api_ev(repo["endpoint"], f"visibility={repo.get('visibility')}, allow_forking={repo.get('allow_forking')}")
-    caps.append(_cap("propose_via_fork", role, "yes" if public_fork else "unknown",
-                     "propose changes by pull request from a fork",
-                     [fork_evidence if public_fork else vague(fork_evidence)]))
+    # Docs: a personal account repository collaborator (only write exists there) can fork it and open a
+    # pull request from the fork; a private one can be forked when the owner permits forking.
+    collaborator_fork = (repo.get("owner_type") == "User" and repo.get("visibility") == "private"
+                         and repo.get("allow_forking") is True and role == "write")
+    fork_evidence = api_ev(repo["endpoint"], f"visibility={repo.get('visibility')}, allow_forking={repo.get('allow_forking')}"
+                           + (f", owner.type={repo.get('owner_type')}" if collaborator_fork else ""))
+    if collaborator_fork:
+        fork_evidence = [fork_evidence,
+                         doc_ev(DOC_PERSONAL, "Collaborators can also perform the following actions: Fork the repository; "
+                                              "Create a pull request from a fork of the repository"),
+                         doc_ev(DOC_FORKS, "If you have access to a private repository and the owner permits forking, "
+                                           "you can fork the repository")]
+    else:
+        fork_evidence = [fork_evidence if public_fork else vague(fork_evidence)]
+    caps.append(_cap("propose_via_fork", role, "yes" if public_fork or collaborator_fork else "unknown",
+                     "propose changes by pull request from a fork", fork_evidence))
     caps.append(_cap("triage_issues_prs", role, "yes",
                      "organize issues and pull requests (labels, close, assign, milestones, request reviews)",
                      [doc_ev(DOC_ROLES, "Apply/dismiss labels; Close, reopen, and assign; Apply milestones; Request reviews: triage or higher")],

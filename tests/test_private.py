@@ -56,6 +56,93 @@ def cap(result, role, cap_id):
     return next(c for c in result["roles"][role]["capabilities"] if c["id"] == cap_id)
 
 
+class PersonalPrivateTests(unittest.TestCase):
+    def test_never_recommends_no_role_or_fork_only(self):
+        for intent in ("prepare-release", "review-only"):
+            for workflows in (True, False):
+                rec = check(responses(workflows=workflows), intent)["recommendation"]
+                self.assertNotRegex(rec["recommended_now"], r"^no role|fork only", (intent, workflows))
+                self.assertTrue(rec["recommended_now"].startswith("no access yet: the smallest possible role here "
+                                                                  "is collaborator (write)"), rec["recommended_now"])
+                self.assertEqual(rec["smallest_role"], "write")
+                self.assertIsNone(rec["role_now"])
+                self.assertNotEqual(rec["decision"], "no_role_needed")
+
+    def test_note_names_collaborator_maintainer_and_organization(self):
+        note = check(responses())["recommendation"]["role_note"]["text"]
+        for part in ("private and on a personal account", "cannot see the repository or fork it",
+                     "smallest possible role is collaborator (write), with the protections",
+                     "the maintainer keeps doing the work", "moving the repository to an organization"):
+            self.assertIn(part, note)
+        self.assertIn("which goes past this request", check(responses(), "review-only")["recommendation"]["role_note"]["text"])
+        self.assertNotIn("receives contributions by pull request", note)
+
+    def test_protections_are_for_write(self):
+        result = check(responses())
+        self.assertEqual(result["protections"]["for_role"], "write")
+        self.assertTrue(result["recommendation"]["required_changes"] or result["protections"]["changes"])
+
+    def test_collaborator_fork_is_yes_with_the_docs(self):
+        result = check(responses())
+        fork = cap(result, "write", "propose_via_fork")
+        self.assertEqual(fork["status"], "yes")
+        self.assertEqual({e.get("url") for e in fork["evidence"] if e["kind"] == "docs"}, {capabilities.DOC_PERSONAL, capabilities.DOC_FORKS})
+        for role in ("triage", "maintain"):  # roles that do not exist on a personal account stay as they were
+            self.assertEqual(cap(result, role, "propose_via_fork")["status"], "unknown")
+
+    def test_fork_stays_unknown_without_allow_forking(self):
+        for allow in (False, None):
+            self.assertEqual(cap(check(responses(allow_forking=allow)), "write", "propose_via_fork")["status"], "unknown")
+
+    def test_unknown_owner_never_says_no_role(self):
+        snapshot = snap({}, [], None)
+        snapshot["repo"]["visibility"] = "private"
+        rec = recommend(snapshot)
+        self.assertNotRegex(rec["recommended_now"], r"^no role|fork only")
+        self.assertTrue(rec["recommended_now"].startswith("no access yet"))
+
+
+class OrganizationPrivateTests(unittest.TestCase):
+    """Today's model has no read role: a private organization repository falls back to triage, never to no role."""
+
+    def test_falls_back_to_triage(self):
+        for visibility in ("private", "internal"):
+            for intent, decision in (("prepare-release", "no_role_confirmed"), ("review-only", "grant_now")):
+                rec = check(responses("Organization", visibility), intent)["recommendation"]
+                self.assertEqual((rec["recommended_now"], rec["decision"]), ("triage", decision), (visibility, intent))
+                self.assertIsNone(rec["role_note"])
+
+    def test_fork_in_an_organization_is_unchanged(self):
+        result = check(responses("Organization"))
+        for role in ("triage", "write", "maintain"):
+            self.assertEqual(cap(result, role, "propose_via_fork")["status"], "unknown")
+
+
+class PublicUnchangedTests(unittest.TestCase):
+    def test_public_recommendations_stay_as_they_were(self):
+        expected = {
+            (AUTO, True, "prepare-release"): ("harden_first", "no role (pull requests from a fork only)"),
+            (AUTO, False, "prepare-release"): ("harden_first", "triage"),
+            (AUTO, True, "review-only"): ("no_role_needed", "no role (public reviews and comments need none)"),
+            (AUTO, False, "review-only"): ("grant_now", "triage"),
+            (MANUAL, True, "prepare-release"): ("grant_now", "write"),
+            (MANUAL, True, "review-only"): ("no_role_needed", "no role (public reviews and comments need none)"),
+        }
+        for (repo, personal, intent), pair in expected.items():
+            rec = check_json(repo, "--intent", intent, personal=personal)["recommendation"]
+            self.assertEqual((rec["decision"], rec["recommended_now"]), pair, (repo, personal, intent))
+
+    def test_public_personal_note_keeps_the_pull_request_alternative(self):
+        note = check_json(AUTO, personal=True)["recommendation"]["role_note"]["text"]
+        self.assertIn("the maintainer does the merges and receives contributions by pull request", note)
+
+    def test_public_synthetic_repo_is_the_same_as_the_organization_fixture(self):
+        renamed = check(responses("Organization", "public"))
+        original = check_json(ORG)
+        for key in ("decision", "recommended_now", "smallest_role", "role_now"):
+            self.assertEqual(renamed["recommendation"][key], original["recommendation"][key])
+
+
 class WorkflowDirectoryTests(unittest.TestCase):
     def test_404_with_a_working_content_read_means_no_workflow_files(self):
         snapshot = read_repository(REPO, getter(responses(workflows=False, **{ROOT: ROOT_LISTING})))

@@ -45,12 +45,22 @@ def _caps(analysis, role):
     return {c["id"]: c for c in analysis["capabilities"][role]}
 
 
-def _smallest_covering(analysis, tasks):
+def _smallest_covering(analysis, tasks, public=True):
+    """The smallest role that covers the tasks. On a repository that is not public, a role that does not
+    exist here is skipped: with no role, a person cannot even see the repository."""
+    availability = analysis["role_availability"]
     for role in ROLES:
+        if not public and availability[role]["grantable"] is not True:
+            continue
         caps = _caps(analysis, role)
         if all(caps[task]["status"] == "yes" for task in tasks):
             return role
     return None
+
+
+def _is_public(snapshot):
+    """Only a repository read as public lets someone with no role see it, fork it or comment."""
+    return snapshot["repo"].get("visibility") == "public"
 
 
 def _high_risk(analysis, role):
@@ -236,7 +246,8 @@ def recommend(snapshot, intent=DEFAULT_INTENT):
     if not analysis["readable"]:
         return {"intent": intent, "decision": "unreadable", "unread": analysis["unread"]}
     availability = analysis["role_availability"]
-    covering = _smallest_covering(analysis, tasks)
+    public = _is_public(snapshot)
+    covering = _smallest_covering(analysis, tasks, public)
     role_exists = covering is not None and availability[covering]["grantable"] is not False
     risks = _high_risk(analysis, covering) if role_exists else []
     confirmed = [c for c in risks if c["status"] == "yes"]
@@ -313,7 +324,17 @@ def recommend(snapshot, intent=DEFAULT_INTENT):
 
     availability_note = None
     if availability["triage"]["grantable"] is not True:
-        if decision == "no_role_needed":
+        if not public and availability["write"]["grantable"] is True:
+            text = ("this repository is private and on a personal account: only collaborator (= write) exists, "
+                    "with no triage or maintain, and a person with no role cannot see the repository or fork it. "
+                    "So the smallest possible role is collaborator (write)"
+                    + (", which goes past this request" if covering == "write" and "push_branches" not in tasks else "")
+                    + ", with the protections; until then, "
+                    "the maintainer keeps doing the work. Smaller roles would require moving the repository to an organization.")
+        elif not public:
+            text = ("this repository is not public and the roles that exist here could not be confirmed; "
+                    "a person with no role cannot see the repository or fork it.")
+        elif decision == "no_role_needed":
             text = ("this repository is on a personal account: only collaborator (= write) exists, which goes past this request. "
                     "Reviews and comments on a public repository need no role; labels and assignment stay with the maintainer.")
         else:
@@ -324,6 +345,17 @@ def recommend(snapshot, intent=DEFAULT_INTENT):
 
     if role_now:
         recommended_now = role_now
+    elif not public:
+        # Never "no role" here: with no role, a person cannot see a private repository, let alone fork it.
+        if covering and decision == "harden_first":
+            recommended_now = (f"no access yet: the smallest possible role here is collaborator ({covering}), "
+                               "after the required changes; until then, the maintainer keeps doing the work")
+        elif covering and decision == "confirm_first":
+            recommended_now = (f"no access yet: the smallest possible role here is collaborator ({covering}), "
+                               "once what could not be read is confirmed; until then, the maintainer keeps doing the work")
+        else:
+            recommended_now = ("no access yet: a person with no role cannot see a repository that is not public, or fork it, "
+                               "and no role here could be confirmed to cover the request; the maintainer keeps doing the work")
     elif decision == "no_role_needed":
         recommended_now = "no role (public reviews and comments need none)"
     else:

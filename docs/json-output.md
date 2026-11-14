@@ -71,8 +71,8 @@ Each item has a `kind`:
 
 ## `recommendation`
 - `decision`: one of the values below.
-- `smallest_role`: smallest role that covers the intent, or null.
-- `role_now`: role to grant now, or null for no role.
+- `smallest_role`: smallest role that covers the intent, or null. On a repository that is not public, only a role that exists there counts (with no role, a person cannot see the repository).
+- `role_now`: role to grant now, or null for no role. On a repository that is not public, `recommended_now` never says "no role": it says there is no access yet and names the smallest possible role.
 - `recommended_now`: the same, as text.
 - `role_after_condition`: role to move to, or null.
 - `condition`: what must happen first, as text, or null.
@@ -87,7 +87,7 @@ Each item has a `kind`:
 - `grant_now`: the role reaches no credential.
 - `confirm_first`: unread data prevents confirming that.
 - `harden_first`: the role reaches a credential with no approval step.
-- `no_role_needed`: the intent needs a role that does not exist here, and none is needed.
+- `no_role_needed`: the intent needs a role that does not exist here, and none is needed (public repositories only).
 - `no_role_confirmed`: no role could be confirmed to cover the intent.
 
 ## Changes
