@@ -40,7 +40,7 @@ class FakeGitHub:
         meta_key = f"repos/{repo}"
         self.static[meta_key]["body"]["permissions"] = {"admin": admin, "maintain": True, "push": True,
                                                         "triage": True, "pull": True}
-        self.rulesets, self.envs, self.env_secrets = {}, {}, {}
+        self.rulesets, self.envs, self.env_secrets, self.policies = {}, {}, {}, {}
         self.immutable = immutable
         self.writes, self.reads = [], []
         self.fail = fail or (lambda method, path, count: False)
@@ -54,10 +54,21 @@ class FakeGitHub:
                                        "source": self.repo}
         return self.next_id
 
-    def add_env(self, name, reviewers=(), prevent=False, wait=0):
+    def add_env(self, name, reviewers=(), prevent=False, wait=0, policy=None, rules=()):
         self.envs[name] = self._env_raw(name, {"reviewers": [{"type": "User", "id": r} for r in reviewers],
                                                "prevent_self_review": prevent, "wait_timer": wait,
-                                               "deployment_branch_policy": None, "can_admins_bypass": True})
+                                               "deployment_branch_policy": policy, "can_admins_bypass": True})
+        for rule_name, rule_type in rules:
+            self._add_policy(name, {"name": rule_name, "type": rule_type})
+
+    def _add_policy(self, env, body):
+        self.next_id += 1
+        self.policies.setdefault(env, {})[self.next_id] = {"id": self.next_id, "name": body["name"],
+                                                           "type": body.get("type", "branch")}
+        return self.policies[env][self.next_id]
+
+    def env_rules(self, name):
+        return sorted((p["name"], p["type"]) for p in self.policies.get(name, {}).values())
 
     @staticmethod
     def _env_raw(name, body):
@@ -107,6 +118,12 @@ class FakeGitHub:
             if tail == "secrets":
                 names = self.env_secrets.get(name, [])
                 return 200, {"total_count": len(names), "secrets": [{"name": n} for n in names]}
+            if tail == "deployment-branch-policies":
+                listed = list(copy.deepcopy(self.policies.get(name, {})).values())
+                return 200, {"total_count": len(listed), "branch_policies": listed}
+            if tail.startswith("deployment-branch-policies/"):
+                found = self.policies.get(name, {}).get(int(tail.rsplit("/", 1)[1]))
+                return (200, copy.deepcopy(found)) if found else (404, None)
             return 200, copy.deepcopy(self.envs[name])
         if plain == f"{base}/immutable-releases":
             return 200, {"enabled": self.immutable, "enforced_by_owner": False}
@@ -131,10 +148,26 @@ class FakeGitHub:
             self.rulesets[rid] = {**copy.deepcopy(body), "id": rid, "source_type": "Repository", "source": self.repo}
             return 200, copy.deepcopy(self.rulesets[rid])
         if plain.startswith(f"{base}/environments/"):
-            name = plain[len(f"{base}/environments/"):]
+            name, _, tail = plain[len(f"{base}/environments/"):].partition("/")
+            if tail == "deployment-branch-policies" and method == "POST":
+                policy = (self.envs.get(name) or {}).get("deployment_branch_policy") or {}
+                if not policy.get("custom_branch_policies"):
+                    return 422, None  # GitHub takes branch/tag rules only with custom_branch_policies on
+                return 200, copy.deepcopy(self._add_policy(name, body))
+            if tail.startswith("deployment-branch-policies/") and method == "DELETE":
+                found = self.policies.get(name, {}).pop(int(tail.rsplit("/", 1)[1]), None)
+                return (204, None) if found else (404, None)
+            if tail:
+                return 404, None
             if method == "DELETE":
                 self.envs.pop(name, None)
+                self.policies.pop(name, None)
                 return 204, None
+            policy = body.get("deployment_branch_policy")
+            if policy is not None and policy.get("protected_branches") == policy.get("custom_branch_policies"):
+                return 422, None  # exactly one of the two must be true
+            if not (policy or {}).get("custom_branch_policies"):
+                self.policies.pop(name, None)
             self.envs[name] = self._env_raw(name, body)
             return 200, copy.deepcopy(self.envs[name])
         if plain == f"{base}/immutable-releases":
@@ -218,7 +251,10 @@ class PlanTests(Isolated):
                      'environment "release"', "immutable releases"):
             self.assertIn(text, out)
         self.assertEqual(out.count("   Why: "), 4)
-        self.assertEqual(out.count("   API: "), 4)
+        self.assertEqual(out.count("   API: "), 6)
+        self.assertIn(f"API: POST /repos/{SANDBOX}/environments/release/deployment-branch-policies (branch main)", out)
+        self.assertIn(f"API: POST /repos/{SANDBOX}/environments/release/deployment-branch-policies (tag v*)", out)
+        self.assertIn("deployable only from the protected refs (branch main and tags v*)", out)
         self.assertEqual(out.count("   Reversible: "), 4)
         self.assertIn(f"API: POST /repos/{SANDBOX}/rulesets", out)
         self.assertIn(f"API: PUT /repos/{SANDBOX}/environments/release", out)
@@ -248,6 +284,8 @@ class PlanTests(Isolated):
             self.assertEqual(ids, {5})  # admin only: no bypass for write (4) or maintain (2)
         env = plan["steps"][2]["body"]
         self.assertEqual((env["reviewers"], env["prevent_self_review"]), ([{"type": "User", "id": ME}], True))
+        self.assertEqual(env["deployment_branch_policy"], {"protected_branches": False, "custom_branch_policies": True})
+        self.assertEqual(plan["steps"][2]["policies"], [{"name": "main", "type": "branch"}, {"name": "v*", "type": "tag"}])
         self.assertEqual(plan["manual"]["secrets"], ["DEMO_PUBLISH_TOKEN"])
 
     def test_suggested_patch_points_the_job_at_the_environment(self):
@@ -298,7 +336,14 @@ class ConfirmationTests(Isolated):
         self.assertEqual(len(fake.rulesets), 2)
         self.assertIn("release", fake.envs)
         record = json.loads(newest_undo().read_text())
-        self.assertEqual([a["type"] for a in record["actions"]], ["ruleset", "ruleset", "environment"])
+        self.assertEqual([a["type"] for a in record["actions"]],
+                         ["ruleset", "ruleset", "environment", "deployment_policy", "deployment_policy"])
+        self.assertEqual(fake.env_rules("release"), [("main", "branch"), ("v*", "tag")])
+        self.assertEqual(fake.envs["release"]["deployment_branch_policy"],
+                         {"protected_branches": False, "custom_branch_policies": True})
+        self.assertEqual([(a["name"], a["policy_type"], a["environment_change"]) for a in record["actions"][3:]],
+                         [("main", "branch", "created"), ("v*", "tag", "created")])
+        self.assertTrue(all(isinstance(a["policy_id"], int) for a in record["actions"][3:]))
 
     def test_typed_immutable_turns_it_on_and_is_recorded(self):
         fake = FakeGitHub()
@@ -367,7 +412,8 @@ class ExistingItemTests(Isolated):
             plan = ap.prepare(SANDBOX)
         fake.add_ruleset(plan["steps"][1]["body"])  # the tag ruleset already there, as Ajar would make it
         fake.rulesets[fake.next_id]["enforcement"] = "evaluate"  # but not enforced: must be reset, not duplicated
-        fake.add_env("release", reviewers=(ME,), prevent=True)
+        fake.add_env("release", reviewers=(ME,), prevent=True, policy=dict(ap.CUSTOM_POLICY),
+                     rules=[("main", "branch"), ("v*", "tag")])
         with mock.patch("subprocess.run", fake):
             plan = ap.prepare(SANDBOX)
         ids = {s["id"]: s for s in plan["steps"]}
@@ -383,7 +429,7 @@ class ExistingItemTests(Isolated):
         fake.add_ruleset(ap.tag_body(["v*"]))
         code, out, _, prompts = run(["apply", SANDBOX, "--plan"], fake)
         self.assertEqual((code, fake.writes), (0, []))
-        self.assertNotIn("POST /repos", out)
+        self.assertNotIn(f"POST /repos/{SANDBOX}/rulesets", out)
         self.assertNotIn("immutable-releases", out)
         self.assertIn("Skipped:", out)
         self.assertIn("default branch ruleset: the check finds the default branch already needs an approved pull request", out)
@@ -492,7 +538,7 @@ class UndoTests(Isolated):
         code, out, _, _ = run(["undo", str(path)], fake, [f"undo {SANDBOX}"])
         self.assertEqual(code, 0)
         self.assertIn("Releases published while it was on stay immutable", out)
-        self.assertEqual((fake.rulesets, fake.envs, fake.immutable), ({}, {}, False))
+        self.assertEqual((fake.rulesets, fake.envs, fake.immutable, fake.policies), ({}, {}, False, {}))
         self.assertEqual([w[0] for w in fake.writes[writes:]], ["DELETE"] * 4)
         with mock.patch("subprocess.run", fake):
             again = ap.prepare(SANDBOX)["before"]
@@ -526,8 +572,10 @@ class UndoTests(Isolated):
         before_env = copy.deepcopy(fake.envs["release"])
         run(["apply", SANDBOX], fake, [CONFIRM])
         self.assertEqual(len(fake.envs["release"]["protection_rules"][1]["reviewers"]), 2)
+        self.assertEqual(fake.env_rules("release"), [("main", "branch"), ("v*", "tag")])
         run(["undo", str(newest_undo())], fake, [f"undo {SANDBOX}"])
         self.assertEqual(fake.envs["release"], before_env)
+        self.assertEqual(fake.env_rules("release"), [])
 
     def test_undo_file_must_be_ajars(self):
         record = {"format": ap.UNDO_FORMAT, "version": ap.UNDO_VERSION, "repo": SANDBOX, "actions": []}
@@ -559,6 +607,122 @@ class UndoTests(Isolated):
         fake.fail = lambda method, path, count: False
         code, out, _, _ = run(["undo", str(path)], fake, [f"undo {SANDBOX}"])
         self.assertEqual((code, fake.rulesets, fake.envs), (0, {}, {}))
+
+
+class BranchPolicyTests(Isolated):
+    """The environment deploys only from the protected refs: the default branch and the version tags."""
+
+    def plan_env(self, fake):
+        with mock.patch("subprocess.run", fake):
+            plan = ap.prepare(SANDBOX)
+        return next((s for s in plan["steps"] if s["id"] == "move_secrets_to_environment"), None), plan
+
+    def test_reviewer_already_there_still_gets_the_branch_rules(self):
+        fake = FakeGitHub()
+        fake.add_env("release", reviewers=(ME,), prevent=True)
+        step, _ = self.plan_env(fake)
+        self.assertEqual(step["action"], "update")
+        self.assertEqual(step["body"]["deployment_branch_policy"], ap.CUSTOM_POLICY)
+        self.assertEqual(step["policies"], [{"name": "main", "type": "branch"}, {"name": "v*", "type": "tag"}])
+        self.assertIsNone(step["previous"]["deployment_branch_policy"])
+        self.assertIn("deployments allowed only from branch main and tags v*", step["what"])
+
+    def test_existing_custom_rules_are_kept_and_only_missing_ones_added(self):
+        fake = FakeGitHub()
+        fake.add_env("release", reviewers=(OTHER,), policy=dict(ap.CUSTOM_POLICY),
+                     rules=[("main", "branch"), ("release/*", "branch")])
+        before_env = copy.deepcopy(fake.envs["release"])
+        step, _ = self.plan_env(fake)
+        self.assertEqual(step["policies"], [{"name": "v*", "type": "tag"}])
+        self.assertEqual(step["body"]["deployment_branch_policy"], ap.CUSTOM_POLICY)
+        self.assertIn("adds tags v* to the branches and tags it may deploy from", step["what"])
+        code, _, _, _ = run(["apply", SANDBOX], fake, [CONFIRM])
+        self.assertEqual(code, 0)
+        self.assertEqual(fake.env_rules("release"), [("main", "branch"), ("release/*", "branch"), ("v*", "tag")])
+        writes = len(fake.writes)
+        code, out, _, _ = run(["undo", str(newest_undo())], fake, [f"undo {SANDBOX}"])
+        self.assertEqual(code, 0)
+        self.assertEqual(fake.env_rules("release"), [("main", "branch"), ("release/*", "branch")])
+        self.assertEqual(fake.envs["release"], before_env)
+        undo_writes = [(m, p.rsplit("/", 2)[-2]) for m, p, _ in fake.writes[writes:]]
+        self.assertIn(("DELETE", "deployment-branch-policies"), undo_writes)
+        self.assertEqual(sum(1 for m, p, _ in fake.writes[writes:] if "deployment-branch-policies" in p), 1)
+
+    def test_protected_branches_only_is_left_as_it_is(self):
+        fake = FakeGitHub()
+        fake.add_env("release", policy={"protected_branches": True, "custom_branch_policies": False})
+        step, _ = self.plan_env(fake)
+        self.assertEqual(step["policies"], [])
+        self.assertEqual(step["body"]["deployment_branch_policy"],
+                         {"protected_branches": True, "custom_branch_policies": False})
+        self.assertIn("stay limited to protected branches", step["what"])
+
+    def test_unreadable_custom_rules_are_not_written(self):
+        fake = FakeGitHub()
+        fake.add_env("release", reviewers=(ME,), prevent=True, policy=dict(ap.CUSTOM_POLICY), rules=[("main", "branch")])
+        real = fake.read
+        fake.read = lambda path: (403, None) if path.split("?")[0].endswith("/deployment-branch-policies") else real(path)
+        step, plan = self.plan_env(fake)
+        self.assertIsNone(step)
+        self.assertTrue(any("those rules could not be read" in s["text"] for s in plan["skipped"]))
+
+    def test_tag_patterns_come_from_the_workflows(self):
+        fake = FakeGitHub()
+        with mock.patch("subprocess.run", fake):
+            snapshot = ap.prepare(SANDBOX)["before"]["snapshot"]
+        snapshot = copy.deepcopy(snapshot)
+        snapshot["repo"]["default_branch"] = "trunk"
+        snapshot["workflows"][0]["triggers"].append({"event": "push", "tags": ["release-[0-9]+"], "line": 1})
+        self.assertEqual(ap.deployment_policies(snapshot),
+                         [{"name": "trunk", "type": "branch"}, {"name": "release-[0-9]*", "type": "tag"},
+                          {"name": "v*", "type": "tag"}])
+
+    def test_failed_rule_stops_and_undo_removes_the_environment(self):
+        fake = FakeGitHub(fail=lambda method, path, count: path.endswith("deployment-branch-policies") and count == 5)
+        code, out, _, prompts = run(["apply", SANDBOX], fake, [CONFIRM, "immutable"])
+        self.assertEqual(code, ap.EXIT_WRITE_FAILED)
+        self.assertEqual(len(fake.writes), 5)
+        self.assertEqual(len(prompts), 1)
+        self.assertIn("STOPPED: POST /repos/ajar-dev/demo-sandbox/environments/release/deployment-branch-policies", out)
+        record = json.loads(newest_undo().read_text())
+        self.assertEqual(record["failed"]["item"], "environment_branch_policy")
+        self.assertEqual([a["type"] for a in record["actions"]], ["ruleset", "ruleset", "environment", "deployment_policy"])
+        code, _, _, _ = run(["undo", str(newest_undo())], fake, [f"undo {SANDBOX}"])
+        self.assertEqual((code, fake.rulesets, fake.envs, fake.policies), (0, {}, {}, {}))
+        self.assertTrue(json.loads(newest_undo().read_text())["undone_at"])
+
+    def test_rules_stay_with_an_environment_that_stays(self):
+        fake = FakeGitHub()
+        run(["apply", SANDBOX], fake, [CONFIRM])
+        fake.env_secrets["release"] = ["DEMO_PUBLISH_TOKEN"]
+        code, out, _, _ = run(["undo", str(newest_undo())], fake, [f"undo {SANDBOX}"])
+        self.assertEqual(code, 0)
+        self.assertEqual(fake.env_rules("release"), [("main", "branch"), ("v*", "tag")],
+                         "an environment left in place must not lose its branch rules (it could deploy from anywhere)")
+        self.assertFalse(any("deployment-branch-policies" in p for m, p, _ in fake.writes if m == "DELETE"))
+        record = json.loads(newest_undo().read_text())
+        self.assertEqual([a["undone"] for a in record["actions"]], [True, True, False, False, False])
+
+    def test_rule_changed_by_the_maintainer_is_left_alone(self):
+        fake = FakeGitHub()
+        fake.add_env("release", reviewers=(OTHER,))
+        run(["apply", SANDBOX], fake, [CONFIRM])
+        rid = next(i for i, p in fake.policies["release"].items() if p["name"] == "v*")
+        fake.policies["release"][rid]["name"] = "v[0-9]*"
+        code, out, _, _ = run(["undo", str(newest_undo())], fake, [f"undo {SANDBOX}"])
+        self.assertEqual(code, 0)
+        self.assertIn('tag rule "v*" of environment "release" was changed since; Ajar leaves it alone', out)
+        self.assertFalse(any(p.endswith(f"/{rid}") for m, p, _ in fake.writes if m == "DELETE"))
+
+    def test_undo_file_rule_must_be_ajars(self):
+        record = {"format": ap.UNDO_FORMAT, "version": ap.UNDO_VERSION, "repo": SANDBOX, "actions": []}
+        good = {"type": "deployment_policy", "environment": "release", "name": "v*", "policy_type": "tag",
+                "environment_change": "updated", "policy_id": 3}
+        ap.validate_record({**record, "actions": [good]})
+        for bad in ({**good, "environment": "production"}, {**good, "policy_type": "x"},
+                    {**good, "environment_change": "x"}, {**good, "name": None}):
+            with self.assertRaises(ap.BadUndoFile):
+                ap.validate_record({**record, "actions": [bad]})
 
 
 if __name__ == "__main__":

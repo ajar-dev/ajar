@@ -21,7 +21,7 @@ from typing import Callable
 from urllib.parse import quote
 
 from .api import FATAL_KINDS, ApiResult, gh_get, preflight
-from .capabilities import ROLES
+from .capabilities import ROLES, ruleset_patterns, version_tag_patterns
 from .core import EXIT_REPO, EXIT_USAGE, check_repository, failure_from_api
 from .output import build_error
 from .reader import REPO_RE
@@ -36,6 +36,7 @@ ADMIN_ROLE_ID = 5  # base role "admin" as a ruleset bypass actor
 MAX_REVIEWERS = 6
 UNDO_FORMAT = "ajar-undo"
 UNDO_VERSION = 1
+CUSTOM_POLICY = {"protected_branches": False, "custom_branch_policies": True}
 
 EXIT_CANCELLED = 1
 EXIT_NOT_ADMIN = 9
@@ -228,40 +229,79 @@ def environment_body(raw: dict | None) -> dict:
             "can_admins_bypass": raw.get("can_admins_bypass", True) if raw else True}
 
 
+def deployment_policies(snapshot: dict) -> list[dict]:
+    """Where the environment may deploy from: the default branch (which the plan protects) and the version tags
+    (which the tag ruleset protects). GitHub cannot combine "protected branches only" with tag rules, so the
+    protected refs are named one by one."""
+    branch = snapshot["repo"]["default_branch"]
+    tags = ruleset_patterns(version_tag_patterns(snapshot))
+    return [{"name": branch, "type": "branch"}] + [{"name": t, "type": "tag"} for t in tags]
+
+
+def _policies_text(policies: list[dict]) -> str:
+    branches = [p["name"] for p in policies if p["type"] == "branch"]
+    tags = [p["name"] for p in policies if p["type"] == "tag"]
+    parts = ([f"branch {', '.join(branches)}"] if branches else []) + ([f"tags {', '.join(tags)}"] if tags else [])
+    return " and ".join(parts)
+
+
 def _environment_step(repo, snapshot, get, user_id, why):
     if snapshot.get("environments") is None:
         return None, "environments could not be read, and Ajar does not write what it could not read first"
     path = f"repos/{repo}/environments/{quote(ENVIRONMENT, safe='')}"
+    wanted = deployment_policies(snapshot)
     exists = any(e["name"] == ENVIRONMENT for e in snapshot["environments"])
     if not exists:
         body = environment_body(None)
-        body.update(reviewers=[{"type": "User", "id": user_id}], prevent_self_review=True)
+        body.update(reviewers=[{"type": "User", "id": user_id}], prevent_self_review=True,
+                    deployment_branch_policy=dict(CUSTOM_POLICY))
         return {"id": "move_secrets_to_environment", "action": "create",
                 "what": (f'create environment "{ENVIRONMENT}" with you (the gh account) as required reviewer and '
-                         "self-review prevented; admins keep their bypass, so you can still run your own releases"),
+                         f"self-review prevented, deployable only from the protected refs ({_policies_text(wanted)}); "
+                         "admins keep their bypass, so you can still run your own releases"),
                 "why": why, "method": "PUT", "path": path, "body": body, "environment": ENVIRONMENT,
-                "reversible": True,
-                "reversible_text": "yes: ajar undo deletes the environment, unless it holds secrets by then "
-                                   "(then it stays, and you decide)"}, None
+                "policies": wanted, "reversible": True,
+                "reversible_text": "yes: ajar undo deletes the environment (its branch and tag rules go with it), "
+                                   "unless it holds secrets by then (then it stays, and you decide)"}, None
     raw = get(path)
     if not raw.ok or not isinstance(raw.data, dict):
         return None, f'environment "{ENVIRONMENT}" exists but could not be read; nothing planned for it'
     previous = environment_body(raw.data)
+    policy = previous["deployment_branch_policy"]
+    notes, add = [], []
+    if policy is None:
+        add = wanted
+    elif policy["protected_branches"]:
+        notes.append("its deployments stay limited to protected branches, as they are")
+    else:
+        listed = get(f"{path}/deployment-branch-policies?per_page=100", paginate=True)
+        if not listed.ok or not isinstance(listed.data, dict):
+            return None, (f'environment "{ENVIRONMENT}" limits branches and tags, but those rules could not be read; '
+                          "nothing planned for it")
+        have = {(p.get("name"), p.get("type") or "branch") for p in listed.data.get("branch_policies") or []}
+        add = [p for p in wanted if (p["name"], p["type"]) not in have]
     reviewers = list(previous["reviewers"] or [])
     has_me = any(r.get("type") == "User" and r.get("id") == user_id for r in reviewers)
-    if has_me and previous["prevent_self_review"]:
+    if has_me and previous["prevent_self_review"] and not add:
         return None, (f'environment "{ENVIRONMENT}" already has you as required reviewer with self-review '
-                      "prevented (skipped)")
+                      "prevented, and limits where it deploys from (skipped)")
     if not has_me and len(reviewers) >= MAX_REVIEWERS:
         return None, f'environment "{ENVIRONMENT}" already has {MAX_REVIEWERS} reviewers, the most GitHub allows'
     body = copy.deepcopy(previous)
     body.update(reviewers=reviewers + ([] if has_me else [{"type": "User", "id": user_id}]), prevent_self_review=True)
+    if policy is None:
+        body["deployment_branch_policy"] = dict(CUSTOM_POLICY)
+    if add:
+        notes.append(f"deployments allowed only from {_policies_text(add)}" if policy is None
+                     else f"adds {_policies_text(add)} to the branches and tags it may deploy from")
     return {"id": "move_secrets_to_environment", "action": "update",
             "what": (f'add you (the gh account) as required reviewer to the existing environment "{ENVIRONMENT}" '
-                     "and prevent self-review; its other rules stay as they are"),
+                     "and prevent self-review" + "".join(f"; {n}" for n in notes) +
+                     "; its other rules stay as they are"),
             "why": why, "method": "PUT", "path": path, "body": body, "environment": ENVIRONMENT,
-            "previous": previous, "reversible": True,
-            "reversible_text": "yes: ajar undo puts back its previous reviewers and rules"}, None
+            "policies": add, "previous": previous, "reversible": True,
+            "reversible_text": ("yes: ajar undo puts back its previous reviewers and rules"
+                                + (" and removes the branch and tag rules it added" if add else ""))}, None
 
 
 def _immutable_step(repo, snapshot, why):
@@ -459,6 +499,25 @@ def execute(record: dict, steps: list[dict], send: Callable[..., ApiResult], per
             return record
         record["actions"].append(_action_for(step, result))
         persist(record)
+        for policy in step.get("policies") or []:
+            path = f"{step['path']}/deployment-branch-policies"
+            try:
+                result = send("POST", path, policy)
+            except WriteRefused as refused:
+                result = ApiResult(f"POST /{path}", False, error=str(refused), kind="refused")
+            if not result.ok:
+                record["failed"] = {"item": "environment_branch_policy", "endpoint": f"POST /{path}",
+                                    "status": result.status, "error": result.error, "at": _now(),
+                                    "uncertain": result.status is None and result.kind != "refused"}
+                persist(record)
+                return record
+            data = result.data if isinstance(result.data, dict) else {}
+            record["actions"].append({"type": "deployment_policy", "item": step["id"], "environment": step["environment"],
+                                      "name": policy["name"], "policy_type": policy["type"],
+                                      "policy_id": data.get("id"),
+                                      "environment_change": "created" if step["action"] == "create" else "updated",
+                                      "undone": False})
+            persist(record)
     return record
 
 
@@ -531,12 +590,18 @@ def validate_record(data) -> dict:
     if not isinstance(data.get("actions"), list):
         raise BadUndoFile("the undo file has no list of actions")
     for action in data["actions"]:
-        if not isinstance(action, dict) or action.get("type") not in ("ruleset", "environment", "immutable_releases"):
+        if not isinstance(action, dict) or action.get("type") not in ("ruleset", "environment", "deployment_policy",
+                                                                      "immutable_releases"):
             raise BadUndoFile("the undo file has an action Ajar does not know")
         if action["type"] == "ruleset" and not str(action.get("name", "")).startswith(PREFIX):
             raise BadUndoFile("the undo file names a ruleset Ajar would not have created")
         if action["type"] == "environment" and action.get("name") != ENVIRONMENT:
             raise BadUndoFile("the undo file names an environment Ajar would not have created")
+        if action["type"] == "deployment_policy" and (
+                action.get("environment") != ENVIRONMENT or action.get("policy_type") not in ("branch", "tag")
+                or action.get("environment_change") not in ("created", "updated")
+                or not isinstance(action.get("name"), str)):
+            raise BadUndoFile("the undo file names a branch or tag rule Ajar would not have added")
     return data
 
 
@@ -560,13 +625,52 @@ def _find_ruleset(repo, action, get):
     return detail.data, None
 
 
+def _find_policy(env_path, action, get):
+    """(policy or None, why not) for the branch or tag rule this action added."""
+    pid = action.get("policy_id")
+    if pid is None:
+        listed = get(f"{env_path}/deployment-branch-policies?per_page=100", paginate=True)
+        if not listed.ok or not isinstance(listed.data, dict):
+            return None, "the branch and tag rules could not be read"
+        match = [p for p in listed.data.get("branch_policies") or []
+                 if p.get("name") == action["name"] and (p.get("type") or "branch") == action["policy_type"]]
+        if len(match) != 1:
+            return None, "already gone" if not match else "more than one rule has this name"
+        return match[0], None
+    current = get(f"{env_path}/deployment-branch-policies/{pid}")
+    if current.status == 404:
+        return None, "already gone"
+    if not current.ok or not isinstance(current.data, dict):
+        return None, "it could not be read"
+    return current.data, None
+
+
 def plan_undo(record: dict, get=gh_get) -> dict:
     """Read the current state of everything in the record and decide what to send. Sends nothing."""
     repo = record["repo"]
     steps, notes = [], []
+    # Rules added to an environment Ajar created go with it: deleted together, or kept together if it stays.
+    with_env = [i for i, a in enumerate(record["actions"])
+                if a["type"] == "deployment_policy" and a["environment_change"] == "created" and not a.get("undone")]
     for index in reversed(range(len(record["actions"]))):
         action = record["actions"][index]
         if action.get("undone"):
+            continue
+        if action["type"] == "deployment_policy":
+            if action["environment_change"] == "created":
+                continue
+            env_path = f"repos/{repo}/environments/{quote(action['environment'], safe='')}"
+            label = f'{action["policy_type"]} rule "{action["name"]}" of environment "{action["environment"]}"'
+            policy, why = _find_policy(env_path, action, get)
+            if policy is None:
+                notes.append({"index": index, "text": f"{label}: {why}; nothing to do", "done": why == "already gone"})
+                continue
+            if policy.get("name") != action["name"] or (policy.get("type") or "branch") != action["policy_type"]:
+                notes.append({"index": index, "done": False, "text": f"{label} was changed since; Ajar leaves it alone"})
+                continue
+            steps.append({"index": index, "method": "DELETE", "body": None,
+                          "path": f"{env_path}/deployment-branch-policies/{policy['id']}",
+                          "what": f"remove the {label} (added by Ajar)"})
             continue
         if action["type"] == "ruleset":
             detail, why = _find_ruleset(repo, action, get)
@@ -589,7 +693,7 @@ def plan_undo(record: dict, get=gh_get) -> dict:
             path = f"repos/{repo}/environments/{quote(action['name'], safe='')}"
             current = get(path)
             if current.status == 404:
-                notes.append({"index": index, "done": True,
+                notes.append({"index": index, "done": True, "also": with_env if action["change"] == "created" else [],
                               "text": f'environment "{action["name"]}": already gone; nothing to do'})
                 continue
             if not current.ok:
@@ -607,10 +711,12 @@ def plan_undo(record: dict, get=gh_get) -> dict:
                 held = "holds secrets now" if count else "may hold secrets (they could not be listed)"
                 notes.append({"index": index, "done": False,
                               "text": f'environment "{action["name"]}" {held}, which Ajar did not create; it stays '
-                                      "as it is. Delete it in Settings > Environments if you want it gone"})
+                                      "as it is, with its reviewer and branch and tag rules. Delete it in "
+                                      "Settings > Environments if you want it gone"})
                 continue
-            steps.append({"index": index, "method": "DELETE", "path": path, "body": None,
-                          "what": f'delete environment "{action["name"]}" (created by Ajar, holds no secrets)'})
+            steps.append({"index": index, "method": "DELETE", "path": path, "body": None, "also": with_env,
+                          "what": f'delete environment "{action["name"]}" (created by Ajar, holds no secrets; '
+                                  "its branch and tag rules go with it)"})
         else:
             path = f"repos/{repo}/immutable-releases"
             current = get(path)
@@ -626,7 +732,8 @@ def execute_undo(record: dict, undo: dict, send, persist) -> dict:
     """Send the undo steps in order, stopping at the first failure; mark each action as it is undone."""
     for note in undo["notes"]:
         if note["done"]:
-            record["actions"][note["index"]]["undone"] = True
+            for index in [note["index"], *note.get("also", [])]:
+                record["actions"][index]["undone"] = True
     record["undo_failed"] = None
     for step in undo["steps"]:
         try:
@@ -638,7 +745,8 @@ def execute_undo(record: dict, undo: dict, send, persist) -> dict:
                                      "error": result.error, "at": _now()}
             persist(record)
             return record
-        record["actions"][step["index"]]["undone"] = True
+        for index in [step["index"], *step.get("also", [])]:
+            record["actions"][index]["undone"] = True
         persist(record)
     if all(a.get("undone") for a in record["actions"]):
         record["undone_at"] = _now()

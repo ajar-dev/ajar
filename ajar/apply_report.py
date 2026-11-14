@@ -8,7 +8,9 @@ from .report import sanitize
 def _step_lines(number: int, step: dict) -> list[str]:
     return [f"{number}. {sanitize(step['what'][0].upper() + step['what'][1:])}.",
             f"   Why: {sanitize(step['why'])}.",
-            f"   API: {step['method']} /{step['path']}",
+            f"   API: {step['method']} /{step['path']}" + "".join(
+                f"\n   API: POST /{step['path']}/deployment-branch-policies ({p['type']} {sanitize(p['name'])})"
+                for p in step.get("policies") or []),
             f"   Reversible: {sanitize(step['reversible_text'])}."]
 
 
@@ -61,6 +63,8 @@ def _action_line(action: dict) -> str:
     if action["type"] == "environment":
         verb = "created environment" if action["change"] == "created" else "added you as required reviewer to environment"
         return f'- {verb} "{sanitize(action["name"])}"'
+    if action["type"] == "deployment_policy":
+        return f'- allowed {action["policy_type"]} {sanitize(action["name"])} to deploy to environment "{sanitize(action["environment"])}"'
     return "- turned on immutable releases"
 
 
