@@ -12,7 +12,7 @@
     "visibility": "public",
     "archived": false
   },
-  "collected_at": "2026-11-09T15:12:47Z",
+  "collected_at": "2026-11-14T16:01:33Z",
   "intent": {
     "id": "prepare-release",
     "description": "organize issues and pull requests, propose changes, push a branch and merge; no publishing",
@@ -60,7 +60,8 @@
             }
           ],
           "notes": [],
-          "details": []
+          "details": [],
+          "unknown_reason": null
         },
         {
           "id": "triage_issues_prs",
@@ -74,7 +75,8 @@
             }
           ],
           "notes": [],
-          "details": []
+          "details": [],
+          "unknown_reason": null
         },
         {
           "id": "review_prs",
@@ -90,7 +92,8 @@
           "notes": [
             "a review from a role below write does not count toward required approvals"
           ],
-          "details": []
+          "details": [],
+          "unknown_reason": null
         },
         {
           "id": "push_branches",
@@ -111,7 +114,8 @@
           "notes": [
             "no push and no workflow runs; these items do not depend on this repository's configuration"
           ],
-          "details": []
+          "details": [],
+          "unknown_reason": null
         },
         {
           "id": "push_default_branch",
@@ -132,7 +136,8 @@
           "notes": [
             "no push and no workflow runs; these items do not depend on this repository's configuration"
           ],
-          "details": []
+          "details": [],
+          "unknown_reason": null
         },
         {
           "id": "merge_prs",
@@ -153,7 +158,8 @@
           "notes": [
             "no push and no workflow runs; these items do not depend on this repository's configuration"
           ],
-          "details": []
+          "details": [],
+          "unknown_reason": null
         },
         {
           "id": "land_without_approval",
@@ -174,7 +180,8 @@
           "notes": [
             "no push and no workflow runs; these items do not depend on this repository's configuration"
           ],
-          "details": []
+          "details": [],
+          "unknown_reason": null
         },
         {
           "id": "create_tags",
@@ -195,7 +202,8 @@
           "notes": [
             "no push and no workflow runs; these items do not depend on this repository's configuration"
           ],
-          "details": []
+          "details": [],
+          "unknown_reason": null
         },
         {
           "id": "create_github_release",
@@ -216,7 +224,8 @@
           "notes": [
             "no push and no workflow runs; these items do not depend on this repository's configuration"
           ],
-          "details": []
+          "details": [],
+          "unknown_reason": null
         },
         {
           "id": "replace_release_assets",
@@ -237,7 +246,8 @@
           "notes": [
             "no push and no workflow runs; these items do not depend on this repository's configuration"
           ],
-          "details": []
+          "details": [],
+          "unknown_reason": null
         },
         {
           "id": "trigger_tag_workflows",
@@ -258,7 +268,8 @@
           "notes": [
             "no push and no workflow runs; these items do not depend on this repository's configuration"
           ],
-          "details": []
+          "details": [],
+          "unknown_reason": null
         },
         {
           "id": "run_release_automation",
@@ -279,7 +290,8 @@
           "notes": [
             "no push and no workflow runs; these items do not depend on this repository's configuration"
           ],
-          "details": []
+          "details": [],
+          "unknown_reason": null
         },
         {
           "id": "read_repo_secrets",
@@ -300,7 +312,8 @@
           "notes": [
             "no push and no workflow runs; these items do not depend on this repository's configuration"
           ],
-          "details": []
+          "details": [],
+          "unknown_reason": null
         },
         {
           "id": "overwrite_repo_secrets",
@@ -321,7 +334,8 @@
           "notes": [
             "no push and no workflow runs; these items do not depend on this repository's configuration"
           ],
-          "details": []
+          "details": [],
+          "unknown_reason": null
         },
         {
           "id": "run_credentialed_workflow",
@@ -340,7 +354,8 @@
             }
           ],
           "notes": [],
-          "details": []
+          "details": [],
+          "unknown_reason": null
         },
         {
           "id": "change_rulesets",
@@ -354,7 +369,8 @@
             }
           ],
           "notes": [],
-          "details": []
+          "details": [],
+          "unknown_reason": null
         },
         {
           "id": "configure_environments",
@@ -368,7 +384,8 @@
             }
           ],
           "notes": [],
-          "details": []
+          "details": [],
+          "unknown_reason": null
         }
       ]
     },
@@ -395,7 +412,8 @@
             }
           ],
           "notes": [],
-          "details": []
+          "details": [],
+          "unknown_reason": null
         },
         {
           "id": "triage_issues_prs",
@@ -409,7 +427,8 @@
             }
           ],
           "notes": [],
-          "details": []
+          "details": [],
+          "unknown_reason": null
         },
         {
           "id": "review_prs",
@@ -423,7 +442,8 @@
             }
           ],
           "notes": [],
-          "details": []
+          "details": [],
+          "unknown_reason": null
         },
         {
           "id": "push_branches",
@@ -442,7 +462,8 @@
             }
           ],
           "notes": [],
-          "details": []
+          "details": [],
+          "unknown_reason": null
         },
         {
           "id": "push_default_branch",
@@ -461,7 +482,8 @@
             }
           ],
           "notes": [],
-          "details": []
+          "details": [],
+          "unknown_reason": null
         },
         {
           "id": "merge_prs",
@@ -480,7 +502,8 @@
             }
           ],
           "notes": [],
-          "details": []
+          "details": [],
+          "unknown_reason": null
         },
         {
           "id": "land_without_approval",
@@ -501,7 +524,8 @@
           "notes": [
             "a direct push already skips pull request and approval"
           ],
-          "details": []
+          "details": [],
+          "unknown_reason": null
         },
         {
           "id": "create_tags",
@@ -515,7 +539,8 @@
             }
           ],
           "notes": [],
-          "details": []
+          "details": [],
+          "unknown_reason": null
         },
         {
           "id": "create_github_release",
@@ -541,7 +566,8 @@
           "notes": [
             "assets are uploaded separately; they need not match the repository code"
           ],
-          "details": []
+          "details": [],
+          "unknown_reason": null
         },
         {
           "id": "replace_release_assets",
@@ -575,7 +601,8 @@
             }
           ],
           "notes": [],
-          "details": []
+          "details": [],
+          "unknown_reason": null
         },
         {
           "id": "trigger_tag_workflows",
@@ -652,7 +679,8 @@
                 "secret DEMO_PUBLISH_TOKEN"
               ]
             }
-          ]
+          ],
+          "unknown_reason": null
         },
         {
           "id": "run_release_automation",
@@ -700,7 +728,8 @@
                 "secret DEMO_PUBLISH_TOKEN"
               ]
             }
-          ]
+          ],
+          "unknown_reason": null
         },
         {
           "id": "run_credentialed_workflow",
@@ -714,7 +743,8 @@
             }
           ],
           "notes": [],
-          "details": []
+          "details": [],
+          "unknown_reason": null
         },
         {
           "id": "read_repo_secrets",
@@ -750,17 +780,23 @@
               "secret": "DEMO_PUBLISH_TOKEN",
               "status": "yes"
             }
-          ]
+          ],
+          "unknown_reason": null
         },
         {
           "id": "overwrite_repo_secrets",
           "status": "yes",
-          "summary": "create or overwrite repository-level secrets",
+          "summary": "create or overwrite repository-level secrets (via REST API)",
           "evidence": [
             {
               "kind": "docs",
-              "url": "https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization",
-              "detail": "Create, update, and delete GitHub Actions secrets: write or higher"
+              "url": "https://docs.github.com/en/rest/actions/secrets",
+              "detail": "Authenticated users must have collaborator access to a repository to create, update, or read secrets."
+            },
+            {
+              "kind": "docs",
+              "url": "https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets",
+              "detail": "To create secrets or variables on GitHub for an organization repository, you must have write access. For a personal account repository, you must be a repository collaborator."
             },
             {
               "kind": "api",
@@ -771,7 +807,8 @@
           "notes": [
             "workflows use: DEMO_PUBLISH_TOKEN"
           ],
-          "details": []
+          "details": [],
+          "unknown_reason": null
         },
         {
           "id": "change_rulesets",
@@ -785,7 +822,8 @@
             }
           ],
           "notes": [],
-          "details": []
+          "details": [],
+          "unknown_reason": null
         },
         {
           "id": "configure_environments",
@@ -799,7 +837,8 @@
             }
           ],
           "notes": [],
-          "details": []
+          "details": [],
+          "unknown_reason": null
         }
       ]
     },
@@ -826,7 +865,8 @@
             }
           ],
           "notes": [],
-          "details": []
+          "details": [],
+          "unknown_reason": null
         },
         {
           "id": "triage_issues_prs",
@@ -840,7 +880,8 @@
             }
           ],
           "notes": [],
-          "details": []
+          "details": [],
+          "unknown_reason": null
         },
         {
           "id": "review_prs",
@@ -854,7 +895,8 @@
             }
           ],
           "notes": [],
-          "details": []
+          "details": [],
+          "unknown_reason": null
         },
         {
           "id": "push_branches",
@@ -873,7 +915,8 @@
             }
           ],
           "notes": [],
-          "details": []
+          "details": [],
+          "unknown_reason": null
         },
         {
           "id": "push_default_branch",
@@ -892,7 +935,8 @@
             }
           ],
           "notes": [],
-          "details": []
+          "details": [],
+          "unknown_reason": null
         },
         {
           "id": "merge_prs",
@@ -911,7 +955,8 @@
             }
           ],
           "notes": [],
-          "details": []
+          "details": [],
+          "unknown_reason": null
         },
         {
           "id": "land_without_approval",
@@ -932,7 +977,8 @@
           "notes": [
             "a direct push already skips pull request and approval"
           ],
-          "details": []
+          "details": [],
+          "unknown_reason": null
         },
         {
           "id": "create_tags",
@@ -946,7 +992,8 @@
             }
           ],
           "notes": [],
-          "details": []
+          "details": [],
+          "unknown_reason": null
         },
         {
           "id": "create_github_release",
@@ -972,7 +1019,8 @@
           "notes": [
             "assets are uploaded separately; they need not match the repository code"
           ],
-          "details": []
+          "details": [],
+          "unknown_reason": null
         },
         {
           "id": "replace_release_assets",
@@ -1006,7 +1054,8 @@
             }
           ],
           "notes": [],
-          "details": []
+          "details": [],
+          "unknown_reason": null
         },
         {
           "id": "trigger_tag_workflows",
@@ -1083,7 +1132,8 @@
                 "secret DEMO_PUBLISH_TOKEN"
               ]
             }
-          ]
+          ],
+          "unknown_reason": null
         },
         {
           "id": "run_release_automation",
@@ -1131,7 +1181,8 @@
                 "secret DEMO_PUBLISH_TOKEN"
               ]
             }
-          ]
+          ],
+          "unknown_reason": null
         },
         {
           "id": "run_credentialed_workflow",
@@ -1145,7 +1196,8 @@
             }
           ],
           "notes": [],
-          "details": []
+          "details": [],
+          "unknown_reason": null
         },
         {
           "id": "read_repo_secrets",
@@ -1181,17 +1233,23 @@
               "secret": "DEMO_PUBLISH_TOKEN",
               "status": "yes"
             }
-          ]
+          ],
+          "unknown_reason": null
         },
         {
           "id": "overwrite_repo_secrets",
           "status": "yes",
-          "summary": "create or overwrite repository-level secrets",
+          "summary": "create or overwrite repository-level secrets (via REST API)",
           "evidence": [
             {
               "kind": "docs",
-              "url": "https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization",
-              "detail": "Create, update, and delete GitHub Actions secrets: write or higher"
+              "url": "https://docs.github.com/en/rest/actions/secrets",
+              "detail": "Authenticated users must have collaborator access to a repository to create, update, or read secrets."
+            },
+            {
+              "kind": "docs",
+              "url": "https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets",
+              "detail": "To create secrets or variables on GitHub for an organization repository, you must have write access. For a personal account repository, you must be a repository collaborator."
             },
             {
               "kind": "api",
@@ -1202,7 +1260,8 @@
           "notes": [
             "workflows use: DEMO_PUBLISH_TOKEN"
           ],
-          "details": []
+          "details": [],
+          "unknown_reason": null
         },
         {
           "id": "change_rulesets",
@@ -1216,7 +1275,8 @@
             }
           ],
           "notes": [],
-          "details": []
+          "details": [],
+          "unknown_reason": null
         },
         {
           "id": "configure_environments",
@@ -1230,7 +1290,8 @@
             }
           ],
           "notes": [],
-          "details": []
+          "details": [],
+          "unknown_reason": null
         }
       ]
     }
@@ -1255,7 +1316,8 @@
           ],
           "jobs": [
             ".github/workflows/release.yml#publish"
-          ]
+          ],
+          "only_workflow_token": false
         },
         "evidence": [
           {
@@ -1607,7 +1669,7 @@
       "allow_forking": true,
       "archived": false
     },
-    "collected_at": "2026-11-09T15:12:47Z",
+    "collected_at": "2026-11-14T16:01:33Z",
     "workflows": [
       {
         "path": ".github/workflows/ci.yml",
