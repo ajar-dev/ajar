@@ -94,5 +94,16 @@ class WorkflowDirectoryTests(unittest.TestCase):
         self.assertEqual(stopped.exception.result.kind, KIND_RATE)
 
 
+class SecretSourceTests(unittest.TestCase):
+    def test_secret_overwrite_cites_the_secrets_pages(self):
+        result = check_json(AUTO)
+        item = cap(result, "write", "overwrite_repo_secrets")
+        self.assertEqual(item["status"], "yes")
+        self.assertEqual(item["summary"], "create or overwrite repository-level secrets (via REST API)")
+        self.assertEqual([e["url"] for e in item["evidence"] if e["kind"] == "docs"], [capabilities.DOC_REST_SECRETS, capabilities.DOC_USE_SECRETS])
+        self.assertIn("collaborator access", item["evidence"][0]["detail"])
+
+
+
 if __name__ == "__main__":
     unittest.main()

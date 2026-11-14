@@ -21,6 +21,8 @@ DOC_SYNTAX = "https://docs.github.com/en/actions/reference/workflows-and-actions
 DOC_RELEASES = "https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository"
 DOC_REVIEWS = "https://docs.github.com/en/pull-requests/how-tos/review-pull-requests/approving-a-pull-request-with-required-reviews"
 DOC_IMMUTABLE = "https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases"
+DOC_USE_SECRETS = "https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets"
+DOC_REST_SECRETS = "https://docs.github.com/en/rest/actions/secrets"
 DOC_IMMUTABLE_ENABLE = ("https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/"
                         "establish-provenance-and-integrity/prevent-release-changes")
 
@@ -709,8 +711,12 @@ def _capabilities_for_role(snapshot, role):
                          sorted(set(notes)) + extra_notes,
                          [{"secret": e["name"], "status": e["status"]} for e in entries]))
         referenced = sorted({r["name"] for w in snapshot.get("workflows") or [] for r in w.get("secret_refs", [])})
-        caps.append(_cap("overwrite_repo_secrets", role, "yes", "create or overwrite repository-level secrets",
-                         [doc_ev(DOC_ROLES, "Create, update, and delete GitHub Actions secrets: write or higher"),
+        caps.append(_cap("overwrite_repo_secrets", role, "yes", "create or overwrite repository-level secrets (via REST API)",
+                         [doc_ev(DOC_REST_SECRETS, "Authenticated users must have collaborator access to a repository "
+                                                   "to create, update, or read secrets."),
+                          doc_ev(DOC_USE_SECRETS, "To create secrets or variables on GitHub for an organization repository, "
+                                                  "you must have write access. For a personal account repository, "
+                                                  "you must be a repository collaborator."),
                           api_ev(repo["endpoint"], "role calculated for this repository")],
                          [f"workflows use: {', '.join(referenced)}"] if referenced else []))
 
