@@ -573,8 +573,8 @@ class FixtureSafetyTests(unittest.TestCase):
 
     def test_there_are_fixtures_for_own_and_synthetic_repositories(self):
         names = {path.stem for path in self.files()}
-        self.assertEqual(names, {"demo-autorelease", "demo-manual-release", "synthetic-org", "synthetic-public-personal",
-                                 "synthetic-tag-release"})
+        self.assertEqual(names, {"demo-autorelease", "demo-manual-release", "synthetic-gated-release", "synthetic-org",
+                                 "synthetic-public-personal", "synthetic-tag-release"})
 
     def test_no_token_or_email_even_inside_workflow_contents(self):
         for path in self.files():

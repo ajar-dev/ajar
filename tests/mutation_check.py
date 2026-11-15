@@ -151,6 +151,8 @@ MUTATIONS = [
      'assumptions=assumed if status != "no" else None)', "assumptions=assumed)"),
     ("deploy: UNKNOWN perde a suposição de Actions", CAP,
      'assumptions=assumed if status != "no" else None)', 'assumptions=assumed if status == "yes" else None)'),
+    ("deploy: NEEDS APPROVAL perde a suposição de Actions", CAP,
+     'assumptions=assumed if status != "no" else None)', 'assumptions=assumed if status not in ("no", "gated") else None)'),
     ("deploy: JSON perde a chave assumptions", "ajar/output.py",
      'if cap.get("assumptions"):\n        out["assumptions"]', 'if False:\n        out["assumptions"]'),
     ("deploy: --details não diz a suposição ao lado do YES", REPORT,
