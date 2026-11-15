@@ -127,11 +127,15 @@ class BranchOnlyDeployTests(unittest.TestCase):
                       self.details)
 
     def test_only_what_rests_on_actions_carries_the_assumption(self):
+        """The YES and reading secrets (UNKNOWN; NO with Actions off: its own workflow would not run)."""
+        assumed = ("run_credentialed_workflow", "read_repo_secrets")
         for role, data in self.result["roles"].items():
             for cap in data["capabilities"]:
-                if cap["id"] != "run_credentialed_workflow" or role == "triage":
+                if cap["id"] not in assumed or role == "triage":
                     self.assertNotIn("assumptions", cap, f"{role} {cap['id']}")
-        self.assertEqual(self.details.count("assumes Actions is on"), 1)  # write (personal account: no maintain)
+        self.assertEqual(write_caps(self.result)["read_repo_secrets"]["assumptions"], ["actions_enabled"])
+        self.assertEqual(self.details.count("assumes Actions is on"), 2)  # write (personal account: no maintain)
+        self.assertIn("UNKNOWN (token cannot read), assumes Actions is on (not read): read secrets", self.details)
 
     def test_the_short_report_has_no_assumption_suffix(self):
         """The short report keeps its line limit: the assumption is in COULD NOT READ's count, not on the line."""

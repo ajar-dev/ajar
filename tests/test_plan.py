@@ -9,6 +9,7 @@ GitHub Enterprise. The same plan 403 on any other read stays unread, with unknow
 import base64
 import json
 import os
+import re
 import unittest
 from unittest import mock
 
@@ -177,7 +178,8 @@ class PermissionVersusPlanTests(unittest.TestCase):
         item = cap(result, "write", "read_repo_secrets")
         self.assertEqual((item["status"], item["unknown_reason"]), ("unknown", "plan"))
         details, short = report.render_check(result), report.render_short(result)
-        self.assertIn("UNKNOWN (not available on this GitHub plan): read secrets", details)
+        self.assertIn("UNKNOWN (not available on this GitHub plan), assumes Actions is on (not read): read secrets",
+                      re.sub(r"\s+", " ", details))
         self.assertIn("environments (HTTP 403, not available on this GitHub plan, GET .../environments)", details)
         self.assertIn("unknown (not available on this GitHub plan): reading secrets", short.replace("\n    ", " "))
         self.assertIn("COULD NOT READ: 4 item(s), 3 need admin to read, 1 not available on this GitHub plan", short)

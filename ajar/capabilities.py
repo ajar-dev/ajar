@@ -907,7 +907,10 @@ def _capabilities_for_role(snapshot, role):
         evidence.append(doc_ev(DOC_SECURE, "Any user with write access to your repository has read access to all secrets configured in your repository."))
         caps.append(_cap("read_repo_secrets", role, status, "read secrets with its own workflow on a new branch", evidence,
                          sorted(set(notes)) + extra_notes,
-                         [{"secret": e["name"], "status": e["status"]} for e in entries]))
+                         [{"secret": e["name"], "status": e["status"]} for e in entries],
+                         # A workflow of its own needs Actions on: with it off this is NO (above), so only a
+                         # status other than NO rests on the assumption.
+                         assumptions=None if status == "no" else assumed))
         referenced = sorted({r["name"] for w in snapshot.get("workflows") or [] for r in w.get("secret_refs", [])})
         caps.append(_cap("overwrite_repo_secrets", role, "yes", "create or overwrite repository-level secrets (via REST API)",
                          [doc_ev(DOC_REST_SECRETS, "Authenticated users must have collaborator access to a repository "

@@ -61,9 +61,13 @@ class NoWithActionsUnreadTests(unittest.TestCase):
             self.assertEqual({p["status"] for p in cap["details"]}, {"no"}, cap_id)
 
     def test_no_assumptions_key_on_a_no(self):
+        """Only reading secrets carries it: a YES through its own workflow, NO with Actions off."""
         for role, data in self.result["roles"].items():
             for cap in data["capabilities"]:
-                self.assertNotIn("assumptions", cap, f"{role} {cap['id']}")
+                if role in ("write", "maintain") and cap["id"] == "read_repo_secrets":
+                    self.assertEqual((cap["status"], cap.get("assumptions")), ("yes", ["actions_enabled"]))
+                else:
+                    self.assertNotIn("assumptions", cap, f"{role} {cap['id']}")
 
     def test_the_note_on_the_read_stays(self):
         """`notes` still says what was not read; only the key and the phrase are about the status."""
@@ -71,7 +75,9 @@ class NoWithActionsUnreadTests(unittest.TestCase):
 
     def test_no_phrase_in_details(self):
         self.assertIn("NO: release automation", self.details)
-        self.assertNotIn(PHRASE, self.details)
+        self.assertNotIn(f"NO, {PHRASE}", self.details)
+        self.assertEqual(self.details.count(PHRASE), 1)
+        self.assertIn(f"YES, {PHRASE} (not read): read secrets", self.details)
         self.assertIn("whether Actions is enabled (HTTP 403, token cannot read", self.details)
 
 
