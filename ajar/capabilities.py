@@ -860,7 +860,8 @@ def _capabilities_for_role(snapshot, role):
                         list({(p["workflow"], p["job"], p["event"], p["status"]):
                               {"workflow": p["workflow"], "job": p["job"], "event": p["event"],
                                "status": p["status"], "credentials": p["credentials"]} for p in chosen}.values()),
-                        assumptions=assumed)
+                        # Assuming Actions on only overstates risk: a NO does not rest on it (off would also be NO).
+                        assumptions=assumed if status != "no" else None)
 
         caps.append(summarize([p for p in all_paths if p["kind"] == "tag"], "trigger_tag_workflows",
                               "fire workflows by creating a tag", "no workflow read fires on a tag"))
