@@ -37,7 +37,8 @@ The same object comes back, with no printing, from `ajar.core.check_repository(r
 - `available`: true, false, or `"unknown"`. False means the role does not exist on this repository (personal account).
 - `note`: free text, may be empty.
 - `availability_evidence`: list of evidence.
-- `capabilities`: list of `{id, status, summary, evidence, notes, details, unknown_reason}`.
+- `capabilities`: list of `{id, status, summary, evidence, notes, details, unknown_reason}`, plus `assumptions` when there is one.
+- `assumptions` (present only when the capability's conclusion rests on something that was not read): list of stable ids. Today the only one is `"actions_enabled"`: whether Actions is enabled could not be read, so it was taken as enabled (unknown never counts as safe). It is on `trigger_tag_workflows`, `run_release_automation` and `run_credentialed_workflow` when their workflows were read and at least one path exists. Absent when Actions was read. Read this key, not the text in `notes` (the note string stays there unchanged). The full terminal report (`--details`) says it next to the status ("YES, assumes Actions is on (not read)"); the short report does not, and counts the read under COULD NOT READ.
 
 Capability `id`, always present for each role:
 - `propose_via_fork`

@@ -44,7 +44,7 @@ Nenhum erro grave: nenhuma palavra que acuse a pessoa, nenhum trecho inventado (
 ## Outras mudanças
 - Os resultados do Murilo agora vão para `data/precomputed/` (antes iam para `data/cases-murilo/resultados/`, que nunca chegou a existir).
 - `--set` pode se repetir (`--set 3a --set hard`).
-- Testes novos: resultados do Murilo iguais às gravações; passada de variação (30 respostas válidas, mesma hash, fora das gravações, e os casos que mudaram são exatamente os 2 deste relatório); prompt congelado. 242 testes, 60 de 60 quebras detectadas. Varredura da chave: 0 arquivos do repositório e livro de gastos limpo.
+- Testes novos: resultados do Murilo iguais às gravações; passada de variação (30 respostas válidas, mesma hash, fora das gravações, e os casos que mudaram são exatamente os 2 deste relatório); prompt congelado. 242 testes. Quebras de propósito: 180 mutações deliberadas, todas detectadas, medido em 14/11/2026 (mutações escritas pelos autores do projeto). Varredura da chave: 0 arquivos do repositório e livro de gastos limpo.
 
 ## Gasto
 - Casos do Murilo: US$ 0,0412 (3 chamadas).

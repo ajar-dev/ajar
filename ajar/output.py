@@ -135,8 +135,11 @@ def _public(value):
 
 
 def _capability(cap: dict, unread: list[dict]) -> dict:
-    return {"id": cap["id"], "status": cap["status"], "summary": cap["summary"], "evidence": cap["evidence"],
-            "notes": cap["notes"], "details": cap["details"], "unknown_reason": unknown_reason(cap, unread)}
+    out = {"id": cap["id"], "status": cap["status"], "summary": cap["summary"], "evidence": cap["evidence"],
+           "notes": cap["notes"], "details": cap["details"], "unknown_reason": unknown_reason(cap, unread)}
+    if cap.get("assumptions"):
+        out["assumptions"] = cap["assumptions"]
+    return out
 
 
 def _summary(full_name: str, intent: str, rec: dict) -> str:

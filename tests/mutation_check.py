@@ -1,6 +1,6 @@
 """Break the code on purpose and require the suite to notice.
 
-Run: python3 tests/mutation_check.py
+Run: .venv/bin/python tests/mutation_check.py (with the .venv: without FastAPI tests/test_server.py is skipped)
 Works on a temporary copy; the project files are never touched.
 """
 import shutil
@@ -143,6 +143,17 @@ MUTATIONS = [
      r'if re.search(r"[?\[\]\\!+]", pattern'),
     ("deploy: suposição de Actions ligado some do YES", CAP,
      'return [ACTIONS_UNREAD_NOTE] if snapshot.get("actions") is None else []', "return []"),
+    ("deploy: chave assumptions some com Actions não lido", CAP,
+     'return [ACTIONS_ASSUMPTION] if snapshot.get("actions") is None else []', "return []"),
+    ("deploy: assumptions aparece com Actions lido", CAP,
+     'return [ACTIONS_ASSUMPTION] if snapshot.get("actions") is None else []', "return [ACTIONS_ASSUMPTION]"),
+    ("deploy: JSON perde a chave assumptions", "ajar/output.py",
+     'if cap.get("assumptions"):\n        out["assumptions"]', 'if False:\n        out["assumptions"]'),
+    ("deploy: --details não diz a suposição ao lado do YES", REPORT,
+     'assumed = "".join(f", {ASSUMPTION_TEXT[a]}" for a in cap.get("assumptions", []))', 'assumed = ""'),
+    ("deploy: suposição vaza na saída curta", REPORT,
+     '    return SHORT_ROLE.get(cap["id"], cap["summary"])\n',
+     '    return SHORT_ROLE.get(cap["id"], cap["summary"]) + "".join(f", {ASSUMPTION_TEXT[a]}" for a in cap.get("assumptions", []))\n'),
     ("revisão: palavra acusatória passa", SIG, "words = forbidden_words(written)", "words = []"),
     ("revisão: trecho inventado passa", SIG, 'if not excerpt_in_text(item["excerpt"], request_text):', "if False:"),
     ("revisão: tipo de sinal fora da lista passa", SIG, 'if item["type"] not in SIGNAL_TYPES:', "if False:"),

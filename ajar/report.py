@@ -4,11 +4,12 @@ from __future__ import annotations
 import re
 import textwrap
 
-from .capabilities import (ACTIONS_UNREAD_NOTE, DOC_ENVS, DOC_IMMUTABLE, DOC_IMMUTABLE_ENABLE, DOC_MANAGE_ENVS, DOC_PERSONAL,
-                           DOC_RELEASES, DOC_REVIEWS, DOC_PROTECTED, DOC_ROLES, DOC_RULESETS, DOC_SECURE, ROLES)
+from .capabilities import (ACTIONS_ASSUMPTION, ACTIONS_UNREAD_NOTE, DOC_ENVS, DOC_IMMUTABLE, DOC_IMMUTABLE_ENABLE,
+                           DOC_MANAGE_ENVS, DOC_PERSONAL, DOC_RELEASES, DOC_REVIEWS, DOC_PROTECTED, DOC_ROLES, DOC_RULESETS, DOC_SECURE, ROLES)
 
 STATUS = {"yes": "YES", "no": "NO", "gated": "NEEDS APPROVAL", "unknown": "UNKNOWN"}
 NEEDS_ADMIN = "needs admin to read"
+ASSUMPTION_TEXT = {ACTIONS_ASSUMPTION: "assumes Actions is on (not read)"}  # --details only, next to the status
 NOT_ON_PLAN = "not available on this GitHub plan"
 REASON_TEXT = {"needs_admin": NEEDS_ADMIN, "plan": NOT_ON_PLAN}
 # When every failed read is the token's own (the account has admin here), "needs admin" would be wrong.
@@ -126,15 +127,17 @@ def _capability_lines(capabilities: list[dict], admin_text: str = NEEDS_ADMIN) -
         previous = merged[-1] if merged else None
         if previous and previous["status"] == cap["status"] and \
                 previous.get("unknown_reason") == cap.get("unknown_reason") and \
+                previous.get("assumptions") == cap.get("assumptions") and \
                 _brief_evidence(previous["evidence"]) == _brief_evidence(cap["evidence"]):
             previous["summary"] += f"; {cap['summary']}"
         else:
             merged.append(dict(cap))
     for cap in merged:
-        lines += _wrap(cap["summary"], f"  {_label(cap, admin_text)}: ", "    ")
+        assumed = "".join(f", {ASSUMPTION_TEXT[a]}" for a in cap.get("assumptions", []))
+        lines += _wrap(cap["summary"], f"  {_label(cap, admin_text)}{assumed}: ", "    ")
         for item in _brief_evidence(cap["evidence"]):
             lines += _wrap(item, "    <- ", "       ")
-        notes = [n for n in cap["notes"] if n != ACTIONS_UNREAD_NOTE]  # already under COULD NOT READ
+        notes = [n for n in cap["notes"] if n != ACTIONS_UNREAD_NOTE]  # said by the assumption next to the status
         if notes and (cap["status"] == "unknown" or cap["id"] == "read_repo_secrets"):
             lines += _wrap(notes[0], "    note: ", "       ")
     groups: dict[str, list[str]] = {}

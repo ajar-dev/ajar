@@ -59,7 +59,7 @@ Por que 20 de 20 vale pouco:
 ## Outras mudanças
 - `tools/run_cases.py --set 3a|hard|murilo|all`, com placar por tipo (acerto, alarme falso, passou batido, sinal a mais).
 - Texto do terminal: com atenção baixa e um sinal fraco, não diz mais "Nothing in the request stands out" logo antes do sinal.
-- Testes novos: casos difíceis (gravação válida, pré-calculado igual, hash do esperado), casos do Murilo, divisão do modo 2 com recusa, texto de atenção baixa. 5 quebras de propósito novas. 237 testes e 60 de 60 quebras detectadas.
+- Testes novos: casos difíceis (gravação válida, pré-calculado igual, hash do esperado), casos do Murilo, divisão do modo 2 com recusa, texto de atenção baixa. 5 quebras de propósito novas. 237 testes. Quebras de propósito: 180 mutações deliberadas, todas detectadas, medido em 14/11/2026 (mutações escritas pelos autores do projeto).
 - Durante os testes apareceu um erro meu: na divisão por item, o custo de um item recusado era somado duas vezes no resultado (o livro de gastos estava certo). Corrigido.
 
 ## Gasto

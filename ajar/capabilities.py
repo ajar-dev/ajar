@@ -404,10 +404,15 @@ def _actions_off(snapshot):
 
 
 ACTIONS_UNREAD_NOTE = "could not read whether Actions is enabled; assumed enabled (unknown never counts as safe)"
+ACTIONS_ASSUMPTION = "actions_enabled"  # stable id in a capability's `assumptions`
 
 
 def _actions_note(snapshot):
     return [ACTIONS_UNREAD_NOTE] if snapshot.get("actions") is None else []
+
+
+def _actions_assumptions(snapshot):
+    return [ACTIONS_ASSUMPTION] if snapshot.get("actions") is None else []
 
 
 def _trigger_state(snapshot, workflow_path, trigger, role):
@@ -741,9 +746,12 @@ def _unparsed_ev(snapshot, workflow):
     return vague(evidence)  # read, but its structure could not be parsed
 
 
-def _cap(cap_id, role, status, summary, evidence, notes=None, details=None, repo_specific=True):
-    return {"id": cap_id, "role": role, "status": status, "summary": summary, "evidence": evidence,
-            "notes": notes or [], "details": details or [], "repo_specific": repo_specific}
+def _cap(cap_id, role, status, summary, evidence, notes=None, details=None, repo_specific=True, assumptions=None):
+    cap = {"id": cap_id, "role": role, "status": status, "summary": summary, "evidence": evidence,
+           "notes": notes or [], "details": details or [], "repo_specific": repo_specific}
+    if assumptions:  # only when the conclusion rests on something not read
+        cap["assumptions"] = assumptions
+    return cap
 
 
 def _no_push_evidence(snapshot):
@@ -831,6 +839,7 @@ def _capabilities_for_role(snapshot, role):
         actions_off = _actions_off(snapshot)
         actions_evidence = [api_ev(snapshot["actions"]["endpoint"], "Actions is disabled")] if actions_off else []
         extra_notes = _actions_note(snapshot)
+        assumed = _actions_assumptions(snapshot)
 
         unparsed = [_unparsed_ev(snapshot, w) for w in workflows or [] if w.get("unreadable") or w.get("parse_error")]
 
@@ -850,7 +859,8 @@ def _capabilities_for_role(snapshot, role):
                         [e for p in chosen for e in p["evidence"]] + unparsed, extra_notes,
                         list({(p["workflow"], p["job"], p["event"], p["status"]):
                               {"workflow": p["workflow"], "job": p["job"], "event": p["event"],
-                               "status": p["status"], "credentials": p["credentials"]} for p in chosen}.values()))
+                               "status": p["status"], "credentials": p["credentials"]} for p in chosen}.values()),
+                        assumptions=assumed)
 
         caps.append(summarize([p for p in all_paths if p["kind"] == "tag"], "trigger_tag_workflows",
                               "fire workflows by creating a tag", "no workflow read fires on a tag"))

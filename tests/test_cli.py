@@ -706,7 +706,10 @@ class UnknownReasonTests(unittest.TestCase):
         result = check_json(ORG)
         for role in result["roles"].values():
             for cap in role["capabilities"]:
-                self.assertEqual(set(cap), {"id", "status", "summary", "evidence", "notes", "details", "unknown_reason"})
+                # `assumptions` only when the conclusion rests on something not read (here: Actions, not read).
+                self.assertEqual(set(cap) - {"assumptions"},
+                                 {"id", "status", "summary", "evidence", "notes", "details", "unknown_reason"})
+                self.assertIn(cap.get("assumptions"), (None, ["actions_enabled"]))
                 if cap["status"] != "unknown":
                     self.assertIsNone(cap["unknown_reason"])
                 self.assertIn(cap["unknown_reason"], (None, "needs_admin", "other"))

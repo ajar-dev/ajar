@@ -11,7 +11,7 @@ import re
 import unittest
 
 from ajar.capabilities import ACTIONS_UNREAD_NOTE, environment_allows_branch, fires_on_default_push
-from tests.test_cli import AUTO, MANUAL, ReplayGh, check_json, run_cli
+from tests.test_cli import AUTO, MANUAL, SHORT_LIMIT, ReplayGh, check_json, run_cli
 from tests.test_public_unread import (CUSTOM_RULES, ENV_SECRETS, POLICIES, REPO, REPO_SECRETS, TAG_ONLY, TOKEN_403,
                                       answers, by_what, policies, run)
 
@@ -114,15 +114,29 @@ class BranchOnlyDeployTests(unittest.TestCase):
         self.assertIn(f"Reading could change this: {ENV_SECRETS} and {REPO_SECRETS} (together, if", self.details)
 
     def test_the_yes_carries_the_actions_assumption(self):
-        """Actions could not be read (403): the YES rests on "assumed enabled". Today that is said in the JSON
-        only as a note string on the capability (no key of its own) and, in the terminal, only under COULD
-        NOT READ (report.py leaves the note out next to the YES)."""
-        self.assertIn(ACTIONS_UNREAD_NOTE, self.cap["notes"])
+        """Actions could not be read (403): the YES rests on "assumed enabled". The JSON says so with a stable
+        id in `assumptions` (the note string stays in `notes`); --details says it next to the YES; the item
+        stays under COULD NOT READ with its effect."""
         self.assertIsNone(self.result["snapshot"]["actions"])
+        self.assertEqual(self.cap["assumptions"], ["actions_enabled"])
+        self.assertIn(ACTIONS_UNREAD_NOTE, self.cap["notes"])
+        self.assertIn("YES, assumes Actions is on (not read): run a workflow with a credential", self.details)
         self.assertIn("whether Actions is enabled", by_what(self.result))
         self.assertIn("whether Actions is enabled (HTTP 403, token cannot read", self.details)
         self.assertIn("effect: could change the recommendation: if Actions is disabled here, write could be granted",
                       self.details)
+
+    def test_only_what_rests_on_actions_carries_the_assumption(self):
+        for role, data in self.result["roles"].items():
+            for cap in data["capabilities"]:
+                if cap["id"] != "run_credentialed_workflow" or role == "triage":
+                    self.assertNotIn("assumptions", cap, f"{role} {cap['id']}")
+        self.assertEqual(self.details.count("assumes Actions is on"), 1)  # write (personal account: no maintain)
+
+    def test_the_short_report_has_no_assumption_suffix(self):
+        """The short report keeps its line limit: the assumption is in COULD NOT READ's count, not on the line."""
+        self.assertNotIn("assumes", self.short)
+        self.assertLessEqual(len(run().splitlines()), SHORT_LIMIT)
 
     def test_short_lists_credentialed_workflows_as_yes(self):
         self.assertIn("credentialed workflows, overwriting secrets; unknown (token cannot read): swapping release "
@@ -138,6 +152,22 @@ class BranchOnlyDeployTests(unittest.TestCase):
         self.assertEqual((rec["decision"], rec["condition"]), ("harden_first", "applying the required changes"))
         self.assertEqual(rec["simulation"]["still_open"], [])
         self.assertNotIn("waiting_for", rec)
+
+    def test_with_actions_read_no_assumption_appears(self):
+        """Actions read and enabled: the same YES stands on what was read; no assumption in JSON or text."""
+        responses = answers(**{f"repos/{REPO}/actions/permissions": {"body": {"enabled": True}}})
+        result = run("--json", responses=responses)
+        self.assertEqual(result["snapshot"]["actions"]["enabled"], True)
+        cap = write_caps(result)["run_credentialed_workflow"]
+        self.assertEqual(cap["status"], "yes")
+        self.assertNotIn(ACTIONS_UNREAD_NOTE, cap["notes"])
+        for data in result["roles"].values():
+            for item in data["capabilities"]:
+                self.assertNotIn("assumptions", item)
+        details = re.sub(r"\s+", " ", run("--details", responses=responses))
+        self.assertIn("YES: run a workflow with a credential", details)
+        self.assertNotIn("assumes", details)
+        self.assertNotIn("whether Actions is enabled", details)
 
     def test_custom_rules_are_kept_in_the_snapshot_and_no_mark_leaks(self):
         environment = self.result["snapshot"]["environments"][0]
