@@ -1,13 +1,17 @@
 """Writes through `gh api`, used only by `apply` and `undo` after the maintainer typed the confirmation.
 
-Every write goes through `guarded`, which refuses any path outside the repository being changed and,
-when AJAR_WRITE_ONLY_TO is set (tests and development), any repository other than that one.
+Every write goes through `guarded`, which calls `check_write` before anything reaches `gh`. `check_write`
+is an exact allow-list: the method and the whole path (without its query) must match one of the forms in
+ALLOWED_WRITES, for the repository being changed only, and, when AJAR_WRITE_ONLY_TO is set (tests and
+development), for that repository only. Any other form is refused, whatever its first segment is.
+It also refuses any path with `..` or with a percent-encoded dot, slash, backslash or percent sign.
 This code never touches the token and never reads or sends a secret value.
 """
 from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 from typing import Any, Callable
 
@@ -15,8 +19,26 @@ from .api import KIND_MISSING, ApiResult, classify_failure
 
 WRITE_ONLY_TO_ENV = "AJAR_WRITE_ONLY_TO"
 WRITE_METHODS = ("POST", "PUT", "PATCH", "DELETE")
-# The only kinds of path Ajar ever writes. Secrets and workflow files are not among them.
+# The first path segment (after repos/OWNER/REPO/) of every write Ajar sends. This is only the first filter:
+# a first segment on this list does not make a path allowed. What is allowed is ALLOWED_WRITES, form by form.
+# Secrets, variables, Actions settings and workflow files are in neither.
 WRITABLE = ("rulesets", "environments", "immutable-releases")
+
+# The exact writes `apply` and `undo` send, as (methods, regex of the path after repos/OWNER/REPO/, query
+# removed), matched whole. An environment name is one path segment (as `urllib.parse.quote(name, safe="")`
+# leaves it: no slash) and is not made only of dots; ids are digits.
+_ENV = r"(?!\.+\Z)(?:[A-Za-z0-9_.~-]|%[0-9A-Fa-f]{2})+"
+_ENV_FORM = rf"environments/{_ENV}"
+ALLOWED_WRITES = (
+    (("POST",), re.compile(r"rulesets")),
+    (("PUT", "DELETE"), re.compile(r"rulesets/[0-9]+")),
+    (("PUT", "DELETE"), re.compile(_ENV_FORM)),
+    (("POST",), re.compile(_ENV_FORM + r"/deployment-branch-policies")),
+    (("DELETE",), re.compile(_ENV_FORM + r"/deployment-branch-policies/[0-9]+")),
+    (("PUT", "DELETE"), re.compile(r"immutable-releases")),
+)
+# Never a segment of a write, even where a form above would let the text through (an environment named so).
+NEVER_SEGMENTS = ("secrets", "variables", "actions")
 
 
 class WriteRefused(Exception):
@@ -58,6 +80,15 @@ def check_write(repo: str, method: str, path: str) -> None:
         raise WriteRefused(f"refused: {method} /{path} is outside repos/{repo}")
     if path[len(prefix):].split("/")[0].split("?")[0] not in WRITABLE:
         raise WriteRefused(f"refused: Ajar never writes /{path}")
+    if "%2e" in path.lower():
+        raise WriteRefused(f"refused: /{path} has an encoded dot")
+    if re.search(r"%(?:2f|5c|25)", path, re.IGNORECASE):
+        raise WriteRefused(f"refused: /{path} has an encoded slash, backslash or percent sign")
+    rest = path[len(prefix):].split("?")[0]
+    if any(segment.lower() in NEVER_SEGMENTS for segment in rest.split("/")):
+        raise WriteRefused(f"refused: Ajar never writes secrets, variables or Actions settings (/{path})")
+    if not any(method in methods and form.fullmatch(rest) for methods, form in ALLOWED_WRITES):
+        raise WriteRefused(f"refused: {method} /{path} is not one of the writes Ajar sends")
     only = os.environ.get(WRITE_ONLY_TO_ENV)
     if only is not None and repo != only:
         raise WriteRefused(f"refused: {WRITE_ONLY_TO_ENV} allows writes only to {only}, not {repo}")
