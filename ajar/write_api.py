@@ -1,10 +1,12 @@
 """Writes through `gh api`, used only by `apply` and `undo` after the maintainer typed the confirmation.
 
 Every write goes through `guarded`, which calls `check_write` before anything reaches `gh`. `check_write`
-is an exact allow-list: the method and the whole path (without its query) must match one of the forms in
-ALLOWED_WRITES, for the repository being changed only, and, when AJAR_WRITE_ONLY_TO is set (tests and
-development), for that repository only. Any other form is refused, whatever its first segment is.
-It also refuses any path with `..` or with a percent-encoded dot, slash, backslash or percent sign.
+is an exact allow-list: the method and the whole path must match one of the forms in ALLOWED_WRITES, for the
+repository being changed only, and, when AJAR_WRITE_ONLY_TO is set (tests and development), for that repository
+only. Any other form is refused, whatever its first segment is. No write Ajar sends has a query, so a `?` in
+the path is refused too, as is any path with `..` or with a percent-encoded dot, slash, backslash or percent sign.
+The guard limits the kind of endpoint. What guarantees that only what Ajar created is undone is `undo`, with the
+undo file: it sends a DELETE only for the ids and names recorded in that file.
 This code never touches the token and never reads or sends a secret value.
 """
 from __future__ import annotations
@@ -24,8 +26,8 @@ WRITE_METHODS = ("POST", "PUT", "PATCH", "DELETE")
 # Secrets, variables, Actions settings and workflow files are in neither.
 WRITABLE = ("rulesets", "environments", "immutable-releases")
 
-# The exact writes `apply` and `undo` send, as (methods, regex of the path after repos/OWNER/REPO/, query
-# removed), matched whole. An environment name is one path segment (as `urllib.parse.quote(name, safe="")`
+# The exact writes `apply` and `undo` send, as (methods, regex of the path after repos/OWNER/REPO/), matched
+# whole. No write has a query string. An environment name is one path segment (as `urllib.parse.quote(name, safe="")`
 # leaves it: no slash) and is not made only of dots; ids are digits.
 _ENV = r"(?!\.+\Z)(?:[A-Za-z0-9_.~-]|%[0-9A-Fa-f]{2})+"
 _ENV_FORM = rf"environments/{_ENV}"
@@ -84,7 +86,9 @@ def check_write(repo: str, method: str, path: str) -> None:
         raise WriteRefused(f"refused: /{path} has an encoded dot")
     if re.search(r"%(?:2f|5c|25)", path, re.IGNORECASE):
         raise WriteRefused(f"refused: /{path} has an encoded slash, backslash or percent sign")
-    rest = path[len(prefix):].split("?")[0]
+    if "?" in path:
+        raise WriteRefused(f"refused: /{path} has a query; no write Ajar sends has one")
+    rest = path[len(prefix):]
     if any(segment.lower() in NEVER_SEGMENTS for segment in rest.split("/")):
         raise WriteRefused(f"refused: Ajar never writes secrets, variables or Actions settings (/{path})")
     if not any(method in methods and form.fullmatch(rest) for methods, form in ALLOWED_WRITES):

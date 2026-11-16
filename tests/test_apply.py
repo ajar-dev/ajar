@@ -607,6 +607,55 @@ class UndoTests(Isolated):
         deleted = [w[1] for w in fake.writes if w[0] == "DELETE"]
         self.assertEqual(deleted, [f"repos/{SANDBOX}/rulesets/{theirs + 1}"])
 
+    def test_undo_sends_only_ids_and_names_that_are_in_the_undo_file(self):
+        fake = FakeGitHub()
+        fake.add_env("release", reviewers=(OTHER,), policy=dict(ap.CUSTOM_POLICY),
+                     rules=[("main", "branch"), ("release/*", "branch")])
+        run(["apply", SANDBOX], fake, [CONFIRM])
+        record = json.loads(newest_undo().read_text())
+        base = f"repos/{SANDBOX}"
+        mine = {f"{base}/rulesets/{a['ruleset_id']}" for a in record["actions"] if a["type"] == "ruleset"}
+        mine |= {f"{base}/environments/release/deployment-branch-policies/{a['policy_id']}"
+                 for a in record["actions"] if a["type"] == "deployment_policy"}
+        mine |= {f"{base}/immutable-releases" for a in record["actions"] if a["type"] == "immutable_releases"}
+        # Things that are not in the file: the same name with another id, another Ajar-looking name, a rule with
+        # the same name and type as a recorded one, and another environment with a rule.
+        first = next(a for a in record["actions"] if a["type"] == "ruleset")
+        same_name = fake.add_ruleset(fake.rulesets[first["ruleset_id"]])
+        other_name = fake.add_ruleset({**fake.rulesets[first["ruleset_id"]], "name": "ajar: not in the file"})
+        same_rule = fake._add_policy("release", {"name": "v*", "type": "tag"})["id"]
+        fake.add_env("staging", policy=dict(ap.CUSTOM_POLICY), rules=[("main", "branch")])
+        writes = len(fake.writes)
+        code, _, _, _ = run(["undo", str(newest_undo())], fake, [f"undo {SANDBOX}"])
+        self.assertEqual(code, 0)
+        sent = fake.writes[writes:]
+        deletes = {path for method, path, _ in sent if method == "DELETE"}
+        self.assertEqual(deletes, mine, "undo sends a DELETE for exactly what the undo file records, nothing else")
+        for method, path, _ in sent:
+            self.assertTrue(path in mine or path == f"{base}/environments/release", (method, path))
+        for rid in (same_name, other_name):
+            self.assertIn(rid, fake.rulesets)
+        self.assertIn(same_rule, fake.policies["release"])
+        self.assertIn("staging", fake.envs)
+        self.assertEqual(fake.env_rules("staging"), [("main", "branch")])
+
+    def test_undo_does_not_guess_between_two_rulesets_with_the_same_name(self):
+        fake = FakeGitHub()
+        run(["apply", SANDBOX], fake, [CONFIRM])
+        path = newest_undo()
+        record = json.loads(path.read_text())
+        first = next(a for a in record["actions"] if a["type"] == "ruleset" and a["name"] == ap.NAME_DEFAULT_BRANCH)
+        twin = fake.add_ruleset(fake.rulesets[first["ruleset_id"]])
+        first["ruleset_id"] = None  # the create answer had no id: undo must look it up by name
+        path.write_text(json.dumps(record))
+        writes = len(fake.writes)
+        code, out, _, _ = run(["undo", str(path)], fake, [f"undo {SANDBOX}"])
+        self.assertIn("more than one ruleset has this name", out)
+        self.assertIn(twin, fake.rulesets)
+        self.assertEqual([p for m, p, _ in fake.writes[writes:] if m == "DELETE" and "/rulesets/" in p
+                          and p.endswith(f"/{twin}")], [])
+        self.assertEqual(sum(1 for r in fake.rulesets.values() if r["name"] == ap.NAME_DEFAULT_BRANCH), 2)
+
     def test_undo_puts_back_what_it_changed(self):
         fake = FakeGitHub()
         fake.add_env("release", reviewers=(OTHER,), prevent=False, wait=5)

@@ -88,8 +88,12 @@ class AllowListTests(unittest.TestCase):
             with self.subTest(method=method, path=path):
                 check_write(SANDBOX, method, path)
 
-    def test_query_is_not_part_of_the_form(self):
-        check_write(SANDBOX, "POST", f"{R}/rulesets?x=1")
+    def test_a_query_is_refused_even_on_an_allowed_path(self):
+        # No write that `apply` or `undo` sends has a query (`?per_page=100` is only on reads).
+        for method, path in ALLOWED:
+            for query in ("?x=1", "?", "?per_page=100"):
+                with self.subTest(method=method, path=path + query), self.assertRaisesRegex(WriteRefused, "query"):
+                    check_write(SANDBOX, method, path + query)
         with self.assertRaises(WriteRefused):
             check_write(SANDBOX, "PUT", f"{R}/environments/release/secrets/X?x=1")
 
