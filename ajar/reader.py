@@ -282,6 +282,12 @@ def read_repository(full_name: str, get=gh_get) -> dict:
     if not meta.ok:
         return snapshot
     data = meta.data
+    canonical = data.get("full_name")
+    if isinstance(canonical, str) and REPO_RE.fullmatch(canonical):
+        # GitHub redirects a renamed or moved repository: only this first read goes to the typed name.
+        # Every other read and every endpoint the snapshot records uses the canonical name, which is also
+        # the one capabilities.py and recommend.py build their endpoints from.
+        reader.base = f"repos/{canonical}"
     owner_type = (data.get("owner") or {}).get("type")
     branch = data.get("default_branch")
     snapshot["repo"] = {

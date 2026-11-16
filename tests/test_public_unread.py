@@ -9,7 +9,9 @@ stays unknown there, as before.
 """
 import json
 import re
+import tempfile
 import unittest
+from pathlib import Path
 
 from ajar import output, recommend, report
 from tests.test_cli import AUTO, FIXTURES, MANUAL, ORG, SHORT_LIMIT, ReplayGh, check_json, load, run_cli
@@ -238,33 +240,91 @@ class WhoCanReadTests(unittest.TestCase):
 
 
 class RedirectedRepoTests(unittest.TestCase):
-    """The repository was asked for under a name GitHub redirects (moved or renamed): the reads go to that name,
-    the repository data answers with the canonical one. The failed reads must say the same as without the redirect."""
+    """A repository asked for under a name GitHub redirects (moved or renamed; the canonical name has a different
+    length) must give the same answer as when it is asked for by its canonical name. Only the first read goes to
+    the typed name; the snapshot and every other read use the canonical one."""
 
     ASKED = "old-owner/old-name"
 
     @classmethod
     def setUpClass(cls):
-        renamed = {key.replace(f"repos/{REPO}", f"repos/{cls.ASKED}", 1): value for key, value in answers().items()}
-        code, out, _ = run_cli(["check", cls.ASKED, "--json"], ReplayGh(renamed))
-        assert code == 0, out
-        cls.redirected = json.loads(out)
-        cls.plain = run("--json")
+        assert len(cls.ASKED) != len(REPO)
+        cls.responses = answers()
+        cls.responses[f"repos/{cls.ASKED}"] = cls.responses[f"repos/{REPO}"]  # the redirect: same data, canonical full_name
+        cls.runs = {}
+        for name, args in (("text", []), ("details", ["--details"]), ("json", ["--json"])):
+            plain = run_cli(["check", REPO, *args], ReplayGh(cls.responses))
+            gh = ReplayGh(cls.responses)
+            redirected = run_cli(["check", cls.ASKED, *args], gh)
+            cls.runs[name] = (plain, redirected, gh)
 
-    def test_the_fixture_really_reads_under_the_asked_name(self):
-        self.assertEqual(self.redirected["repository"]["full_name"], REPO)
-        self.assertEqual(self.redirected["snapshot"]["repo"]["endpoint"], f"GET /repos/{self.ASKED}")
-        self.assertTrue(all(item["endpoint"].startswith(f"GET /repos/{self.ASKED}/") for item in self.redirected["unread"]))
+    @staticmethod
+    def without_clock(out):
+        result = json.loads(out)
+        result["collected_at"] = result["snapshot"]["collected_at"] = None
+        return result
+
+    def test_only_the_first_read_uses_the_asked_name(self):
+        gh = self.runs["json"][2]
+        paths = [command[4] for command in gh.commands if command[4] != "rate_limit"]
+        self.assertEqual(paths[0], f"repos/{self.ASKED}")
+        self.assertTrue(all(path.startswith(f"repos/{REPO}/") for path in paths[1:]), paths)
+
+    def test_snapshot_endpoints_all_use_the_canonical_name(self):
+        redirected = json.loads(self.runs["json"][1][1])
+        self.assertEqual(redirected["snapshot"]["repo"]["endpoint"], f"GET /repos/{REPO}")
+        self.assertNotIn(self.ASKED, self.runs["json"][1][1])
+        self.assertTrue(all(item["endpoint"].startswith(f"GET /repos/{REPO}") for item in redirected["unread"]))
+
+    def test_json_is_the_same(self):
+        plain, redirected, _ = self.runs["json"]
+        self.assertEqual((redirected[0], redirected[2]), (plain[0], plain[2]))
+        self.assertEqual(self.without_clock(redirected[1]), self.without_clock(plain[1]))
+
+    def test_text_is_the_same(self):
+        for name in ("text", "details"):
+            plain, redirected, _ = self.runs[name]
+            self.assertEqual(redirected, plain, name)
+
+    def test_the_compared_output_has_what_the_redirect_used_to_break(self):
+        result = json.loads(self.runs["json"][1][1])
+        self.assertTrue(result["summary"] and result["unread"] and result["token_advice"])
+        self.assertIn("impact", json.dumps(result))
+        self.assertIn("waiting_for", json.dumps(result))
+        for item in result["unread"]:
+            self.assertTrue({"cause", "permission", "how_to_read"} <= set(item), item["what"])
+
+
+class SnapshotSavedBeforeCanonicalNamesTests(unittest.TestCase):
+    """Snapshots saved by an earlier version recorded the typed name in the endpoints of a redirected repository;
+    `check --snapshot` still has to name the token permission for those reads."""
+
+    ASKED = "old-owner/old-name"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.plain = run("--json")
+        old_style = json.loads(json.dumps(cls.plain["snapshot"]).replace(f"GET /repos/{REPO}", f"GET /repos/{cls.ASKED}"))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "snapshot.json"
+            path.write_text(json.dumps(old_style), encoding="utf-8")
+            code, out, _ = run_cli(["check", "--snapshot", str(path), "--json"])
+        assert code == 0, out
+        cls.old = json.loads(out)
+
+    def test_the_snapshot_really_has_the_typed_name(self):
+        self.assertEqual(self.old["snapshot"]["repo"]["endpoint"], f"GET /repos/{self.ASKED}")
+        self.assertEqual(self.old["repository"]["full_name"], REPO)
 
     def test_unread_items_say_the_same_as_without_the_redirect(self):
         for what, item in by_what(self.plain).items():
-            other = by_what(self.redirected)[what]
+            other = by_what(self.old)[what]
             self.assertEqual([other.get(k) for k in ("cause", "permission", "how_to_read")],
                              [item.get(k) for k in ("cause", "permission", "how_to_read")], what)
             self.assertIn("permission", other, what)
 
     def test_token_advice_is_the_same(self):
-        self.assertEqual(self.redirected["token_advice"], self.plain["token_advice"])
+        self.assertEqual(self.old["token_advice"], self.plain["token_advice"])
 
 
 class UnchangedShapeTests(unittest.TestCase):
