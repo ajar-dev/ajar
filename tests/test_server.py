@@ -27,7 +27,7 @@ try:
 except ImportError:  # the `server` extra is not installed
     server = None
 
-FAKE_TOKEN = "ghp" "_FAKEfakeFAKEfake0123456789TOKENtoken"
+FAKE_TOKEN = "not-a-real-token-test-value-only"
 
 
 class Clock:
@@ -353,7 +353,7 @@ class ServerTests(unittest.TestCase):
             "gh_error": (500, "internal_error"), "invalid_repository": (400, "invalid_repository"),
         }
         for core_kind, (status, kind) in cases.items():
-            message = f"Repository a/b failed at /home/user/project/ajar/core.py with {FAKE_TOKEN}"
+            message = f"Repository a/b failed at /srv/app/ajar/core.py with {FAKE_TOKEN}"
             check = Recorder(lambda r, i, k=core_kind: build_error(k, message, 4, r, [{"endpoint": "GET /x"}]))
             response = self.get(self.client(self.make(check=check)), "/api/check?repo=a/b&intent=prepare-release")
             self.assertEqual(response.status_code, status, core_kind)
@@ -375,7 +375,7 @@ class ServerTests(unittest.TestCase):
 
     def test_exception_is_logged_without_token_and_hidden_from_reply(self):
         def boom(repo, intent):
-            raise RuntimeError(f"failure at /home/user/project/ajar/reader.py token={FAKE_TOKEN}")
+            raise RuntimeError(f"failure at /srv/app/ajar/reader.py token={FAKE_TOKEN}")
         app = self.make(check=Recorder(boom))
         with self.assertLogs("ajar.server", level="ERROR") as logs:
             response = self.get(self.client(app), "/api/check?repo=a/b&intent=prepare-release")
@@ -422,7 +422,7 @@ class ServerTests(unittest.TestCase):
         for path in ("/js/app.js", "/js/config.js", "/css/site.css", "/data/panel.json", "/mock/demo-autorelease.json"):
             self.assertEqual(self.get(client, path).status_code, 200, path)
         for path in ("/package.json", "/package-lock.json", "/README.md", "/tests/motion.test.mjs", "/tools/pack-sprites.py",
-                     "/docs", "/redoc", "/openapi.json", "/js/../../../CLAUDE.md", "/js/%2e%2e/%2e%2e/%2e%2e/CLAUDE.md"):
+                     "/docs", "/redoc", "/openapi.json", "/js/../../../README.md", "/js/%2e%2e/%2e%2e/%2e%2e/README.md"):
             self.assertEqual(self.get(client, path).status_code, 404, path)
 
     # Site cache (blue/green slot swap + Cloudflare: docs/deploy.md, "Cache do site")
@@ -494,17 +494,17 @@ class ServerTests(unittest.TestCase):
         app = self.make()
         version = app.state.site_version
         client = self.client(app)
-        for path in (f"/v/{version}/js/%2e%2e/%2e%2e/%2e%2e/CLAUDE.md", f"/v/{version}/js/%2e%2e/index.html",
-                     f"/v/{version}/js/%2e%2e/package.json", f"/v/{version}/%2e%2e/%2e%2e/CLAUDE.md",
-                     "/v/%2e%2e/%2e%2e/%2e%2e/CLAUDE.md", "/v/%2e%2e/js/app.js", "/v/./js/app.js",
+        for path in (f"/v/{version}/js/%2e%2e/%2e%2e/%2e%2e/README.md", f"/v/{version}/js/%2e%2e/index.html",
+                     f"/v/{version}/js/%2e%2e/package.json", f"/v/{version}/%2e%2e/%2e%2e/README.md",
+                     "/v/%2e%2e/%2e%2e/%2e%2e/README.md", "/v/%2e%2e/js/app.js", "/v/./js/app.js",
                      f"/v/{version}/index.html", f"/v/{version}/package.json", f"/v/{version}/tests/motion.test.mjs",
                      f"/v/{version}/tools/pack-sprites.py", f"/v/{version}//etc/passwd", f"/v/{version}/js",
-                     f"/v/{version}/js/", f"/v/{version}/js/%5c..%5c..%5cCLAUDE.md", f"/v/{version}/js/nothing.js",
+                     f"/v/{version}/js/", f"/v/{version}/js/%5c..%5c..%5cREADME.md", f"/v/{version}/js/nothing.js",
                      "/v/a%2fb/js/app.js", "/v/x.y/js/app.js", "/v/" + "a" * 65 + "/js/app.js"):
             response = self.get(client, path)
             self.assertEqual(response.status_code, 404, path)
             self.assertNotIn("immutable", response.headers.get("cache-control", ""), path)
-        self.assertIsNone(server.site_file(server.SITE_DIR, "js/../../../CLAUDE.md"))
+        self.assertIsNone(server.site_file(server.SITE_DIR, "js/../../../README.md"))
         self.assertIsNone(server.site_file(server.SITE_DIR, "/etc/passwd"))
         self.assertIsNotNone(server.site_file(server.SITE_DIR, "js/app.js"))
 
@@ -605,6 +605,14 @@ class TokenGetTests(unittest.TestCase):
         opener = FakeOpener({API + "repos/a/b": (422, {"message": f"bad {FAKE_TOKEN}"}, {})})
         result = TokenGet(FAKE_TOKEN, opener=opener)("repos/a/b")
         self.assertNotIn(FAKE_TOKEN, result.error)
+
+    def test_token_shaped_text_is_redacted_even_when_it_is_not_ours(self):
+        # Built at run time so no token-shaped literal sits in the source.
+        other = "gh" + "o_" + "z" * 30
+        opener = FakeOpener({API + "repos/a/b": (422, {"message": f"bad {other}"}, {})})
+        result = TokenGet(FAKE_TOKEN, opener=opener)("repos/a/b")
+        self.assertNotIn(other, result.error)
+        self.assertIn("[redacted]", result.error)
 
     def test_redirects_stay_on_api_github_com(self):
         inside = FakeOpener({

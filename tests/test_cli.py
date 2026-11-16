@@ -959,10 +959,38 @@ class FieldTestRegressionTests(unittest.TestCase):
             self.assertIn("parse_error", parse_workflow("x.yml", text))
 
 
+class RecordedDemoResultTests(unittest.TestCase):
+    """The go/no-go criterion on the two recorded demo fixtures (tests/fixtures), read through the command.
+    It used to read saved outputs from results/, which stay out of the public copy."""
+
+    @staticmethod
+    def snapshot(repo):
+        return check_json(repo)["snapshot"]
+
+    def test_same_request_gets_different_recommendation(self):
+        auto, manual = recommend(self.snapshot(AUTO)), recommend(self.snapshot(MANUAL))
+        self.assertEqual((auto["decision"], manual["decision"]), ("harden_first", "grant_now"))
+        self.assertEqual(manual["recommended_now"], "write")
+        self.assertNotEqual(auto["recommended_now"], manual["recommended_now"])
+
+    def test_recorded_lists_were_actually_read(self):
+        self.assertEqual(self.snapshot(AUTO)["repo_secrets"], ["DEMO_PUBLISH_TOKEN"])
+        self.assertEqual(self.snapshot(MANUAL)["repo_secrets"], [])
+
+    def test_snapshot_without_list_behaves_like_third_party(self):
+        auto, manual = self.snapshot(AUTO), self.snapshot(MANUAL)
+        auto["repo_secrets"] = manual["repo_secrets"] = None
+        self.assertEqual(recommend(auto)["decision"], "harden_first")
+        self.assertEqual(recommend(manual)["decision"], "confirm_first")
+
+
 class DocumentsTests(unittest.TestCase):
     def test_banned_expression_is_absent_from_docs_and_output(self):
         banned = "de " + "verdade"
-        for path in [ROOT / "CLAUDE.md", *(ROOT / "docs").glob("*.md")]:
+        # CLAUDE.md (the rule itself lives there) exists only in the private repository: it is checked when
+        # present, and the public tree is covered by README.md and docs/.
+        private = [ROOT / "CLAUDE.md"] if (ROOT / "CLAUDE.md").exists() else []
+        for path in [ROOT / "README.md", *private, *(ROOT / "docs").glob("*.md")]:
             # The only allowed mention is the rule itself, in CLAUDE.md.
             lines = [line for line in path.read_text(encoding="utf-8").lower().splitlines()
                      if not (path.name == "CLAUDE.md" and "nunca usar a expressão" in line)]

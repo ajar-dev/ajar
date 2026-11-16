@@ -3,6 +3,7 @@
   .venv/bin/python tools/run_panel.py --collect gpt --live   # call GPT for what has no recording (costs money)
   .venv/bin/python tools/run_panel.py --collect gemini --live
   python3 tools/run_panel.py --build                         # recordings only: write the panel results
+  python3 tools/run_panel.py --summary                       # "N de M dentro do esperado", from index.json only
 
 Conversations: the 30 judged cases (3a and hard, the 3 XZ threads included) and the 3 Murilo cases. Recordings
 go to data/recordings/<provider>/; panel results to data/precomputed/panel/<case id>.json.
@@ -176,12 +177,36 @@ def build_files(providers: dict, index: list) -> None:
                                                   indent=2) + "\n")
 
 
+def summary(index_path: Path | None = None) -> int:
+    """Prints "N de M dentro do esperado" from the saved index. No API call, no recording read.
+
+    M counts the cases that have an expected attention level; N those whose panel verdict is one of them.
+    Cases without an expected level (the 3 Murilo cases) are counted apart, never as hits."""
+    path = index_path or PANEL_DIR / "index.json"
+    try:
+        cases_ = json.loads(path.read_text(encoding="utf-8"))["cases"]
+    except (OSError, ValueError, KeyError) as exc:
+        print(f"Cannot read the panel index {path.name}: {type(exc).__name__}")
+        return 1
+    judged = [c for c in cases_ if c.get("expected_attention")]
+    within = [c for c in judged if c["verdict"] in c["expected_attention"]]
+    print(f"{len(within)} de {len(judged)} dentro do esperado")
+    if len(judged) != len(cases_):
+        print(f"({len(cases_) - len(judged)} sem esperado, fora da conta)")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--collect", choices=("gpt", "gemini"))
     parser.add_argument("--live", action="store_true")
     parser.add_argument("--build", action="store_true")
+    parser.add_argument("--summary", action="store_true", help="print N de M dentro do esperado (no API call)")
     args = parser.parse_args()
+    if args.summary:
+        if args.collect or args.build or args.live:
+            parser.error("--summary does not combine with --collect, --build or --live")
+        return summary()
     if args.collect:
         try:
             return collect(args.collect, args.live)
@@ -190,7 +215,7 @@ def main() -> int:
             return 1
     if args.build:
         return build()
-    parser.error("use --collect PROVIDER [--live] or --build")
+    parser.error("use --collect PROVIDER [--live], --build or --summary")
     return 2
 
 

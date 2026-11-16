@@ -530,31 +530,6 @@ class WithoutSecretListTests(unittest.TestCase):
         self.assertEqual(with_list["recommended_now"], without["recommended_now"])
 
 
-class RealResultTests(unittest.TestCase):
-    """The go/no-go criterion, checked on the saved real snapshots."""
-
-    @staticmethod
-    def load(name):
-        return json.loads((ROOT / "results" / name).read_text())["snapshot"]
-
-    def test_same_request_gets_different_recommendation(self):
-        auto = recommend(self.load("MuriloDPV__demo-autorelease.json"))
-        manual = recommend(self.load("MuriloDPV__demo-manual-release.json"))
-        self.assertEqual((auto["decision"], manual["decision"]), ("harden_first", "grant_now"))
-        self.assertEqual(manual["recommended_now"], "write")
-        self.assertNotEqual(auto["recommended_now"], manual["recommended_now"])
-
-    def test_real_lists_were_actually_read(self):
-        self.assertEqual(self.load("MuriloDPV__demo-autorelease.json")["repo_secrets"], ["DEMO_PUBLISH_TOKEN"])
-        self.assertEqual(self.load("MuriloDPV__demo-manual-release.json")["repo_secrets"], [])
-
-    def test_real_snapshot_without_list_behaves_like_third_party(self):
-        auto, manual = self.load("MuriloDPV__demo-autorelease.json"), self.load("MuriloDPV__demo-manual-release.json")
-        auto["repo_secrets"] = manual["repo_secrets"] = None
-        self.assertEqual(recommend(auto)["decision"], "harden_first")
-        self.assertEqual(recommend(manual)["decision"], "confirm_first")
-
-
 class FakeApi:
     """Stands in for gh_get; routes by path suffix."""
 

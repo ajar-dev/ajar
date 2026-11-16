@@ -334,19 +334,35 @@ MUTATIONS = [
      'elif rec.get("plan_precondition"):  # "none"', 'elif False:  # "none"'),
     ("undo: regras do ambiente apagado ficam pendentes", APPLY,
      'for index in [step["index"], *step.get("also", [])]:', 'for index in [step["index"]]:'),
+    ("servidor: texto com cara de token passa sem tarja", "ajar/server/github_http.py",
+     'return _TOKEN_LIKE.sub("[redacted]", text)[:200]', "return text[:200]"),
+    ("painel --summary: fora do esperado conta como dentro", "tools/run_panel.py",
+     'within = [c for c in judged if c["verdict"] in c["expected_attention"]]', "within = list(judged)"),
+    ("painel --summary: caso sem esperado entra na conta", "tools/run_panel.py",
+     'judged = [c for c in cases_ if c.get("expected_attention")]',
+     'judged = [dict(c, expected_attention=c.get("expected_attention") or [c["verdict"]]) for c in cases_]'),
+    ("painel --summary: índice ilegível sai com 0", "tools/run_panel.py",
+     'print(f"Cannot read the panel index {path.name}: {type(exc).__name__}")\n        return 1',
+     'print(f"Cannot read the panel index {path.name}: {type(exc).__name__}")\n        return 0'),
+    ("painel --summary: aceita junto com --build", "tools/run_panel.py",
+     "if args.collect or args.build or args.live:\n            parser.error", "if False:\n            parser.error"),
 ]
 
 
-# Everything the suite reads (tests/test_cli.py reads CLAUDE.md; tests/test_site_panel.py, tools/ and the
-# site's panel data; tests/test_server.py, which runs only with FastAPI (.venv), the whole site and app.py).
-COPY_DIRS = ("ajar", "tests", "results", "docs", "data", "tools", "web/site")
-COPY_FILES = ("pyproject.toml", "CLAUDE.md", "app.py")
+# Everything the suite reads (tests/test_site_panel.py, tools/ and the site's panel data; tests/test_server.py,
+# which runs only with FastAPI (.venv), the whole site and app.py). The copy has none of the files that stay out
+# of the public copy (CLAUDE.md, results/, docs/deploy.md, docs/publishing.md, web/prototypes/), so a run here
+# measures the same suite the public repository will have.
+COPY_DIRS = ("ajar", "tests", "docs", "data", "tools", "web/site")
+COPY_FILES = ("pyproject.toml", "README.md", "app.py")
+PRIVATE_DOCS = ("deploy.md", "publishing.md")
 
 
 def _copy(work: Path) -> Path:
     work.mkdir()
     for name in COPY_DIRS:
-        shutil.copytree(ROOT / name, work / name, ignore=shutil.ignore_patterns("__pycache__", "node_modules"))
+        ignore = ["__pycache__", "node_modules", *(PRIVATE_DOCS if name == "docs" else ())]
+        shutil.copytree(ROOT / name, work / name, ignore=shutil.ignore_patterns(*ignore))
     for name in COPY_FILES:
         shutil.copy(ROOT / name, work / name)
     return work
