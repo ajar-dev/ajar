@@ -68,10 +68,12 @@ _FINE_GRAINED_403 = re.compile(r"resource not accessible by (personal access tok
 _ROLE_403 = re.compile(r"must have admin rights|must be an admin|admin access", re.I)
 
 
-def token_permission(endpoint: str, full_name: str) -> str | None:
+def token_permission(endpoint: str, *names: str) -> str | None:
+    """`names`: the repository's canonical name and the one the check was asked for (reads go to the latter,
+    and GitHub redirects a renamed or moved repository, so the two can differ)."""
     path = _endpoint_key(endpoint)
-    prefix = f"GET /repos/{full_name}"
-    if not path.startswith(prefix):
+    prefix = next((p for p in (f"GET /repos/{name}" for name in names if name) if path.startswith(p)), None)
+    if prefix is None:
         return None
     tail = path[len(prefix):]
     return next((permission for pattern, permission in TOKEN_PERMISSIONS if pattern.fullmatch(tail)), None)
@@ -84,7 +86,8 @@ def read_access(item: dict, repo: dict) -> dict:
     failures. `permission` is the fine-grained permission that reads it, when known."""
     if item.get("status") != 403:
         return {}
-    permission = token_permission(item.get("endpoint"), repo.get("full_name") or "")
+    asked = (repo.get("endpoint") or "").removeprefix("GET /repos/")  # the name the reads were made with
+    permission = token_permission(item.get("endpoint"), repo.get("full_name") or "", asked)
     if item.get("plan"):
         return {"cause": "plan", "how_to_read": "GitHub does not offer this on this plan here; no token or role changes that"}
     reason, admin = item.get("reason") or "", repo.get("viewer_admin")

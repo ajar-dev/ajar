@@ -55,6 +55,8 @@ MUTATIONS = [
     ("404 em immutable vira desligado", READ, "if immutable.ok:\n", "if immutable.ok or immutable.status == 404:\n"),
     ("limite de requisições vira leitura parcial", READ, "if result.kind in FATAL_KINDS:\n            raise ReadStopped(result)\n", "if False:\n            pass\n"),
     ("403 com rate limit vira 403 comum", API, 'if status == 429 or (status == 403 and _RATE_TEXT.search(text)):', "if status == 429:"),
+    ("repositório redirecionado perde a permissão do token", "ajar/output.py",
+     'asked = (repo.get("endpoint") or "").removeprefix("GET /repos/")', 'asked = ""'),
     ("texto de token passa sem filtro", API, 'return _TOKEN_LIKE.sub("[redacted]", text)[:200]', "return text[:200]"),
     ("erro de repositório sai com código 0", CORE, 'return "not_found", f"Repository {repo} was not found, or it is private and this gh account cannot see it. {NO_VERDICT}", EXIT_REPO',
      'return "not_found", f"Repository {repo} was not found, or it is private and this gh account cannot see it. {NO_VERDICT}", EXIT_OK'),

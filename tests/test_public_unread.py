@@ -237,6 +237,36 @@ class WhoCanReadTests(unittest.TestCase):
         self.assertNotIn("permission", item)
 
 
+class RedirectedRepoTests(unittest.TestCase):
+    """The repository was asked for under a name GitHub redirects (moved or renamed): the reads go to that name,
+    the repository data answers with the canonical one. The failed reads must say the same as without the redirect."""
+
+    ASKED = "old-owner/old-name"
+
+    @classmethod
+    def setUpClass(cls):
+        renamed = {key.replace(f"repos/{REPO}", f"repos/{cls.ASKED}", 1): value for key, value in answers().items()}
+        code, out, _ = run_cli(["check", cls.ASKED, "--json"], ReplayGh(renamed))
+        assert code == 0, out
+        cls.redirected = json.loads(out)
+        cls.plain = run("--json")
+
+    def test_the_fixture_really_reads_under_the_asked_name(self):
+        self.assertEqual(self.redirected["repository"]["full_name"], REPO)
+        self.assertEqual(self.redirected["snapshot"]["repo"]["endpoint"], f"GET /repos/{self.ASKED}")
+        self.assertTrue(all(item["endpoint"].startswith(f"GET /repos/{self.ASKED}/") for item in self.redirected["unread"]))
+
+    def test_unread_items_say_the_same_as_without_the_redirect(self):
+        for what, item in by_what(self.plain).items():
+            other = by_what(self.redirected)[what]
+            self.assertEqual([other.get(k) for k in ("cause", "permission", "how_to_read")],
+                             [item.get(k) for k in ("cause", "permission", "how_to_read")], what)
+            self.assertIn("permission", other, what)
+
+    def test_token_advice_is_the_same(self):
+        self.assertEqual(self.redirected["token_advice"], self.plain["token_advice"])
+
+
 class UnchangedShapeTests(unittest.TestCase):
     def test_demos_have_none_of_the_new_keys(self):
         for repo in (AUTO, MANUAL):
