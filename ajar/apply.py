@@ -104,6 +104,14 @@ def check_access(repo: str, get=gh_get) -> dict:
         return _fail("not_found", f"Repository {repo} was not found, or this gh account cannot see it. "
                      "Nothing was changed.", EXIT_REPO, repo)
     data = meta.data or {}
+    canonical = data.get("full_name")
+    if not isinstance(canonical, str) or not REPO_RE.fullmatch(canonical):
+        return _fail("repository_name_unconfirmed", f"GitHub did not say what {repo} is called now, and Ajar does not "
+                     "write to a name it could not confirm. Nothing was changed.", EXIT_REPO, repo)
+    if canonical.lower() != repo.lower():
+        return _fail("repository_renamed", f"{repo} is now called {canonical}. GitHub redirects the old name, and "
+                     f"Ajar does not write through a redirect. Use the current name, {canonical}. "
+                     "Nothing was changed.", EXIT_REPO, repo)
     if (data.get("permissions") or {}).get("admin") is not True:
         return _fail("not_admin", f"The account logged in to gh is not an admin of {repo}. Only an admin can add "
                      "rulesets, environments and immutable releases, so nothing was changed. "
@@ -513,6 +521,36 @@ def _action_for(step: dict, result: ApiResult) -> dict:
     return action
 
 
+def _is_id(value) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _success(result: ApiResult) -> bool:
+    return result.ok and (result.status is None or 200 <= result.status < 300)
+
+
+def _expected_response(step: dict, result: ApiResult) -> bool:
+    """Does the answer to this write look like GitHub's answer to it? A write whose answer does not is not
+    recorded as done: the call may have been answered by something else (a redirect turned into a GET, say).
+
+    POST of a ruleset: an object with an integer id. PUT of an environment: an object with its name. PUT of
+    immutable releases: a success with no body (GitHub answers 204). Updating a ruleset is not checked here."""
+    data = result.data
+    if not _success(result):
+        return False
+    if step["id"] in ("default_branch_ruleset", "tag_ruleset"):
+        return step["action"] != "create" or (isinstance(data, dict) and _is_id(data.get("id")))
+    if step["id"] == "move_secrets_to_environment":
+        return isinstance(data, dict) and data.get("name") == step["environment"]
+    return data is None
+
+
+def _unexpected_failure(item: str, endpoint: str, result: ApiResult) -> dict:
+    # The call may have changed something on GitHub even so, and Ajar cannot say what: uncertain.
+    return {"item": item, "endpoint": endpoint, "status": result.status, "error": "unexpected response",
+            "at": _now(), "uncertain": True, "unexpected": True}
+
+
 def execute(record: dict, steps: list[dict], send: Callable[..., ApiResult], persist: Callable[[dict], None]) -> dict:
     """Send `steps` in order, stopping at the first failure. `persist(record)` runs after every change.
 
@@ -530,6 +568,10 @@ def execute(record: dict, steps: list[dict], send: Callable[..., ApiResult], per
                                 "uncertain": result.status is None and result.kind != "refused"}
             persist(record)
             return record
+        if not _expected_response(step, result):
+            record["failed"] = _unexpected_failure(step["id"], f"{step['method']} /{step['path']}", result)
+            persist(record)
+            return record
         record["actions"].append(_action_for(step, result))
         persist(record)
         for policy in step.get("policies") or []:
@@ -545,6 +587,10 @@ def execute(record: dict, steps: list[dict], send: Callable[..., ApiResult], per
                 persist(record)
                 return record
             data = result.data if isinstance(result.data, dict) else {}
+            if not _success(result) or not _is_id(data.get("id")):
+                record["failed"] = _unexpected_failure("environment_branch_policy", f"POST /{path}", result)
+                persist(record)
+                return record
             record["actions"].append({"type": "deployment_policy", "item": step["id"], "environment": step["environment"],
                                       "name": policy["name"], "policy_type": policy["type"],
                                       "policy_id": data.get("id"),
@@ -777,6 +823,12 @@ def execute_undo(record: dict, undo: dict, send, persist) -> dict:
         if not result.ok and not (step["method"] == "DELETE" and result.status == 404):
             record["undo_failed"] = {"endpoint": f"{step['method']} /{step['path']}", "status": result.status,
                                      "error": result.error, "at": _now()}
+            persist(record)
+            return record
+        # A DELETE that GitHub carried out is answered with 204 and no body: anything else is not proof.
+        if step["method"] == "DELETE" and result.ok and result.data is not None:
+            record["undo_failed"] = {"endpoint": f"{step['method']} /{step['path']}", "status": result.status,
+                                     "error": "unexpected response", "at": _now()}
             persist(record)
             return record
         for index in [step["index"], *step.get("also", [])]:

@@ -95,7 +95,11 @@ def render_failure(record: dict, undo_path: str, prog: str) -> list[str]:
     status = f"HTTP {failed['status']}" if failed.get("status") else "no HTTP status"
     lines = [f"STOPPED: {failed['endpoint']} failed ({status}: {sanitize(failed.get('error') or 'unknown error')}).",
              "Nothing after it was sent."]
-    if failed.get("uncertain"):
+    if failed.get("unexpected"):
+        lines.append("GitHub answered, but not with what that call returns when it works, so Ajar cannot say whether it "
+                     "went through: look at the repository settings (Rules, Environments) before trying again. "
+                     "The undo file does not include it.")
+    elif failed.get("uncertain"):
         lines.append("GitHub gave no answer to that call, so it may have gone through anyway: look at the repository "
                      "settings (Rules, Environments) before trying again. The undo file does not include it.")
     if record["actions"]:
