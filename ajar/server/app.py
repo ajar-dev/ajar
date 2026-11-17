@@ -5,12 +5,12 @@ AJAR_GITHUB_TOKEN environment variable and never appears in a response or a log 
 """
 from __future__ import annotations
 
-import asyncio
 import hashlib
 import math
 import logging
 import os
 import re
+import secrets
 import threading
 import time
 import traceback
@@ -56,8 +56,15 @@ DAILY_LIMIT, DAY_SECONDS = 1000, 86400        # AJAR_DAILY_LIMIT: per UTC day, w
 PER_IP_LIMIT_ENV = "AJAR_PER_IP_LIMIT"
 GLOBAL_LIMIT_ENV = "AJAR_HOURLY_LIMIT"
 DAILY_LIMIT_ENV = "AJAR_DAILY_LIMIT"
-QUERY_TIMEOUT = 20
-MAX_PARALLEL = 4
+# A check runs in the background, so no proxy waits for it: GET /api/check answers at once with a job
+# id and the site asks GET /api/job/<id> every few seconds. QUERY_TIMEOUT is how long a check may read
+# GitHub once it starts (a large repository takes 20 s or more; the proxy in front cuts a reply at ~20 s).
+QUERY_TIMEOUT = 120
+MAX_PARALLEL = 4          # checks reading GitHub at the same time; the others wait their turn
+MAX_ACTIVE_JOBS = 20      # waiting or reading; more than this: "server_busy" (not counted in the limits)
+JOB_TTL = 300             # seconds a finished job stays in memory for the site to fetch
+JOBS_MAX_STORED = 500     # finished jobs kept at most (the oldest go first)
+JOB_ID_RE = re.compile(r"^[A-Za-z0-9_-]{16,64}$")
 
 # Short public messages. Internal details stay in the server log.
 MESSAGES = {
@@ -73,12 +80,15 @@ MESSAGES = {
     "gh_not_logged_in": "The server's GitHub connection is not configured. Nothing was concluded.",
     "github_unreachable": "The server could not reach GitHub. Try again later. Nothing was concluded.",
     "timeout": "The check took too long. Nothing was concluded. Try again.",
+    "server_busy": "The server is busy with other checks. Try again in a minute.",
+    "job_lost": "This check is gone (the server restarted or it expired). Start it again.",
     "internal_error": "The check could not finish. Nothing was concluded.",
 }
 STATUS = {
     "invalid_repository": 400, "invalid_intent": 400, "not_found": 404, "forbidden": 403,
     "no_default_branch": 422, "too_many_requests": 429, "busy": 429, "daily_limit": 429, "rate_limited": 503,
     "gh_not_logged_in": 503, "github_unreachable": 502, "timeout": 504, "internal_error": 500,
+    "server_busy": 503, "job_lost": 410,
 }
 # Core error kinds -> public kinds. Anything not listed is an internal error.
 CORE_KINDS = {
@@ -298,6 +308,84 @@ class Cache:
                 self.items.popitem(last=False)
 
 
+class Job:
+    """One check in the background. `state` is queued (waiting for a turn), running or done; a done
+    job holds the status and body the reply would have had."""
+
+    def __init__(self, job_id: str, key: tuple, now: float):
+        self.id, self.key, self.created = job_id, key, now
+        self.state, self.deadline, self.finished = "queued", None, None
+        self.status, self.body = None, None
+
+
+class Jobs:
+    """The background checks, in memory (one process). A job lives from the request that starts it
+    until JOB_TTL after it finishes. A restart loses them all, and the site is told so (job_lost)."""
+
+    def __init__(self, clock: Callable[[], float], max_active: int = MAX_ACTIVE_JOBS, ttl: float = JOB_TTL,
+                 max_stored: int = JOBS_MAX_STORED):
+        self.clock, self.max_active, self.ttl, self.max_stored = clock, max_active, ttl, max_stored
+        self.lock = threading.Lock()
+        self.by_id: dict[str, Job] = {}
+        self.by_key: dict[tuple, Job] = {}  # the unfinished job of each (repo, intent): asked twice, run once
+
+    def _finish(self, job: Job, status: int, body: dict, now: float) -> bool:
+        if job.state == "done":
+            return False
+        job.state, job.status, job.body, job.finished = "done", status, body, now
+        if self.by_key.get(job.key) is job:
+            del self.by_key[job.key]
+        return True
+
+    def _sweep(self, now: float) -> None:
+        """Time out a job past its deadline (its thread may still be reading) and drop old finished ones."""
+        for job in list(self.by_id.values()):
+            if job.state != "done" and job.deadline is not None and now >= job.deadline:
+                self._finish(job, STATUS["timeout"], error_body("timeout"), now)
+            elif job.state == "done" and now - job.finished >= self.ttl:
+                del self.by_id[job.id]
+        extra = len(self.by_id) - self.max_stored
+        if extra > 0:
+            done = sorted((j for j in self.by_id.values() if j.state == "done"), key=lambda j: j.finished)
+            for job in done[:extra]:
+                del self.by_id[job.id]
+
+    def unfinished(self, key: tuple) -> Job | None:
+        with self.lock:
+            self._sweep(self.clock())
+            return self.by_key.get(key)
+
+    def full(self) -> bool:
+        with self.lock:
+            self._sweep(self.clock())
+            return len(self.by_key) >= self.max_active
+
+    def add(self, key: tuple) -> Job:
+        with self.lock:
+            job = Job(secrets.token_urlsafe(16), key, self.clock())
+            self.by_id[job.id], self.by_key[key] = job, job
+            return job
+
+    def start(self, job: Job, deadline: float) -> None:
+        with self.lock:
+            if job.state == "queued":
+                job.state, job.deadline = "running", deadline
+
+    def finish(self, job: Job, status: int, body: dict) -> bool:
+        """False when the job had already ended (timed out): the late answer is dropped."""
+        with self.lock:
+            return self._finish(job, status, body, self.clock())
+
+    def get(self, job_id: str) -> Job | None:
+        with self.lock:
+            self._sweep(self.clock())
+            return self.by_id.get(job_id)
+
+
+def pending_body(job: Job) -> dict:
+    return {"schema_version": 1, "ok": True, "pending": True, "job": job.id, "state": job.state}
+
+
 def create_app_from_env() -> FastAPI:
     """The app as the deploy runs it: token from server_token(), limits from AJAR_PER_IP_LIMIT,
     AJAR_HOURLY_LIMIT and AJAR_DAILY_LIMIT.
@@ -317,7 +405,8 @@ def create_app(token: str | None = None, check: Callable[[str, str, str, float],
                clock: Callable[[], float] = time.monotonic, site_dir: Path = SITE_DIR,
                query_timeout: float = QUERY_TIMEOUT, global_limit: int | None = None,
                ip_limit: int | None = None, day_limit: int | None = None,
-               wall_clock: Callable[[], float] = time.time) -> FastAPI:
+               wall_clock: Callable[[], float] = time.time, max_jobs: int = MAX_ACTIVE_JOBS,
+               job_ttl: float = JOB_TTL) -> FastAPI:
     if token is None:
         token = os.environ.get(TOKEN_ENV, "").strip() or None
     if global_limit is None:
@@ -329,7 +418,8 @@ def create_app(token: str | None = None, check: Callable[[str, str, str, float],
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     limits = Limits(clock, global_limit, ip_limit, day_limit, wall_clock)
     cache = Cache(clock)
-    parallel = asyncio.Semaphore(MAX_PARALLEL)
+    jobs = Jobs(clock, max_jobs, job_ttl)
+    parallel = threading.BoundedSemaphore(MAX_PARALLEL)
 
     def reply(kind: str | None, body: dict | None = None, headers: dict | None = None) -> JSONResponse:
         if kind is not None:
@@ -352,33 +442,8 @@ def create_app(token: str | None = None, check: Callable[[str, str, str, float],
     async def health():
         return {"status": "ok"}
 
-    @app.get("/api/check")
-    async def api_check(request: Request, repo: str | None = None, intent: str | None = None):
-        if valid_repo(repo) is None:
-            return reply("invalid_repository")
-        if intent not in INTENTS:
-            return reply("invalid_intent")
-        key = (repo.lower(), intent)
-        cached = cache.get(key)
-        if cached:
-            return JSONResponse(cached[1], status_code=cached[0])
-        if not token:
-            return reply("gh_not_logged_in")
-        ip = request.client.host if request.client else "unknown"
-        blocked = limits.take(ip)
-        if blocked:
-            return reply(blocked[0], headers={"Retry-After": str(blocked[1])})
-        deadline = clock() + query_timeout
-        try:
-            async with parallel:
-                result = await asyncio.wait_for(asyncio.to_thread(check, repo, intent, token, deadline),
-                                                timeout=max(0.1, deadline - clock()))
-        except (asyncio.TimeoutError, QueryTimeout):
-            log.warning("check timed out: repo=%s intent=%s", repo, intent)
-            return reply("timeout")
-        except Exception:  # never let a traceback or a path reach the response
-            log.error("check failed: repo=%s intent=%s\n%s", repo, intent, redact(traceback.format_exc(), token))
-            return reply("internal_error")
+    def outcome(repo: str, intent: str, result) -> tuple[str | None, int, dict]:
+        """(public error kind or None, HTTP status, body) for what the core returned."""
         kind, status, body = None, 200, result
         if not isinstance(result, dict) or result.get("ok") is not True:
             core_kind = (result.get("error") or {}).get("kind") if isinstance(result, dict) else None
@@ -391,9 +456,59 @@ def create_app(token: str | None = None, check: Callable[[str, str, str, float],
         elif (result.get("repository") or {}).get("visibility") != "public":
             kind = "not_found"
             status, body = STATUS[kind], error_body(kind)
-        if kind in CACHEABLE:
-            cache.put(key, status, body)
-        return JSONResponse(body, status_code=status)
+        return kind, status, body
+
+    def work(job: Job, repo: str, intent: str) -> None:
+        """The thread of one job: waits its turn, reads GitHub, stores the answer."""
+        with parallel:
+            deadline = clock() + query_timeout
+            jobs.start(job, deadline)
+            try:
+                kind, status, body = outcome(repo, intent, check(repo, intent, token, deadline))
+            except QueryTimeout:
+                log.warning("check timed out: repo=%s intent=%s", repo, intent)
+                kind, status, body = "timeout", STATUS["timeout"], error_body("timeout")
+            except Exception:  # never let a traceback or a path reach the response
+                log.error("check failed: repo=%s intent=%s\n%s", repo, intent, redact(traceback.format_exc(), token))
+                kind, status, body = "internal_error", STATUS["internal_error"], error_body("internal_error")
+            if jobs.finish(job, status, body) and kind in CACHEABLE:
+                cache.put(job.key, status, body)
+
+    @app.get("/api/check")
+    async def api_check(request: Request, repo: str | None = None, intent: str | None = None):
+        # No await below: the steps from the cache to the new job cannot interleave with another request.
+        if valid_repo(repo) is None:
+            return reply("invalid_repository")
+        if intent not in INTENTS:
+            return reply("invalid_intent")
+        key = (repo.lower(), intent)
+        cached = cache.get(key)
+        if cached:
+            return JSONResponse(cached[1], status_code=cached[0])
+        if not token:
+            return reply("gh_not_logged_in")
+        running = jobs.unfinished(key)
+        if running:  # the same check asked again while it runs: the same job, and nothing is counted
+            return JSONResponse(pending_body(running), status_code=202)
+        if jobs.full():
+            return reply("server_busy", headers={"Retry-After": "20"})
+        ip = request.client.host if request.client else "unknown"
+        blocked = limits.take(ip)
+        if blocked:
+            return reply(blocked[0], headers={"Retry-After": str(blocked[1])})
+        job = jobs.add(key)
+        threading.Thread(target=work, args=(job, repo, intent), daemon=True, name="ajar-check").start()
+        return JSONResponse(pending_body(job), status_code=202)
+
+    @app.get("/api/job/{job_id}")
+    async def api_job(job_id: str):
+        """Still waiting (202), or the answer /api/check would have given. Asking never counts in the limits."""
+        job = jobs.get(job_id) if JOB_ID_RE.fullmatch(job_id) else None
+        if job is None:
+            return reply("job_lost")
+        if job.state != "done":
+            return JSONResponse(pending_body(job), status_code=202)
+        return JSONResponse(job.body, status_code=job.status)
 
     site = Path(site_dir)
     version = site_version(site)

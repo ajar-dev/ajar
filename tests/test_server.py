@@ -43,6 +43,17 @@ def ok_result(repo="acme-demo/widgets", visibility="public"):
             "roles": {}, "unread": []}
 
 
+def settle(client, response, wait=5.0):
+    """The final answer for a reply that may be "pending": follow its job id on /api/job/<id> until it ends."""
+    end = time.monotonic() + wait
+    while response.status_code == 202 and response.json().get("pending"):
+        if time.monotonic() > end:
+            raise AssertionError("the job never finished")
+        time.sleep(0.002)
+        response = client.get(f"/api/job/{response.json()['job']}")
+    return response
+
+
 class Recorder:
     """A fake `check` that records calls and returns what it is told."""
 
@@ -71,7 +82,8 @@ class ServerTests(unittest.TestCase):
         return TestClient(app, client=(ip, 50000), raise_server_exceptions=False)
 
     def get(self, client, url, **kwargs):
-        response = client.get(url, **kwargs)
+        """The final answer: a check that started in the background is followed to its end."""
+        response = settle(client, client.get(url, **kwargs))
         self.responses.append(response)
         return response
 
@@ -235,7 +247,7 @@ class ServerTests(unittest.TestCase):
             app = self.make(wall_clock=wall, global_limit=100000, ip_limit=100000)
         client = self.client(app)
         for n in range(1000):
-            self.assertEqual(client.get(f"/api/check?repo=a/x{n}&intent=prepare-release").status_code, 200)
+            self.assertEqual(self.get(client, f"/api/check?repo=a/x{n}&intent=prepare-release").status_code, 200)
         self.assertEqual(client.get("/api/check?repo=a/x-last&intent=prepare-release").json()["error"]["kind"], "daily_limit")
 
     def test_hourly_limit_answers_with_retry_after(self):

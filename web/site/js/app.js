@@ -6,6 +6,7 @@ import { renderReport } from './report.js';
 import { openExamples } from './examples.js';
 import { narrationSteps, logLines } from './narration.js';
 import { waitForServer } from './wake.js';
+import { followJob, JobError } from './poll.js';
 
 
 const $ = id => document.getElementById(id);
@@ -105,6 +106,8 @@ function checkError(kind, status) {
     invalid_repository: 'Use a repository as owner/repo.',
     invalid_intent: 'The analysis server did not accept this request. No access conclusion was drawn.',
     too_many_requests: 'Too many checks in the last minute. Wait a minute and try again; no access conclusion was drawn.',
+    server_busy: 'The analysis server is busy with other checks. Try again in a minute; no access conclusion was drawn.',
+    job_lost: 'This check was lost: the server restarted or the result expired. Start it again; no access conclusion was drawn.',
     busy: 'The analysis server reached its hourly check limit. Try again later; no access conclusion was drawn.',
     daily_limit: 'The analysis server reached its daily check limit. Try again tomorrow (UTC); no access conclusion was drawn.',
     github_unreachable: 'The analysis server could not reach GitHub. Try again later; no access conclusion was drawn.',
@@ -114,7 +117,7 @@ function checkError(kind, status) {
   };
   return messages[kind] || (status === 429 ? messages.rate_limited : status === 404 ? 'The live check is not available on this host. Switch to Saved demo, or connect the Ajar API server.' : status === 403 ? messages.forbidden : 'The check could not finish. No access conclusion or recommendation was produced.');
 }
-async function fetchCheck(repo, signal) {
+async function fetchCheck(repo, signal, onProgress = () => {}) {
   let url;
   if (source === 'mock') {
     const index = examples.indexOf(repo.toLowerCase());
@@ -127,6 +130,11 @@ async function fetchCheck(repo, signal) {
   let response;
   try { response = await fetch(url, { signal, headers: { Accept: 'application/json' } }); }
   catch (error) { if (error.name === 'AbortError') throw error; throw new Error(checkError('network')); }
+  if (source === 'api' && response.status === 202) {
+    // The server started the check in the background: ask for the answer until it is ready.
+    try { response = await followJob(response, { base: config.apiBase.replace(/\/$/, ''), fetch: (...args) => fetch(...args), signal, pollMs: config.pollMs, maxFailures: config.pollFailures, onProgress }); }
+    catch (error) { if (error instanceof JobError) throw new Error(checkError(error.kind)); throw error; }
+  }
   if (!response.ok) {
     let kind; try { kind = (await response.json())?.error?.kind; } catch { /* Plain HTTP error pages are not reports. */ }
     throw new Error(checkError(kind, response.status));
@@ -136,6 +144,12 @@ async function fetchCheck(repo, signal) {
   if (!data.ok) throw new Error(checkError(data.error?.kind));
   if (data.repository.visibility !== 'public') throw new Error('This repository is private, or its visibility could not be confirmed. Use a public repository.');
   return data;
+}
+// What the card says while a check runs on the server: it can take a minute on a large repository.
+function progressText({ elapsedMs, state }) {
+  if (state === 'queued') return 'Waiting for the server to start this check…';
+  const seconds = Math.floor(elapsedMs / 1000);
+  return seconds < 8 ? 'Reading permissions and protections…' : `Still reading: large repositories take longer… ${seconds} s`;
 }
 function runSimulation(data, whatIf) {
   const model = modelFor(data, role, whatIf); model.steps = narrationSteps(model, data);
@@ -176,7 +190,7 @@ $('check-form').addEventListener('submit', async event => {
   const request = new AbortController(); controller = request; let timedOut = false;
   const timer = setTimeout(() => { timedOut = true; request.abort(); }, config.timeoutMs);
   try {
-    const data = await fetchCheck(repo, request.signal);
+    const data = await fetchCheck(repo, request.signal, progress => { if (token === requestId) $('simulation-message').textContent = progressText(progress); });
     if (token !== requestId) return;
     result = data; controller = null; runSimulation(data, false);
   } catch (error) {
