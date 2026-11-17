@@ -90,7 +90,10 @@ class TokenGet:
         except (ValueError, AttributeError):
             message = ""
         remaining = headers.get("X-RateLimit-Remaining") if headers else None
-        if status == 429 or (status == 403 and (_RATE_TEXT.search(message) or remaining == "0")):
+        # GitHub's secondary limit is a 403 or 429 with Retry-After; its message text is not promised, so the
+        # header counts too. Any limit is a stop, never an item that "could not be read".
+        retry_after = headers.get("Retry-After") if headers else None
+        if status == 429 or (status == 403 and (_RATE_TEXT.search(message) or remaining == "0" or retry_after)):
             return ApiResult(endpoint, False, status=status, kind=KIND_RATE, error="GitHub API rate limit reached")
         if status == 401:
             return ApiResult(endpoint, False, status=status, kind=KIND_AUTH, error="the server's GitHub token was rejected")

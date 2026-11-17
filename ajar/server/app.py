@@ -11,6 +11,7 @@ import logging
 import os
 import re
 import secrets
+import sys
 import threading
 import time
 import traceback
@@ -386,10 +387,41 @@ def pending_body(job: Job) -> dict:
     return {"schema_version": 1, "ok": True, "pending": True, "job": job.id, "state": job.state}
 
 
+WORKER_ENV = ("WEB_CONCURRENCY", "UVICORN_WORKERS")
+WORKER_FLAGS = ("--workers", "-w")
+
+
+def requested_workers(environ=os.environ, argv=None) -> int:
+    """The largest number of processes the way the server was started asks for: WEB_CONCURRENCY or
+    UVICORN_WORKERS in the environment, `--workers N` / `-w N` on the command line (uvicorn, gunicorn).
+    Values that are not integers are ignored here (the server itself will complain about them)."""
+    argv = list(sys.argv[1:] if argv is None else argv)
+    values = [environ.get(name) for name in WORKER_ENV]
+    for index, arg in enumerate(argv):
+        for flag in WORKER_FLAGS:
+            if arg == flag and index + 1 < len(argv):
+                values.append(argv[index + 1])
+            elif arg.startswith(flag + "=") or (flag == "-w" and arg.startswith("-w") and arg[2:].isdigit()):
+                values.append(arg.split("=", 1)[1] if "=" in arg else arg[2:])
+    counts = [int(v.strip()) for v in values if v and v.strip().lstrip("-").isdigit()]
+    return max(counts, default=1)
+
+
+def refuse_many_processes(environ=os.environ, argv=None) -> None:
+    """The jobs, the cache and the limits live in the memory of one process: a second process would have its
+    own jobs (a job id asked of the other one is "job_lost") and its own limits. So more than one is refused."""
+    count = requested_workers(environ, argv)
+    if count > 1:
+        raise SystemExit(f"Ajar's server must run as a single process ({count} were requested through "
+                         f"WEB_CONCURRENCY, UVICORN_WORKERS or --workers). Its jobs, cache and limits live in "
+                         f"memory. Remove the setting and start it again.")
+
+
 def create_app_from_env() -> FastAPI:
     """The app as the deploy runs it: token from server_token(), limits from AJAR_PER_IP_LIMIT,
-    AJAR_HOURLY_LIMIT and AJAR_DAILY_LIMIT.
+    AJAR_HOURLY_LIMIT and AJAR_DAILY_LIMIT. Refuses to start when more than one process is asked for.
     Used by `python -m ajar.server` and by the root app.py (`uvicorn app:app`)."""
+    refuse_many_processes()
     token = server_token()
     if not token:
         log.warning("AJAR_GITHUB_TOKEN is not set (environment or ~/.config/genhacks/env): "
