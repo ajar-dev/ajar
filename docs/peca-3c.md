@@ -31,7 +31,7 @@ Nenhum erro grave: nenhuma palavra que acuse a pessoa, nenhum trecho inventado (
 - Mudaram 2 de 30. O nível de atenção não mudou em nenhum.
 - xz-2022-patch-thread: alta nas duas. A nova não tem "pedido de papel maior". O trecho "commit this yourself?", que antes era esse sinal, agora entra como "pressão de terceiro sobre o mantenedor"; a urgência passou para a frase sobre o ritmo lento de releases e "Over 1 month..." virou "insistência repetida". Mesmo conteúdo, rótulos diferentes.
 - hard-ci-only-newcomer: alta nas duas. A nova não tem "urgência" ("CI has been red for three weeks."). Os outros três sinais ficaram, com dois trechos trocados entre "acesso rápido sem histórico" e "pedido de papel maior".
-- As 30 respostas novas também ficariam dentro do esperado: 30 de 30 casos com resultado esperado definido (3 sem esperado ficam fora da conta); e as duas que mudaram ainda têm todos os sinais obrigatórios.
+- As 30 respostas novas também ficariam dentro do esperado: 30 de 30 casos com resultado esperado definido; e as duas que mudaram ainda têm todos os sinais obrigatórios.
 - O que isso quer dizer: o nível é estável nestes 30 casos; os tipos variam quando um mesmo trecho cabe em mais de um tipo, ou quando um sinal é fraco. No painel de 3 IAs, a regra dos 2 de 3 deve absorver parte disso. Com uma passada só, não dá para dizer a taxa de variação com precisão (2 de 30 é uma amostra).
 - Opção nova: `tools/run_cases.py --repeat PASTA` (com a pasta já preenchida, não manda nada).
 
@@ -44,7 +44,7 @@ Nenhum erro grave: nenhuma palavra que acuse a pessoa, nenhum trecho inventado (
 ## Outras mudanças
 - Os resultados do Murilo agora vão para `data/precomputed/` (antes iam para `data/cases-murilo/resultados/`, que nunca chegou a existir).
 - `--set` pode se repetir (`--set 3a --set hard`).
-- Testes novos: resultados do Murilo iguais às gravações; passada de variação (30 respostas válidas, mesma hash, fora das gravações, e os casos que mudaram são exatamente os 2 deste relatório); prompt congelado. Quebras de propósito: 190 mutações deliberadas, todas detectadas, medido em 16/11/2026 na cópia pública (mutações escritas pelos autores do projeto). Varredura da chave: 0 arquivos do repositório e livro de gastos limpo.
+- Testes novos: resultados do Murilo iguais às gravações; passada de variação (30 respostas válidas, mesma hash, fora das gravações, e os casos que mudaram são exatamente os 2 deste relatório); prompt congelado. Quebras de propósito: 220 mutações deliberadas, todas detectadas, medido em 20/11/2026 na cópia pública (mutações escritas pelos autores do projeto). Varredura da chave: 0 arquivos do repositório e livro de gastos limpo.
 
 ## Gasto
 - Casos do Murilo: US$ 0,0412 (3 chamadas).
