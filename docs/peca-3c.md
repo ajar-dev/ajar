@@ -31,7 +31,7 @@ Nenhum erro grave: nenhuma palavra que acuse a pessoa, nenhum trecho inventado (
 - Mudaram 2 de 30. O nível de atenção não mudou em nenhum.
 - xz-2022-patch-thread: alta nas duas. A nova não tem "pedido de papel maior". O trecho "commit this yourself?", que antes era esse sinal, agora entra como "pressão de terceiro sobre o mantenedor"; a urgência passou para a frase sobre o ritmo lento de releases e "Over 1 month..." virou "insistência repetida". Mesmo conteúdo, rótulos diferentes.
 - hard-ci-only-newcomer: alta nas duas. A nova não tem "urgência" ("CI has been red for three weeks."). Os outros três sinais ficaram, com dois trechos trocados entre "acesso rápido sem histórico" e "pedido de papel maior".
-- As 30 respostas novas também ficariam dentro do esperado (30 de 30), e as duas que mudaram ainda têm todos os sinais obrigatórios.
+- As 30 respostas novas também ficariam dentro do esperado: 30 de 30 casos com resultado esperado definido (3 sem esperado ficam fora da conta); e as duas que mudaram ainda têm todos os sinais obrigatórios.
 - O que isso quer dizer: o nível é estável nestes 30 casos; os tipos variam quando um mesmo trecho cabe em mais de um tipo, ou quando um sinal é fraco. No painel de 3 IAs, a regra dos 2 de 3 deve absorver parte disso. Com uma passada só, não dá para dizer a taxa de variação com precisão (2 de 30 é uma amostra).
 - Opção nova: `tools/run_cases.py --repeat PASTA` (com a pasta já preenchida, não manda nada).
 
