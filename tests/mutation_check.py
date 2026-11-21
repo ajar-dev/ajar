@@ -438,6 +438,8 @@ MUTATIONS = [
      'if move != "open":  # the status stays', 'if False:  # the status stays'),
     ("campo: deletion sozinha volta a afirmar mover a tag", CAP,
      'uncertain=frozenset({"deletion", "non_fast_forward"}))', 'uncertain=frozenset())'),
+    ("campo: regras da branch ilegíveis não seguram o push com protection.enabled=false", CAP,
+     'status = "unknown" if status == "yes" else status', "status = status"),
 ]
 
 

@@ -227,6 +227,24 @@ class ProtectionEnabledFalseTests(unittest.TestCase):
             self.assertIn("classic protection of branch main", [u["what"] for u in result["unread"]], protection)
             self.assertEqual(cap(result, "land_without_approval")["status"], "unknown", protection)
 
+    def test_unread_branch_rules_keep_push_and_landing_unknown(self):
+        """protection.enabled=false only says there is no classic protection: with the branch rules (and the
+        ruleset list) unread, a ruleset may still stop a push or ask for approval."""
+        rules = f"{BASE}/rules/branches/main?per_page=100"
+        listed = f"{BASE}/rulesets?includes_parents=true&per_page=100"
+        for unread in ((rules,), (rules, listed)):
+            responses = branch_says(OFF)
+            responses.update({path: F403 for path in unread})
+            result = check(responses)
+            self.assertEqual(result["snapshot"]["default_branch"]["protection"]["read_from"], "branch", unread)
+            self.assertIsNone(result["snapshot"]["default_branch"]["active_rules"], unread)
+            for role in ("write", "maintain"):
+                for cap_id in ("push_default_branch", "land_without_approval"):
+                    found = cap(result, cap_id, role)
+                    self.assertEqual(found["status"], "unknown", (unread, role, cap_id))
+                    self.assertIn(f"GET /{BASE}/rules/branches/main", [e.get("endpoint") for e in found["evidence"]])
+                    self.assertIn("active branch rules not read", details(found))
+
     def test_readable_details_still_win(self):
         """A 404 "Branch not protected" keeps its own evidence, on the details endpoint."""
         result = check(branch_says(OFF, FIXTURE[f"{BASE}/branches/main/protection"]))
