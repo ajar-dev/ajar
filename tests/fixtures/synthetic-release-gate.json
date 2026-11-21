@@ -1,0 +1,282 @@
+{
+ "repo": "acme-demo/release-gate",
+ "responses": {
+  "repos/acme-demo/release-gate": {
+   "body": {
+    "allow_forking": true,
+    "archived": false,
+    "default_branch": "main",
+    "full_name": "acme-demo/release-gate",
+    "owner": {
+     "type": "Organization"
+    },
+    "permissions": {
+     "admin": false,
+     "maintain": false,
+     "pull": true,
+     "push": false,
+     "triage": false
+    },
+    "private": false,
+    "visibility": "public"
+   }
+  },
+  "repos/acme-demo/release-gate/actions/organization-secrets?per_page=100": {
+   "http_status": 403,
+   "stderr": "gh: Resource not accessible by integration (HTTP 403)"
+  },
+  "repos/acme-demo/release-gate/actions/permissions": {
+   "http_status": 403,
+   "stderr": "gh: Resource not accessible by integration (HTTP 403)"
+  },
+  "repos/acme-demo/release-gate/actions/secrets?per_page=100": {
+   "http_status": 403,
+   "stderr": "gh: Resource not accessible by integration (HTTP 403)"
+  },
+  "repos/acme-demo/release-gate/actions/workflows?per_page=100": {
+   "body": {
+    "total_count": 1,
+    "workflows": [
+     {
+      "path": ".github/workflows/ci.yml",
+      "state": "active"
+     }
+    ]
+   }
+  },
+  "repos/acme-demo/release-gate/branches/main": {
+   "body": {
+    "name": "main",
+    "protected": true
+   }
+  },
+  "repos/acme-demo/release-gate/branches/main/protection": {
+   "http_status": 404,
+   "stderr": "gh: Branch not protected (HTTP 404)"
+  },
+  "repos/acme-demo/release-gate/contents/.github/workflows/ci.yml?ref=main": {
+   "body": {
+    "content": "bmFtZTogQ0kKb246CiAgcHVzaDoKICAgIGJyYW5jaGVzOiBbbWFpbl0KICBwdWxsX3JlcXVlc3Q6CnBlcm1pc3Npb25zOgogIGNvbnRlbnRzOiByZWFkCmpvYnM6CiAgdGVzdDoKICAgIHJ1bnMtb246IHVidW50dS1sYXRlc3QKICAgIHN0ZXBzOgogICAgICAtIHVzZXM6IGFjdGlvbnMvY2hlY2tvdXRAdjQKICAgICAgLSBydW46IG1ha2UgdGVzdAo=",
+    "encoding": "base64"
+   }
+  },
+  "repos/acme-demo/release-gate/contents/.github/workflows?ref=main": {
+   "body": [
+    {
+     "name": "ci.yml",
+     "path": ".github/workflows/ci.yml",
+     "type": "file"
+    }
+   ]
+  },
+  "repos/acme-demo/release-gate/environments/release/deployment-branch-policies?per_page=100": {
+   "body": {
+    "branch_policies": [
+     {
+      "name": "main",
+      "type": "branch"
+     }
+    ],
+    "total_count": 1
+   }
+  },
+  "repos/acme-demo/release-gate/environments/release/deployment_protection_rules": {
+   "body": {
+    "custom_deployment_protection_rules": [],
+    "total_count": 0
+   }
+  },
+  "repos/acme-demo/release-gate/environments/release/secrets?per_page=100": {
+   "http_status": 403,
+   "stderr": "gh: Resource not accessible by integration (HTTP 403)"
+  },
+  "repos/acme-demo/release-gate/environments?per_page=100": {
+   "body": {
+    "environments": [
+     {
+      "can_admins_bypass": true,
+      "deployment_branch_policy": {
+       "custom_branch_policies": true,
+       "protected_branches": false
+      },
+      "name": "release",
+      "protection_rules": [
+       {
+        "type": "branch_policy"
+       }
+      ]
+     }
+    ],
+    "total_count": 1
+   }
+  },
+  "repos/acme-demo/release-gate/immutable-releases": {
+   "http_status": 403,
+   "stderr": "gh: Resource not accessible by integration (HTTP 403)"
+  },
+  "repos/acme-demo/release-gate/releases?per_page=100": {
+   "body": [
+    {
+     "immutable": true,
+     "tag_name": "2.4.1"
+    },
+    {
+     "immutable": true,
+     "tag_name": "2.4.0"
+    }
+   ]
+  },
+  "repos/acme-demo/release-gate/rules/branches/main?per_page=100": {
+   "body": [
+    {
+     "ruleset_id": 11,
+     "ruleset_source_type": "Repository",
+     "type": "deletion"
+    },
+    {
+     "ruleset_id": 11,
+     "ruleset_source_type": "Repository",
+     "type": "non_fast_forward"
+    },
+    {
+     "parameters": {
+      "allowed_merge_methods": [
+       "squash"
+      ],
+      "dismiss_stale_reviews_on_push": false,
+      "require_code_owner_review": false,
+      "require_last_push_approval": false,
+      "required_approving_review_count": 0,
+      "required_review_thread_resolution": false,
+      "required_reviewers": []
+     },
+     "ruleset_id": 11,
+     "ruleset_source_type": "Repository",
+     "type": "pull_request"
+    }
+   ]
+  },
+  "repos/acme-demo/release-gate/rulesets/11": {
+   "body": {
+    "conditions": {
+     "ref_name": {
+      "exclude": [],
+      "include": [
+       "~DEFAULT_BRANCH"
+      ]
+     }
+    },
+    "enforcement": "active",
+    "id": 11,
+    "name": "main needs a pull request",
+    "rules": [
+     {
+      "type": "deletion"
+     },
+     {
+      "type": "non_fast_forward"
+     },
+     {
+      "parameters": {
+       "required_approving_review_count": 0
+      },
+      "type": "pull_request"
+     }
+    ],
+    "target": "branch"
+   }
+  },
+  "repos/acme-demo/release-gate/rulesets/12": {
+   "body": {
+    "conditions": {
+     "ref_name": {
+      "exclude": [],
+      "include": [
+       "~ALL"
+      ]
+     }
+    },
+    "enforcement": "active",
+    "id": 12,
+    "name": "tags stay put",
+    "rules": [
+     {
+      "type": "deletion"
+     },
+     {
+      "type": "non_fast_forward"
+     },
+     {
+      "type": "update"
+     }
+    ],
+    "target": "tag"
+   }
+  },
+  "repos/acme-demo/release-gate/rulesets/13": {
+   "body": {
+    "conditions": {
+     "ref_name": {
+      "exclude": [],
+      "include": [
+       "~ALL"
+      ]
+     }
+    },
+    "enforcement": "active",
+    "id": 13,
+    "name": "tags need a deploy",
+    "rules": [
+     {
+      "type": "non_fast_forward"
+     },
+     {
+      "parameters": {
+       "required_deployment_environments": [
+        "release"
+       ]
+      },
+      "type": "required_deployments"
+     }
+    ],
+    "target": "tag"
+   }
+  },
+  "repos/acme-demo/release-gate/rulesets?includes_parents=true&per_page=100": {
+   "body": [
+    {
+     "enforcement": "active",
+     "id": 11,
+     "name": "main needs a pull request",
+     "source_type": "Repository",
+     "target": "branch"
+    },
+    {
+     "enforcement": "active",
+     "id": 12,
+     "name": "tags stay put",
+     "source_type": "Repository",
+     "target": "tag"
+    },
+    {
+     "enforcement": "active",
+     "id": 13,
+     "name": "tags need a deploy",
+     "source_type": "Repository",
+     "target": "tag"
+    }
+   ]
+  },
+  "repos/acme-demo/release-gate/tags?per_page=1": {
+   "body": [
+    {
+     "commit": {
+      "sha": "0000000000000000000000000000000000000000"
+     },
+     "name": "2.4.1"
+    }
+   ]
+  }
+ },
+ "source": "synthetic: a public organization repository read without admin (bypass lists, secrets, Actions and immutable releases not readable); default branch ruleset with a pull request rule that requires 0 approvals; tag rulesets on all tags: one blocks update, deletion and force push, the other requires a successful deployment to environment release, which deploys only from main; existing tags have no v prefix; every release is immutable"
+}

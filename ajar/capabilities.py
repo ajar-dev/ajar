@@ -576,13 +576,29 @@ def land_without_approval_state(snapshot, role):
         params = rule.get("parameters") or {}
         approvals = params.get("required_approving_review_count")
         bypass = _bypass_state(by_id[rule["ruleset_id"]], role) if rule.get("ruleset_id") in by_id else "unknown"
-        if approvals is None or bypass == "unknown":
+        source = by_id.get(rule.get("ruleset_id"), {}).get("name") or f"id {rule.get('ruleset_id')}"
+        # With the count read as 0 there is no approval to skip: the bypass list does not change the answer.
+        zero = approvals is not None and approvals < 1
+        if zero and (params.get("require_code_owner_review") or params.get("required_reviewers")):
+            any_unknown = True  # code owners or named reviewers may still have to approve: not modeled
+            evidence.append(vague(api_ev(info["rules_endpoint"],
+                                         f"pull request rule of ruleset '{source}' requires 0 approvals, but also "
+                                         "code owner or required reviewer approval; effect not calculated")))
+        elif approvals is None:
             any_unknown = True
-            evidence.append(vague(api_ev(info["rules_endpoint"], "pull request rule with unreadable approvals or bypass")))
+            evidence.append(vague(api_ev(info["rules_endpoint"], f"pull request rule of ruleset '{source}': "
+                                                                 "required approvals not readable")))
+        elif bypass == "unknown" and not zero:
+            any_unknown = True
+            evidence.append(vague(api_ev(info["rules_endpoint"],
+                                         f"pull request rule of ruleset '{source}' requires {approvals} approval(s), "
+                                         "but its bypass list was not read")))
         elif bypass == "bypass":
             evidence.append(api_ev(info["rules_endpoint"], f"role {role} has bypass on the pull request rule"))
         elif approvals < 1:
-            evidence.append(api_ev(info["rules_endpoint"], "pull request rule requires 0 approvals"))
+            evidence.append(api_ev(info["rules_endpoint"],
+                                   f"pull request rule of ruleset '{source}' has required_approving_review_count="
+                                   f"{approvals}: a pull request merges with no approval"))
         elif params.get("dismiss_stale_reviews_on_push") or params.get("require_last_push_approval"):
             evidence.append(api_ev(info["rules_endpoint"], f"rule requires {approvals} approval(s) and revalidates on each push"))
             return "no", evidence, notes
@@ -600,7 +616,11 @@ def land_without_approval_state(snapshot, role):
                 evidence.append(api_ev(info["endpoint"] + "/protection", "classic protection requires approval and revalidates on each push"))
                 return "no", evidence, notes
             notes.append("an old approval stays valid after a new push")
-    return ("unknown" if any_unknown else "yes"), evidence, notes
+    if any_unknown:
+        return "unknown", evidence, notes
+    # A pull request rule read with 0 approvals is the reason for this YES: its line comes first.
+    zero_rules = [e for e in evidence if "required_approving_review_count=" in e["detail"]]
+    return "yes", zero_rules + [e for e in evidence if e not in zero_rules], notes
 
 
 def release_create_state(snapshot, role):

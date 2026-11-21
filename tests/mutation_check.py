@@ -404,6 +404,12 @@ MUTATIONS = [
     ("servidor: UVICORN_WORKERS não conta", "ajar/server/app.py", 'WORKER_ENV = ("WEB_CONCURRENCY", "UVICORN_WORKERS")', 'WORKER_ENV = ("WEB_CONCURRENCY",)'),
     ("servidor: --workers na linha de comando não conta", "ajar/server/app.py", 'WORKER_FLAGS = ("--workers", "-w")', 'WORKER_FLAGS = ("-w",)'),
     ("servidor: a partida não confere os processos", "ajar/server/app.py", "    refuse_many_processes()\n    token = server_token()", "    token = server_token()"),
+    ("campo: 0 aprovações com bypass ilegível volta a unknown", CAP,
+     "zero = approvals is not None and approvals < 1", "zero = False"),
+    ("campo: 0 aprovações ignora code owner", CAP,
+     'if zero and (params.get("require_code_owner_review") or params.get("required_reviewers")):', "if False:"),
+    ("campo: regra de 0 aprovações sai da primeira linha", CAP,
+     'return "yes", zero_rules + [e for e in evidence if e not in zero_rules], notes', 'return "yes", evidence, notes'),
 ]
 
 
