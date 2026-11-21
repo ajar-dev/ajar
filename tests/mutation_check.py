@@ -35,7 +35,8 @@ MUTATIONS = [
      'if False:\n        return "yes", evidence, ["a direct push'),
     ("gatilho sem filtro só testa tag de versão", CAP,
      "return [DEFAULT_TAG_PROBE, PROBE_TAG]  # no filter", "return [DEFAULT_TAG_PROBE]  # no filter"),
-    ("ruleset de v* impede qualquer release", CAP, 'if state == "open":\n        return "yes", evidence, ["assets are',
+    ("ruleset de v* impede qualquer release", CAP,
+     'if state == "open" and not deploy_locked:\n        return "yes", evidence, ["assets are',
      'if False:\n        return "yes", evidence, ["assets are'),
     ("sem tags conta como bloqueado", CAP, 'return "unknown", evidence, ["the docs do not confirm', 'return "no", evidence, ["the docs do not confirm'),
     ("immutable ilegível conta como ligado", CAP,
@@ -410,6 +411,13 @@ MUTATIONS = [
      'if zero and (params.get("require_code_owner_review") or params.get("required_reviewers")):', "if False:"),
     ("campo: regra de 0 aprovações sai da primeira linha", CAP,
      'return "yes", zero_rules + [e for e in evidence if e not in zero_rules], notes', 'return "yes", evidence, notes'),
+    ("campo: required_deployments ignorado ao criar tag", CAP,
+     'uncertain=frozenset({"tag_name_pattern"}), deployments=True)', 'uncertain=frozenset({"tag_name_pattern"}), deployments=False)'),
+    ("campo: reader perde os environments do required_deployments", READ, "            if deploy:", "            if False:"),
+    ("campo: regras de branch do environment não lidas somem da evidência", CAP,
+     """extra.append(gap(api_ev(endpoint, f"branch/tag rules of environment '{name}' not read")))""", "pass"),
+    ("campo: release com trava de deploy esquece a tag existente", CAP,
+     'deploy_locked = with_lock != "open"', "deploy_locked = False"),
 ]
 
 

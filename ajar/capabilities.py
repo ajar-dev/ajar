@@ -146,8 +146,9 @@ def _bypass_state(ruleset, role):
     return state
 
 
-def ruleset_state(snapshot, target, ref, blocking, role, uncertain=frozenset()):
-    """Does an active ruleset stop `role` on this ref? -> (blocked|open|unknown, evidence)."""
+def ruleset_state(snapshot, target, ref, blocking, role, uncertain=frozenset(), deployments=False):
+    """Does an active ruleset stop `role` on this ref? -> (blocked|open|unknown, evidence).
+    With `deployments`, a "require deployments to succeed" rule counts too (see deployment_lock)."""
     rulesets = snapshot.get("rulesets")
     full_name = (snapshot.get("repo") or {}).get("full_name", "?")
     list_ep = f"GET /repos/{full_name}/rulesets"
@@ -184,6 +185,13 @@ def ruleset_state(snapshot, target, ref, blocking, role, uncertain=frozenset()):
             state = "unknown"
             evidence.append(vague(api_ev(ruleset["endpoint"],
                                          f"ruleset '{name}' has {sorted(rules & uncertain)} on {ref}; effect not calculated")))
+        if deployments and "required_deployments" in rules:
+            bypass = _bypass_state(ruleset, role)
+            if bypass == "bypass":
+                evidence.append(api_ev(ruleset["endpoint"], f"ruleset '{name}' has bypass for role {role}"))
+            else:
+                state = "unknown"
+                evidence += deployment_lock(snapshot, ruleset, ref, role, bypass)
     if not evidence and "rulesets" in plan_limited_features(snapshot):
         evidence += _plan_absent_ev(list_ep, "rulesets", DOC_RULESETS, RULESETS_PLAN)
     elif not evidence:
@@ -191,9 +199,63 @@ def ruleset_state(snapshot, target, ref, blocking, role, uncertain=frozenset()):
     return state, evidence
 
 
+def _environment_deploy_text(snapshot, environment, extra):
+    """What an environment asks of a deployment, as read; an unread rule adds its gap to `extra`."""
+    name, repo = environment["name"], snapshot["repo"]
+    parts = ["needs approval from a required reviewer"] if environment.get("reviewers") else []
+    policy = environment.get("branch_policy")
+    if not policy:
+        parts.append("has no branch/tag limit")
+    elif not policy.get("custom_branch_policies"):
+        parts.append("deploys only from protected branches")
+    elif environment.get("branch_patterns") is None:
+        endpoint = (f"GET /repos/{repo['full_name']}/environments/{quote(name, safe='')}"
+                    "/deployment-branch-policies")
+        parts.append("limits branches/tags, but those rules were not read")
+        extra.append(gap(api_ev(endpoint, f"branch/tag rules of environment '{name}' not read")))
+    else:
+        patterns = environment["branch_patterns"]
+        if patterns and all(p.get("type") == "branch" and p.get("name") == repo["default_branch"] for p in patterns):
+            parts.append(f"deploys only from {repo['default_branch']}")
+        else:
+            parts.append("deploys only from " + (", ".join(f"{p.get('type')} {p.get('name')}" for p in patterns)
+                                                 or "nothing listed"))
+    return f"'{name}' " + " and ".join(parts)
+
+
+def deployment_lock(snapshot, ruleset, ref, role, bypass):
+    """A "require deployments to succeed" rule on `ref` that binds `role` (no bypass, or bypass not read).
+    Evidence for an UNKNOWN: the ref needs a successful deployment to the named environments first, and whether
+    the role can get one there (through a workflow it runs or merges, or otherwise) is not calculated."""
+    name, endpoint = ruleset.get("name"), ruleset["endpoint"]
+    envs = ruleset.get("required_deployments")
+    unread_bypass = "; its bypass list was not read" if bypass == "unknown" else ""
+    if not envs:
+        return [vague(api_ev(endpoint, f"active ruleset '{name}' requires a successful deployment before {ref} "
+                                       f"is created, but the environments were not read; effect not "
+                                       f"calculated{unread_bypass}"))]
+    environments = snapshot.get("environments")
+    extra, policies = [], []
+    full_name = snapshot["repo"]["full_name"]
+    if environments is None:
+        extra.append(gap(api_ev(f"GET /repos/{full_name}/environments", "environments not read")))
+    for env_name in envs:
+        environment = next((e for e in environments or [] if e["name"] == env_name), None)
+        if environments is None:
+            policies.append(f"'{env_name}' was not read")
+        elif environment is None:
+            policies.append(f"'{env_name}' is not configured")
+        else:
+            policies.append(_environment_deploy_text(snapshot, environment, extra))
+    listed = ", ".join(f"'{e}'" for e in envs)
+    return [vague(api_ev(endpoint, f"active ruleset '{name}' requires a successful deployment to environment "
+                                   f"{listed} before {ref} is created; {'; '.join(policies)}; whether {role} can "
+                                   f"get that deployment is not calculated{unread_bypass}"))] + extra
+
+
 def tag_create_state(snapshot, tag, role):
     return ruleset_state(snapshot, "tag", f"refs/tags/{tag}", {"creation"}, role,
-                         uncertain=frozenset({"tag_name_pattern"}))
+                         uncertain=frozenset({"tag_name_pattern"}), deployments=True)
 
 
 def probe_for_pattern(pattern):
@@ -628,9 +690,17 @@ def release_create_state(snapshot, role):
     repo = snapshot["repo"]
     evidence = [doc_ev(DOC_ROLES, "Create and edit releases: write or higher"),
                 doc_ev(DOC_RELEASES, "To use an existing tag, click the tag.")]
-    state, rule_evidence = tag_create_state(snapshot, PROBE_TAG, role)
-    evidence += rule_evidence
+    state, rule_evidence = ruleset_state(snapshot, "tag", f"refs/tags/{PROBE_TAG}", {"creation"}, role,
+                                         uncertain=frozenset({"tag_name_pattern"}))
+    # A new tag may need a successful deployment first; a release on a tag that already exists does not.
+    deploy_locked = False
     if state == "open":
+        with_lock, lock_evidence = tag_create_state(snapshot, PROBE_TAG, role)
+        deploy_locked = with_lock != "open"
+        if deploy_locked:
+            rule_evidence = lock_evidence
+    evidence += rule_evidence
+    if state == "open" and not deploy_locked:
         return "yes", evidence, ["assets are uploaded separately; they need not match the repository code"]
     if state == "unknown":
         return "unknown", evidence, []
@@ -640,6 +710,9 @@ def release_create_state(snapshot, role):
         return "unknown", evidence, []
     evidence.append(api_ev(tags["endpoint"], "tags exist" if tags["any"] else "no tags exist"))
     if tags["any"]:
+        if deploy_locked:
+            return "yes", evidence, ["a new tag needs a successful deployment first, but a release can use a tag "
+                                     "that already exists"]
         return "yes", evidence, ["tag creation is restricted, but a release can use a tag that already exists"]
     vague(evidence[-1])
     return "unknown", evidence, ["the docs do not confirm whether a release is also blocked when no tag is available"]

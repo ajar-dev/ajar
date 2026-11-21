@@ -185,7 +185,7 @@ class _Reader:
             endpoint = f"{self.base}/rulesets/{raw['id']}"
             detail = self.fetch(f"details of ruleset {raw.get('name')}", endpoint)
             ref_name = ((detail.data or {}).get("conditions") or {}).get("ref_name") or {} if detail.ok else {}
-            rulesets.append({
+            entry = {
                 "id": raw["id"],
                 "name": raw.get("name"),
                 "target": raw.get("target"),
@@ -197,7 +197,16 @@ class _Reader:
                 "rules": [r.get("type") for r in detail.data.get("rules", [])] if detail.ok else None,
                 # Per the REST docs, only returned to callers with write access to the ruleset.
                 "bypass_actors": detail.data.get("bypass_actors") if detail.ok else None,
-            })
+            }
+            # Environments a "require deployments to succeed" rule names (None: listed without them). Only when
+            # the rule is there, so results without it keep their exact shape.
+            deploy = [r for r in detail.data.get("rules", []) if r.get("type") == "required_deployments"] \
+                if detail.ok else []
+            if deploy:
+                names = [(r.get("parameters") or {}).get("required_deployment_environments") for r in deploy]
+                entry["required_deployments"] = (None if any(not isinstance(n, list) for n in names)
+                                                 else sorted({e for n in names for e in n}))
+            rulesets.append(entry)
         return rulesets
 
     def default_branch(self, branch: str) -> dict:

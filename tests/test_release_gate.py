@@ -98,5 +98,62 @@ class ZeroApprovalTests(unittest.TestCase):
         self.assertIn("required approvals not readable", " ".join(details(land)))
 
 
+def with_bypass(actors):
+    """Ruleset 'tags need a deploy' read with a bypass list (as an admin would read it)."""
+    detail = json.loads(json.dumps(FIXTURE[f"{BASE}/rulesets/13"]))
+    detail["body"]["bypass_actors"] = actors
+    return variant(**{f"{BASE}/rulesets/13": detail})
+
+
+class RequiredDeploymentTagTests(unittest.TestCase):
+    """A tag ruleset that requires a successful deployment to an environment before a tag is created."""
+
+    def test_the_reader_keeps_the_environments_the_rule_names(self):
+        ruleset = next(r for r in check()["snapshot"]["rulesets"] if r["id"] == 13)
+        self.assertEqual(ruleset["required_deployments"], ["release"])
+        self.assertNotIn("required_deployments", next(r for r in check()["snapshot"]["rulesets"] if r["id"] == 12))
+
+    def test_creating_a_tag_is_not_yes_and_says_why(self):
+        result = check()
+        for role in ("write", "maintain"):
+            tags = cap(result, "create_tags", role)
+            self.assertEqual(tags["status"], "unknown", role)
+            first = tags["evidence"][0]
+            self.assertEqual(first["endpoint"], f"GET /{BASE}/rulesets/13")
+            for text in ("ruleset 'tags need a deploy'", "requires a successful deployment to environment 'release'",
+                         "'release' deploys only from main", f"whether {role} can get that deployment is not calculated",
+                         "its bypass list was not read"):
+                self.assertIn(text, first["detail"], role)
+            self.assertEqual(tags["unknown_reason"], "other", role)  # reading more would not settle it
+
+    def test_unread_branch_rules_stay_unknown_with_the_cause(self):
+        endpoint = f"{BASE}/environments/release/deployment-branch-policies?per_page=100"
+        result = check(variant(**{endpoint: F403}))
+        tags = cap(result, "create_tags")
+        self.assertEqual(tags["status"], "unknown")
+        self.assertIn("'release' limits branches/tags, but those rules were not read", tags["evidence"][0]["detail"])
+        self.assertIn(f"GET /{BASE}/environments/release/deployment-branch-policies",
+                      [e["endpoint"] for e in tags["evidence"]])
+        self.assertIn("branch/tag rules of environment release", [u["what"] for u in result["unread"]])
+
+    def test_a_read_empty_bypass_list_still_binds(self):
+        tags = cap(check(with_bypass([])), "create_tags")
+        self.assertEqual(tags["status"], "unknown")
+        self.assertNotIn("bypass list was not read", tags["evidence"][0]["detail"])
+
+    def test_a_role_with_bypass_is_not_held(self):
+        actors = [{"actor_id": 4, "actor_type": "RepositoryRole", "bypass_mode": "always"}]
+        tags = cap(check(with_bypass(actors)), "create_tags")
+        self.assertEqual(tags["status"], "yes")
+        self.assertIn("ruleset 'tags need a deploy' has bypass for role write", tags["evidence"][0]["detail"])
+
+    def test_a_release_can_still_use_a_tag_that_exists(self):
+        release = cap(check(), "create_github_release")
+        self.assertEqual(release["status"], "yes")
+        self.assertIn("a new tag needs a successful deployment first, but a release can use a tag that already exists",
+                      release["notes"])
+        self.assertIn("tags exist", details(release))
+
+
 if __name__ == "__main__":
     unittest.main()
