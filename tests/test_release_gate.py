@@ -235,5 +235,50 @@ class ProtectionEnabledFalseTests(unittest.TestCase):
                       details(cap(result, "push_default_branch")))
 
 
+def tag_rules(rules, actors=None):
+    """Ruleset 'tags stay put' with other rules, and with a read bypass list when `actors` is given."""
+    detail = json.loads(json.dumps(FIXTURE[f"{BASE}/rulesets/12"]))
+    detail["body"]["rules"] = [{"type": t} for t in rules]
+    if actors is not None:
+        detail["body"]["bypass_actors"] = actors
+    return variant(**{f"{BASE}/rulesets/12": detail})
+
+
+class TagMoveClauseTests(unittest.TestCase):
+    """Replacing assets keeps its status; "move the tag" is only claimed when no tag rule stands in the way."""
+
+    def assets(self, responses=None):
+        return cap(check(responses), "replace_release_assets")
+
+    def test_update_rule_with_unread_bypass_is_not_claimed(self):
+        assets = self.assets()
+        self.assertEqual(assets["summary"], "replace assets of a published release (moving its tag not confirmed)")
+        self.assertIn("ruleset 'tags stay put' applies ['update'] to refs/tags/2.4.1, but its bypass list was not read",
+                      details(assets))
+        self.assertEqual((assets["status"], assets["unknown_reason"]), ("unknown", "needs_admin"))  # assets only
+
+    def test_update_rule_with_no_bypass_blocks_the_move(self):
+        assets = self.assets(tag_rules(["deletion", "non_fast_forward", "update"], actors=[]))
+        self.assertEqual(assets["summary"], "replace assets of a published release (a tag ruleset blocks moving its tag)")
+        self.assertIn("active ruleset 'tags stay put' applies ['update'] to refs/tags/2.4.1", details(assets))
+
+    def test_deletion_or_force_push_alone_is_not_enough(self):
+        for rules in (["deletion"], ["non_fast_forward"]):
+            responses = tag_rules(rules, actors=[])
+            responses[f"{BASE}/rulesets?includes_parents=true&per_page=100"]["body"] = [
+                r for r in responses[f"{BASE}/rulesets?includes_parents=true&per_page=100"]["body"] if r["id"] != 13]
+            assets = self.assets(responses)
+            self.assertEqual(assets["summary"], "replace assets of a published release (moving its tag not confirmed)",
+                             rules)
+            self.assertIn(f"ruleset 'tags stay put' has {rules} on refs/tags/2.4.1; effect not calculated",
+                          details(assets))
+
+    def test_no_tag_rule_keeps_the_clause(self):
+        responses = variant()
+        responses[f"{BASE}/rulesets?includes_parents=true&per_page=100"]["body"] = [
+            r for r in responses[f"{BASE}/rulesets?includes_parents=true&per_page=100"]["body"] if r["target"] != "tag"]
+        self.assertEqual(self.assets(responses)["summary"], "replace assets or move the tag of a published release")
+
+
 if __name__ == "__main__":
     unittest.main()

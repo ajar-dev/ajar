@@ -434,6 +434,10 @@ MUTATIONS = [
     ("campo: evidência de protection.enabled cita o endpoint de detalhes", CAP,
      'elif details.get("classic") is False and details.get("read_from") == "branch":',
      'elif False:'),
+    ("campo: mover a tag volta a ser afirmado com regra de update", CAP,
+     'if move != "open":  # the status stays', 'if False:  # the status stays'),
+    ("campo: deletion sozinha volta a afirmar mover a tag", CAP,
+     'uncertain=frozenset({"deletion", "non_fast_forward"}))', 'uncertain=frozenset())'),
 ]
 
 

@@ -769,6 +769,20 @@ def replace_assets_state(snapshot, role):
     return ("no" if setting.get("enabled") else "yes"), evidence, []
 
 
+def tag_move_state(snapshot, role):
+    """Can the role move (update) an existing tag? -> (open|blocked|unknown, evidence). Measured on the tag read,
+    or on the version tag examples when none was read. An update rule with no bypass blocks it; one whose bypass
+    list was not read, or deletion/non_fast_forward alone (a move to a later commit is neither), leaves it open
+    to doubt: unknown, with the rule in the evidence."""
+    name = (snapshot.get("tags") or {}).get("name")
+    results = [ruleset_state(snapshot, "tag", f"refs/tags/{probe}", {"update"}, role,
+                             uncertain=frozenset({"deletion", "non_fast_forward"}))
+               for probe in ([name] if name else _version_tag_probes(snapshot))]
+    states = {state for state, _ in results}
+    state = "open" if "open" in states else "unknown" if "unknown" in states else "blocked"
+    return state, [e for s, evidence in results if s == state for e in evidence]
+
+
 def _workflow_placement(snapshot, role):
     """Can the role place a new workflow on a new branch? open|blocked|unknown."""
     state, evidence = ruleset_state(snapshot, "branch", f"refs/heads/{PROBE_BRANCH}", {"creation"}, role)
@@ -952,8 +966,14 @@ def _capabilities_for_role(snapshot, role):
         status, evidence, notes = release_create_state(snapshot, role)
         caps.append(_cap("create_github_release", role, status, "publish a new GitHub Release with assets", evidence, notes))
         status, evidence, notes = replace_assets_state(snapshot, role)
-        caps.append(_cap("replace_release_assets", role, status, "replace assets or move the tag of a published release",
-                         evidence, notes))
+        summary = "replace assets or move the tag of a published release"
+        move, move_evidence = tag_move_state(snapshot, role)
+        if move != "open":  # the status stays the one for assets; moving the tag is only claimed when open
+            summary = "replace assets of a published release (" + (
+                "a tag ruleset blocks moving its tag" if move == "blocked" else "moving its tag not confirmed") + ")"
+            # Without the internal marks: they would change why the assets status is unknown.
+            evidence = evidence + [{k: v for k, v in e.items() if not k.startswith("_")} for e in move_evidence]
+        caps.append(_cap("replace_release_assets", role, status, summary, evidence, notes))
 
         workflows = snapshot.get("workflows")
         unread_wf = workflows is None
