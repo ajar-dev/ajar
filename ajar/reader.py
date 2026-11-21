@@ -252,6 +252,9 @@ class _Reader:
         tags = self.fetch("existing tags", f"{self.base}/tags?per_page=1")
         if tags.ok:
             state["tags"] = {"any": bool(tags.data), "endpoint": f"GET /{self.base}/tags"}
+            name = (tags.data[0] or {}).get("name") if tags.data and isinstance(tags.data, list) else None
+            if isinstance(name, str) and name:  # the first tag listed: shows how tags are named here
+                state["tags"]["name"] = name
         releases = self.fetch("published releases", f"{self.base}/releases?per_page=100", True)
         if releases.ok:
             items = releases.data or []

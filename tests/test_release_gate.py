@@ -155,5 +155,45 @@ class RequiredDeploymentTagTests(unittest.TestCase):
         self.assertIn("tags exist", details(release))
 
 
+def with_tag(name):
+    """The fixture with the first listed tag renamed (None: no tags)."""
+    body = [] if name is None else [{"name": name, "commit": {"sha": "0" * 40}}]
+    return variant(**{f"{BASE}/tags?per_page=1": {"body": body}})
+
+
+def tag_ruleset(result):
+    return next(c for c in result["protections"]["changes"] if c["id"] == "tag_ruleset")
+
+
+class TagPatternTests(unittest.TestCase):
+    """The example tag and the suggested tag ruleset follow how tags are named here, read from an existing tag."""
+
+    def test_tags_without_v_are_not_tested_or_protected_as_v(self):
+        result = check()
+        self.assertEqual(result["snapshot"]["tags"]["name"], "2.4.1")
+        tags = cap(result, "create_tags")
+        self.assertEqual(tags["summary"], "create version tags (examples tested: 1.0.0)")
+        self.assertIn(f"GET /{BASE}/tags", [e["endpoint"] for e in tags["evidence"]])
+        self.assertIn("existing tag '2.4.1' does not match v*; version tags here are taken as *", details(tags))
+        change = tag_ruleset(result)
+        self.assertEqual(change["params"]["patterns"], ["*"])
+        self.assertNotIn("v*", change["text"])
+        self.assertNotIn("v*", result["residual_risk"]["text"])
+        self.assertNotIn("v1.0.0", json.dumps(result["roles"]))
+
+    def test_a_prefix_before_the_version_is_kept(self):
+        result = check(with_tag("release-3.1"))
+        self.assertEqual(cap(result, "create_tags")["summary"], "create version tags (examples tested: release-1.0.0)")
+        self.assertEqual(tag_ruleset(result)["params"]["patterns"], ["release-*"])
+
+    def test_v_tags_keep_v(self):
+        for name in ("v2.0.0", None):
+            result = check(with_tag(name))
+            tags = cap(result, "create_tags")
+            self.assertEqual(tags["summary"], "create version tags (examples tested: v1.0.0)", name)
+            self.assertEqual(tag_ruleset(result)["params"]["patterns"], ["v*"], name)
+            self.assertFalse([d for d in details(tags) if "existing tag" in d], name)
+
+
 if __name__ == "__main__":
     unittest.main()

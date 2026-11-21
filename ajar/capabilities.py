@@ -270,27 +270,53 @@ def ruleset_patterns(patterns):
     return [re.sub(r"(?<=\])\+|\+", "*", p) for p in patterns]
 
 
-def _tag_probes(trigger):
-    """Tags that fire this trigger -> list of probes; None inside means 'not derivable'."""
+def _tag_probes(trigger, version_probe=DEFAULT_TAG_PROBE):
+    """Tags that fire this trigger -> list of probes; None inside means 'not derivable'. `version_probe`: a
+    version tag named the way tags are named here."""
     if trigger["event"] == "create":
-        return [DEFAULT_TAG_PROBE, PROBE_TAG]
+        return [version_probe, PROBE_TAG]
     if trigger["event"] != "push":
         return []
     if "tags" in trigger:
         return [probe_for_pattern(p) for p in trigger["tags"] if not p.startswith("!")]
     if "tags_ignore" in trigger:
-        return [DEFAULT_TAG_PROBE, PROBE_TAG]
+        return [version_probe, PROBE_TAG]
     if "branches" in trigger or "branches_ignore" in trigger:
         return []  # docs: filtering only branches means tag pushes do not run the workflow
-    return [DEFAULT_TAG_PROBE, PROBE_TAG]  # no filter: any tag fires it, not only version tags
+    return [version_probe, PROBE_TAG]  # no filter: any tag fires it, not only version tags
+
+
+def default_tag_pattern(snapshot):
+    """How version tags are named here, from the tag read: v* when it matches v* (or no tag was read); otherwise
+    its letters before the first digit plus `*` ("release-2.0" -> "release-*"), and `*` (every tag) when there
+    is no such prefix ("2.4.1") or it has other characters. Never v* for tags that do not match it."""
+    name = (snapshot.get("tags") or {}).get("name")
+    if not name or fnmatch.fnmatchcase(name, DEFAULT_TAG_PATTERN):
+        return DEFAULT_TAG_PATTERN
+    prefix = re.match(r"([A-Za-z._/-]*)[0-9]", name)
+    return prefix.group(1) + "*" if prefix and prefix.group(1) else "*"
+
+
+def default_tag_probe(snapshot):
+    return probe_for_pattern(default_tag_pattern(snapshot)) or DEFAULT_TAG_PROBE
+
+
+def tag_pattern_evidence(snapshot):
+    """The tag read, when it is what moved the pattern away from v*."""
+    tags = snapshot.get("tags") or {}
+    pattern = default_tag_pattern(snapshot)
+    if pattern == DEFAULT_TAG_PATTERN:
+        return []
+    return [api_ev(tags["endpoint"], f"existing tag '{tags['name']}' does not match {DEFAULT_TAG_PATTERN}; "
+                                     f"version tags here are taken as {pattern}")]
 
 
 def version_tag_patterns(snapshot):
-    """Version tag patterns: the ones workflows filter on, plus the usual v*."""
+    """Version tag patterns: the ones workflows filter on, plus how tags are named here (v* by default)."""
     explicit = {p for w in snapshot.get("workflows") or [] for t in w.get("triggers", [])
                 for p in t.get("tags", []) if not p.startswith("!")}
-    universal = explicit & UNIVERSAL_TAG_PATTERNS
-    return sorted(universal or explicit | {DEFAULT_TAG_PATTERN})
+    patterns = explicit | {default_tag_pattern(snapshot)}
+    return sorted(patterns & UNIVERSAL_TAG_PATTERNS or patterns)
 
 
 def _version_tag_probes(snapshot):
@@ -489,7 +515,7 @@ def _trigger_state(snapshot, workflow_path, trigger, role):
         results.append(("release", "yes", [doc_ev(DOC_ROLES, "Create and edit releases: write or higher")]))
     elif event == "workflow_dispatch":
         results.append(("dispatch", "yes", [doc_ev(DOC_ROLES, "Create, edit, run, re-run, and cancel workflows: write or higher")]))
-    for probe in _tag_probes(trigger):
+    for probe in _tag_probes(trigger, default_tag_probe(snapshot)):
         if probe is None:
             results.append(("tag", "unknown", [vague(file_ev(workflow_path, trigger["line"], "tag pattern could not be resolved to a concrete example"))]))
             continue
@@ -919,7 +945,7 @@ def _capabilities_for_role(snapshot, role):
         results = [(p, *tag_create_state(snapshot, p, role)) for p in patterns]
         status = _worst([{"open": "yes", "blocked": "no", "unknown": "unknown"}[r[1]] for r in results])
         caps.append(_cap("create_tags", role, status, f"create version tags (examples tested: {', '.join(patterns)})",
-                         [e for r in results for e in r[2]]))
+                         [e for r in results for e in r[2]] + tag_pattern_evidence(snapshot)))
         status, evidence, notes = release_create_state(snapshot, role)
         caps.append(_cap("create_github_release", role, status, "publish a new GitHub Release with assets", evidence, notes))
         status, evidence, notes = replace_assets_state(snapshot, role)

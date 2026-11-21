@@ -34,7 +34,7 @@ MUTATIONS = [
      'if push_status == "yes":\n        return "yes", evidence, ["a direct push',
      'if False:\n        return "yes", evidence, ["a direct push'),
     ("gatilho sem filtro só testa tag de versão", CAP,
-     "return [DEFAULT_TAG_PROBE, PROBE_TAG]  # no filter", "return [DEFAULT_TAG_PROBE]  # no filter"),
+     "return [version_probe, PROBE_TAG]  # no filter", "return [version_probe]  # no filter"),
     ("ruleset de v* impede qualquer release", CAP,
      'if state == "open" and not deploy_locked:\n        return "yes", evidence, ["assets are',
      'if False:\n        return "yes", evidence, ["assets are'),
@@ -418,6 +418,14 @@ MUTATIONS = [
      """extra.append(gap(api_ev(endpoint, f"branch/tag rules of environment '{name}' not read")))""", "pass"),
     ("campo: release com trava de deploy esquece a tag existente", CAP,
      'deploy_locked = with_lock != "open"', "deploy_locked = False"),
+    ("campo: padrão de tag ignora a tag lida", CAP,
+     "if not name or fnmatch.fnmatchcase(name, DEFAULT_TAG_PATTERN):", "if True:"),
+    ("campo: reader não guarda o nome da tag", READ, 'state["tags"]["name"] = name', "pass"),
+    ("campo: tag sem prefixo volta a v*", CAP,
+     'return prefix.group(1) + "*" if prefix and prefix.group(1) else "*"',
+     'return prefix.group(1) + "*" if prefix and prefix.group(1) else DEFAULT_TAG_PATTERN'),
+    ("campo: evidência da tag lida some", CAP, "[e for r in results for e in r[2]] + tag_pattern_evidence(snapshot)))",
+     "[e for r in results for e in r[2]]))"),
 ]
 
 
