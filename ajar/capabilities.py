@@ -608,6 +608,9 @@ def default_push_state(snapshot, role):
         elif details.get("classic") is False and "classic_protection" in plan_limited_features(snapshot):
             evidence += _plan_absent_ev(info["endpoint"] + "/protection", f"{branch}: classic branch protection",
                                         DOC_PROTECTED, PROTECTED_PLAN)
+        elif details.get("classic") is False and details.get("read_from") == "branch":
+            evidence.append(api_ev(info["endpoint"], f"{branch}: protected=true, protection.enabled=false: no classic "
+                                                     "protection (only rulesets protect it)"))
         elif details.get("classic") is False:
             evidence.append(api_ev(info["endpoint"] + "/protection",
                                    f"{branch}: no classic protection (only rulesets protect it)"))

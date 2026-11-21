@@ -195,5 +195,45 @@ class TagPatternTests(unittest.TestCase):
             self.assertFalse([d for d in details(tags) if "existing tag" in d], name)
 
 
+def branch_says(protection, details=F403):
+    """GET branches/main with this `protection` object (None: left out), and its details answering `details`."""
+    body = {"name": "main", "protected": True}
+    if protection is not None:
+        body["protection"] = protection
+    return variant(**{f"{BASE}/branches/main": {"body": body}, f"{BASE}/branches/main/protection": details})
+
+
+OFF = {"enabled": False, "required_status_checks": {"checks": [], "contexts": [], "enforcement_level": "off"}}
+
+
+class ProtectionEnabledFalseTests(unittest.TestCase):
+    """Without admin the protection details answer 403, but GET on the branch already says protection.enabled=false:
+    a read state, no classic protection."""
+
+    def test_enabled_false_is_no_classic_protection(self):
+        result = check(branch_says(OFF))
+        self.assertEqual(result["snapshot"]["default_branch"]["protection"]["read_from"], "branch")
+        self.assertNotIn("classic protection of branch main", [u["what"] for u in result["unread"]])
+        land = cap(result, "land_without_approval")
+        self.assertEqual(land["status"], "yes")
+        self.assertIn("required_approving_review_count=0", land["evidence"][0]["detail"])
+        self.assertIn("main: protected=true, protection.enabled=false: no classic protection (only rulesets protect it)",
+                      details(cap(result, "push_default_branch")))
+        self.assertIn(f"GET /{BASE}/branches/main", [e["endpoint"] for e in land["evidence"]])
+
+    def test_enabled_true_or_missing_stays_unread(self):
+        for protection in ({"enabled": True}, None):
+            result = check(branch_says(protection))
+            self.assertIn("classic protection of branch main", [u["what"] for u in result["unread"]], protection)
+            self.assertEqual(cap(result, "land_without_approval")["status"], "unknown", protection)
+
+    def test_readable_details_still_win(self):
+        """A 404 "Branch not protected" keeps its own evidence, on the details endpoint."""
+        result = check(branch_says(OFF, FIXTURE[f"{BASE}/branches/main/protection"]))
+        self.assertNotIn("read_from", result["snapshot"]["default_branch"]["protection"])
+        self.assertIn("main: no classic protection (only rulesets protect it)",
+                      details(cap(result, "push_default_branch")))
+
+
 if __name__ == "__main__":
     unittest.main()

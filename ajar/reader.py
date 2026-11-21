@@ -242,6 +242,10 @@ class _Reader:
                     self.absent_on_plan(f"classic protection of branch {branch}", detail, "classic_protection"):
                 # A known state: GitHub says so itself (no classic protection, or none on this plan here).
                 info["protection"] = dict(NO_CLASSIC_PROTECTION)
+            elif (summary.data.get("protection") or {}).get("enabled") is False:
+                # The branch itself says protection.enabled=false (read; it stays true under classic protection):
+                # no classic protection, so the 403 on the details does not leave it unread.
+                info["protection"] = {**NO_CLASSIC_PROTECTION, "read_from": "branch"}
             else:
                 self.record_failure(f"classic protection of branch {branch}", detail)
         return info

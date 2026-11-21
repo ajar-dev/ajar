@@ -426,6 +426,14 @@ MUTATIONS = [
      'return prefix.group(1) + "*" if prefix and prefix.group(1) else DEFAULT_TAG_PATTERN'),
     ("campo: evidência da tag lida some", CAP, "[e for r in results for e in r[2]] + tag_pattern_evidence(snapshot)))",
      "[e for r in results for e in r[2]]))"),
+    ("campo: protection.enabled=false volta a não lido", READ,
+     'elif (summary.data.get("protection") or {}).get("enabled") is False:', "elif False:"),
+    ("campo: protection.enabled ausente conta como false", READ,
+     'elif (summary.data.get("protection") or {}).get("enabled") is False:',
+     'elif not (summary.data.get("protection") or {}).get("enabled"):'),
+    ("campo: evidência de protection.enabled cita o endpoint de detalhes", CAP,
+     'elif details.get("classic") is False and details.get("read_from") == "branch":',
+     'elif False:'),
 ]
 
 
