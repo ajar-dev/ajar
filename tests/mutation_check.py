@@ -440,6 +440,16 @@ MUTATIONS = [
      'uncertain=frozenset({"deletion", "non_fast_forward"}))', 'uncertain=frozenset())'),
     ("campo: regras da branch ilegíveis não seguram o push com protection.enabled=false", CAP,
      'status = "unknown" if status == "yes" else status', "status = status"),
+    ("apply: manual: passo já feito continua no Left to you", "ajar/apply_report.py",
+     'if state is None or state["status"] == DONE:\n            continue', "if state is None:\n            continue"),
+    ("apply: manual: secrets do environment ilegíveis contam como feito", APPLY,
+     'if environment.get("secrets") is None:\n        return UNCONFIRMED',
+     'if environment.get("secrets") is None:\n        return DONE'),
+    ("apply: manual: secrets do repositório ilegíveis contam como feito", APPLY,
+     "if listed is None:\n        return UNCONFIRMED\n    return MISSING if name in listed else DONE",
+     "if listed is None:\n        return DONE\n    return MISSING if name in listed else DONE"),
+    ("apply: manual: passo não confirmado some", APPLY,
+     "else UNCONFIRMED if left else DONE)", "else DONE)"),
 ]
 
 
