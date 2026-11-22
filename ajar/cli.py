@@ -170,7 +170,7 @@ def _run_apply(args) -> int:
               + ", ".join(sanitize(item["name"]) for item in plan["not_on_plan"]) + ".")
     print(f"Undo file: {display(undo_file.path)}")
     applied_env = any(a["type"] == "environment" for a in record["actions"])
-    if plan["manual"]:
+    if ap.manual_left(plan["manual"]):
         patch = plan["manual"]["patch"]["text"]
         patch_path = display(save_patch(args.repo, patch)) if patch else None
         print()

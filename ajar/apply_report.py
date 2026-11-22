@@ -1,7 +1,7 @@
 """Terminal text for `apply` and `undo`, in English. Logins and secret values never appear here."""
 from __future__ import annotations
 
-from .apply import IMMUTABLE_CONFIRM, confirm_text, undo_confirm_text
+from .apply import DONE, IMMUTABLE_CONFIRM, UNCONFIRMED, confirm_text, manual_left, undo_confirm_text
 from .report import sanitize
 
 
@@ -39,7 +39,7 @@ def render_plan(plan: dict) -> str:
     if plan["skipped"]:
         lines += ["", "Skipped:"]
         lines += [f"- {sanitize(item['text'])}" for item in plan["skipped"]]
-    if plan["manual"]:
+    if manual_left(plan["manual"]):
         lines += ["", "After applying:"] + render_manual(plan["manual"], None, planned=True)
     if plan.get("not_on_plan"):  # last, so it is what sits right above the confirmation
         lines += [""] + not_on_plan_lines(plan)
@@ -110,21 +110,41 @@ def render_failure(record: dict, undo_path: str, prog: str) -> list[str]:
     return lines
 
 
+UNCONFIRMED_NOTE = {
+    "recreate_secret": "Ajar could not read the secret names of environment \"{env}\", so this may already be done",
+    "use_environment": "Ajar could not read {items} in the workflows, so this may already be done",
+    "delete_repo_secret": "Ajar could not read the repository secret names, so this may already be done",
+}
+
+
 def render_manual(manual: dict, patch_path: str | None, planned: bool = False) -> list[str]:
+    """The manual steps still left: a step already done (read and confirmed) is not shown; a step whose state
+    could not be read is shown, marked "not confirmed". Empty when nothing is left."""
     env = manual["environment"]
-    jobs = ", ".join(manual["jobs"]) or "the job that holds the credential"
+    states = manual["steps"]
+    steps, patch_step = [], None
+    for key in ("recreate_secret", "use_environment", "delete_repo_secret"):
+        state = states.get(key)
+        if state is None or state["status"] == DONE:
+            continue
+        items = ", ".join(state["items"])
+        if key == "recreate_secret":
+            text = (f'Recreate {items} as a secret of environment "{env}" (Settings > Environments > {env} > '
+                    "Add environment secret), with the same value.")
+        elif key == "use_environment":
+            text = f'Point {items or "the job that holds the credential"} at the environment: add "environment: {env}" to the job.'
+            patch_step = len(steps) + 1
+        else:
+            text = (f"Once a run through the environment works, delete the repository secret {items} "
+                    "(Settings > Secrets and variables > Actions).")
+        if state["status"] == UNCONFIRMED:
+            text += " Not confirmed: " + UNCONFIRMED_NOTE[key].format(env=env, items=", ".join(state["unconfirmed"])) + "."
+        steps.append(text)
+    if not steps:
+        return []
     lines = ["Left to you (Ajar does not touch workflow files or secrets, and never reads a secret value):"]
-    steps = []
-    if not manual["only_workflow_token"] and manual["secrets"]:
-        names = ", ".join(manual["secrets"])
-        steps.append(f'Recreate {names} as a secret of environment "{env}" (Settings > Environments > {env} > '
-                     "Add environment secret), with the same value.")
-    steps.append(f'Point {jobs} at the environment: add "environment: {env}" to the job.')
-    if not manual["only_workflow_token"] and manual["secrets"]:
-        steps.append(f"Once a run through the environment works, delete the repository secret "
-                     f"{', '.join(manual['secrets'])} (Settings > Secrets and variables > Actions).")
     lines += [f"{n}. {sanitize(text)}" for n, text in enumerate(steps, start=1)]
-    step = 2 if len(steps) > 1 else 1
+    step = patch_step or 1
     if patch_path:
         lines.append(f"Suggested workflow patch for step {step}: {patch_path}")
         lines.append("  Review it first; Ajar never applies it. To use it, from your clone: git apply <that file>")
