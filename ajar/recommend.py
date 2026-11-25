@@ -84,6 +84,104 @@ def _few(items, limit=3):
     return f"{', '.join(items[:limit])} and {len(items) - limit} more"
 
 
+# Per-step state of the environment change, read from the snapshot. Shared by the check's required change
+# and by `ajar apply`'s "Left to you": missing, done, or unconfirmed (could not be read).
+MISSING, DONE, UNCONFIRMED = "missing", "done", "unconfirmed"
+
+
+def _job_uses_environment(snapshot: dict, ref: str) -> str:
+    """Whether the job `path#id` already names the environment: done, missing, or unconfirmed (not read)."""
+    path, _, job_id = ref.partition("#")
+    workflow = next((w for w in snapshot.get("workflows") or [] if w["path"] == path), None)
+    job = next((j for j in (workflow or {}).get("jobs", []) if j["id"] == job_id), None)
+    if job is None:
+        return UNCONFIRMED
+    if job.get("environment") == SIMULATED_ENV and not job.get("environment_dynamic"):
+        return DONE
+    return MISSING
+
+
+def _secret_in_environment(snapshot: dict, name: str) -> str:
+    environments = snapshot.get("environments")
+    if environments is None:
+        return UNCONFIRMED
+    environment = next((e for e in environments if e["name"] == SIMULATED_ENV), None)
+    if environment is None:
+        return MISSING
+    if environment.get("secrets") is None:
+        return UNCONFIRMED
+    return DONE if name in environment["secrets"] else MISSING
+
+
+def _secret_off_repository(snapshot: dict, name: str) -> str:
+    listed = snapshot.get("repo_secrets")
+    if listed is None:
+        return UNCONFIRMED
+    return MISSING if name in listed else DONE
+
+
+def _step_state(items: list[str], state) -> dict:
+    """One manual step: the items still to do (missing or not confirmed), and the step's overall status.
+    A step is done only when every item was read and is done; anything unread keeps it, marked unconfirmed."""
+    states = {item: state(item) for item in items}
+    left = [item for item in items if states[item] != DONE]
+    status = (MISSING if any(s == MISSING for s in states.values())
+              else UNCONFIRMED if left else DONE)
+    return {"status": status, "items": left,
+            "unconfirmed": [item for item in items if states[item] == UNCONFIRMED]}
+
+
+def manual_state(snapshot: dict, secrets: list[str], jobs: list[str], only_workflow_token: bool) -> dict:
+    """What is really left of the three manual steps, read from the snapshot. A step whose state could not
+    be read stays, marked unconfirmed: nothing is hidden for lack of a read."""
+    steps = {}
+    if not only_workflow_token and secrets:
+        steps["recreate_secret"] = _step_state(secrets, lambda n: _secret_in_environment(snapshot, n))
+    # No job named: Ajar cannot tell which one, so the step stays as it was.
+    steps["use_environment"] = (_step_state(jobs, lambda r: _job_uses_environment(snapshot, r)) if jobs
+                                else {"status": MISSING, "items": [], "unconfirmed": []})
+    if not only_workflow_token and secrets:
+        steps["delete_repo_secret"] = _step_state(secrets, lambda n: _secret_off_repository(snapshot, n))
+    return steps
+
+
+def environment_change_text(snapshot, names, jobs, stored):
+    """The required environment change, asking only for what is left: each part (move the secret, make the job
+    use the environment, delete the repository secret) appears only if it is missing, or if it could not be read
+    (then marked "not confirmed"). With every part missing it is the text this change always had."""
+    steps = manual_state(snapshot, names, jobs, not stored)
+    use = steps["use_environment"] if jobs else None
+    use_done = use is not None and use["status"] == DONE
+    env = f'environment "{SIMULATED_ENV}"'
+    if not stored:  # only the workflow token: nothing to move, the job itself needs the reviewer
+        if use_done:
+            return f"add a required reviewer to {env} and prevent self-review ({_few(jobs)} already uses it)"
+        which = "the job that can write and sign" if len(jobs) == 1 else "the jobs that can write and sign"
+        return f"put {which} ({_few(jobs)}) behind an environment with a required reviewer and prevent self-review"
+    recreate, delete = steps.get("recreate_secret"), steps.get("delete_repo_secret")
+    moved = recreate is not None and recreate["status"] == DONE
+    already = ([f"it already holds {_few(names)}"] if moved else []) + ([f"{_few(jobs)} already uses it"] if use_done else [])
+    notes = [" and ".join(already)] if already else []
+    if not moved:
+        if recreate is not None and recreate["status"] == UNCONFIRMED and delete["status"] != MISSING:
+            notes.append(f"not confirmed: Ajar could not read the secret names of {env}, so this may already be done")
+        target = f"{env}, add a required reviewer to it" if use_done else "an environment with a required reviewer"
+        text = f"move {_few(recreate['items']) if recreate else 'the credentials'} to {target} and prevent self-review"
+    else:
+        text = f"add a required reviewer to {env} and prevent self-review"
+    if notes:
+        text += f" ({'; '.join(notes)})"
+    if use is not None and not use_done:
+        text += f", and make {_few(use['items'])} use that environment"
+        if use["status"] == UNCONFIRMED:
+            text += " (not confirmed: Ajar could not read it in the workflows, so this may already be done)"
+    if moved and delete["status"] != DONE:
+        text += f", and delete the repository secret {_few(delete['items'])}"
+        if delete["status"] == UNCONFIRMED:
+            text += " (not confirmed: Ajar could not read the repository secret names, so this may already be done)"
+    return text
+
+
 def plan_notes(snapshot):
     """Change id -> why this GitHub plan does not allow it here. Empty unless GitHub answered with its plan
     403 (a repository that is not public, on GitHub Free). Immutable releases is not limited by plan in the
@@ -174,14 +272,7 @@ def _hardening_plan(snapshot, analysis, role):
         stored = bool(names) or any(j.get("secrets_inherit_line") or
                                     any(r.get("job") in (None, j["id"]) for r in w.get("all_secrets_refs", []))
                                     for w, j in credentialed)
-        if stored:
-            text = f"move {_few(names) or 'the credentials'} to an environment with a required reviewer and prevent self-review"
-            if jobs:
-                text += f", and make {_few(jobs)} use that environment"
-        else:
-            which = "the job that can write and sign" if len(jobs) == 1 else "the jobs that can write and sign"
-            text = (f"put {which} ({_few(jobs)}) behind an environment with a required reviewer "
-                    "and prevent self-review")
+        text = environment_change_text(snapshot, names, jobs, stored)
         plan.append({
             "id": "move_secrets_to_environment",
             "required": True,

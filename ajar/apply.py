@@ -25,7 +25,9 @@ from .capabilities import ROLES, ruleset_patterns, version_tag_patterns
 from .core import EXIT_REPO, EXIT_USAGE, check_repository, failure_from_api
 from .output import build_error
 from .reader import REPO_RE
-from .recommend import DEFAULT_INTENT, SIMULATED_ENV, recommend
+from .recommend import (DEFAULT_INTENT, DONE, MISSING, SIMULATED_ENV, UNCONFIRMED,  # noqa: F401 (re-exported)
+                        _job_uses_environment, _secret_in_environment, _secret_off_repository, _step_state,
+                        manual_state, recommend)
 from .write_api import WriteRefused, gh_send, guarded
 
 PREFIX = "ajar: "
@@ -418,65 +420,6 @@ def plan_refusal(repo: str, blocked: list[dict]) -> dict:
     return _fail("not_on_plan", f"Not available on this GitHub plan: {why}. GitHub answered the check's reads "
                  f"of {repo} with \"Upgrade to GitHub Pro or make this repository public to enable this feature\", "
                  "and nothing else the check recommends is left to apply. Nothing was changed.", EXIT_NOT_ON_PLAN, repo)
-
-
-MISSING, DONE, UNCONFIRMED = "missing", "done", "unconfirmed"
-
-
-def _job_uses_environment(snapshot: dict, ref: str) -> str:
-    """Whether the job `path#id` already names the environment: done, missing, or unconfirmed (not read)."""
-    path, _, job_id = ref.partition("#")
-    workflow = next((w for w in snapshot.get("workflows") or [] if w["path"] == path), None)
-    job = next((j for j in (workflow or {}).get("jobs", []) if j["id"] == job_id), None)
-    if job is None:
-        return UNCONFIRMED
-    if job.get("environment") == ENVIRONMENT and not job.get("environment_dynamic"):
-        return DONE
-    return MISSING
-
-
-def _secret_in_environment(snapshot: dict, name: str) -> str:
-    environments = snapshot.get("environments")
-    if environments is None:
-        return UNCONFIRMED
-    environment = next((e for e in environments if e["name"] == ENVIRONMENT), None)
-    if environment is None:
-        return MISSING
-    if environment.get("secrets") is None:
-        return UNCONFIRMED
-    return DONE if name in environment["secrets"] else MISSING
-
-
-def _secret_off_repository(snapshot: dict, name: str) -> str:
-    listed = snapshot.get("repo_secrets")
-    if listed is None:
-        return UNCONFIRMED
-    return MISSING if name in listed else DONE
-
-
-def _step_state(items: list[str], state) -> dict:
-    """One manual step: the items still to do (missing or not confirmed), and the step's overall status.
-    A step is done only when every item was read and is done; anything unread keeps it, marked unconfirmed."""
-    states = {item: state(item) for item in items}
-    left = [item for item in items if states[item] != DONE]
-    status = (MISSING if any(s == MISSING for s in states.values())
-              else UNCONFIRMED if left else DONE)
-    return {"status": status, "items": left,
-            "unconfirmed": [item for item in items if states[item] == UNCONFIRMED]}
-
-
-def manual_state(snapshot: dict, secrets: list[str], jobs: list[str], only_workflow_token: bool) -> dict:
-    """What is really left of the three manual steps, read from the snapshot. A step whose state could not
-    be read stays, marked unconfirmed: nothing is hidden for lack of a read."""
-    steps = {}
-    if not only_workflow_token and secrets:
-        steps["recreate_secret"] = _step_state(secrets, lambda n: _secret_in_environment(snapshot, n))
-    # No job named: Ajar cannot tell which one, so the step stays as it was.
-    steps["use_environment"] = (_step_state(jobs, lambda r: _job_uses_environment(snapshot, r)) if jobs
-                                else {"status": MISSING, "items": [], "unconfirmed": []})
-    if not only_workflow_token and secrets:
-        steps["delete_repo_secret"] = _step_state(secrets, lambda n: _secret_off_repository(snapshot, n))
-    return steps
 
 
 def manual_left(manual: dict | None) -> bool:

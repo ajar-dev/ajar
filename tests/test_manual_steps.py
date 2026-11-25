@@ -5,13 +5,19 @@ already had `environment: release`, yet the plan and the end of `apply` asked fo
 A step whose state could not be read keeps showing, marked "Not confirmed": nothing is hidden for lack of a read.
 """
 import base64
+import json
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from ajar import apply as ap
+from ajar import core
 from ajar.apply_report import render_manual, render_plan
+from ajar.report import render_short
 from tests import SANDBOX
+from tests.test_actions_assumption_property import _get
 from tests.test_apply import FakeGitHub, Isolated, run
+from tests.test_core import quietly
 
 SECRET = "DEMO_PUBLISH_TOKEN"
 SECRETS_PATH = f"repos/{SANDBOX}/actions/secrets?per_page=100"
@@ -135,6 +141,44 @@ class ManualStepsTests(Isolated):
                           "there)", why)
             self.assertNotIn("already done", why)
             self.assertIn("once you finish the manual steps", render_plan(plan))
+
+    def _required_text(self, result):
+        change = next(c for c in result["recommendation"]["required_changes"] if c["id"] == "move_secrets_to_environment")
+        return change["text"]
+
+    def test_check_in_the_sandbox_state_asks_only_for_the_reviewer(self):
+        result = _plan(sandbox_state(FakeGitHub()))["before"]  # the check before apply, as seen on 25/11/2026
+        text = self._required_text(result)
+        self.assertEqual(text, 'add a required reviewer to environment "release" and prevent self-review (it already '
+                               f"holds {SECRET} and .github/workflows/release.yml#publish already uses it)")
+        self.assertNotIn("move ", text)
+        self.assertNotIn("use that environment", text)
+        self.assertIn("required: add a required reviewer to environment", render_short(result))
+        self.assertEqual(json.loads(json.dumps(result))["recommendation"]["required_changes"][0]["text"], text)
+
+    def test_check_of_the_recorded_demo_autorelease_still_asks_to_move_and_use(self):
+        data = json.loads((Path(__file__).parent / "fixtures" / "demo-autorelease.json").read_text(encoding="utf-8"))
+        result = quietly(core.check_repository, data["repo"], get=_get(data["responses"]))
+        self.assertEqual(self._required_text(result),
+                         f"move {SECRET} to an environment with a required reviewer and prevent self-review, and make "
+                         ".github/workflows/release.yml#publish use that environment")
+        self.assertEqual(self._required_text(_plan(FakeGitHub())["before"]),
+                         f"move {SECRET} to an environment with a required reviewer and prevent self-review, and make "
+                         ".github/workflows/release.yml#publish use that environment")
+
+    def test_check_with_unread_secret_lists_keeps_the_move_marked_not_confirmed(self):
+        text = self._required_text(_plan(sandbox_state(Unreadable([SECRETS_PATH, ENV_SECRETS])))["before"])
+        self.assertTrue(text.startswith(f'move {SECRET} to environment "release", add a required reviewer to it and '
+                                        "prevent self-review"), text)
+        self.assertIn('not confirmed: Ajar could not read the secret names of environment "release"', text)
+        self.assertIn(".github/workflows/release.yml#publish already uses it", text)  # the workflow was read
+
+    def test_check_with_the_secret_moved_but_still_a_repository_secret(self):
+        fake = sandbox_state(FakeGitHub())
+        fake.static[SECRETS_PATH]["body"] = {"total_count": 1, "secrets": [{"name": SECRET}]}
+        text = self._required_text(_plan(fake)["before"])
+        self.assertTrue(text.startswith('add a required reviewer to environment "release"'), text)
+        self.assertTrue(text.endswith(f", and delete the repository secret {SECRET}"), text)
 
     def test_a_missing_item_wins_over_an_unread_one(self):
         state = ap._step_state(["A", "B"], {"A": ap.UNCONFIRMED, "B": ap.MISSING}.get)
