@@ -450,6 +450,8 @@ MUTATIONS = [
      "if listed is None:\n        return DONE\n    return MISSING if name in listed else DONE"),
     ("apply: manual: passo não confirmado some", APPLY,
      "else UNCONFIRMED if left else DONE)", "else DONE)"),
+    ("apply: manual: Why do environment diz que os passos já foram feitos quando faltam", APPLY,
+     "            if manual_left(manual):\n                env_why", "            if False:\n                env_why"),
 ]
 
 

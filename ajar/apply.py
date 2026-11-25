@@ -532,11 +532,18 @@ def prepare(repo: str, intent: str = DEFAULT_INTENT, get=gh_get, on_read_start=N
                 f'reset the existing ruleset "{NAME_TAGS}" to block creating, moving and deleting '
                 f'{", ".join(patterns)} (it no longer does)', why)
         elif change_id == "move_secrets_to_environment":
-            env_why = ("the API part of the required change; once you finish the manual steps (the job uses the "
-                       "environment and the secret lives only there), " + why)
-            step, reason = _environment_step(repo, snapshot, get, access["user_id"], env_why)
             jobs = (change.get("params") or {}).get("jobs") or []
             manual = _manual_steps(change, suggested_patch(repo, snapshot, jobs, get), snapshot)
+            # Same per-step state as "Left to you": only a step read and confirmed done stops the warning.
+            if manual_left(manual):
+                env_why = ("the API part of the required change; once you finish the manual steps (the job uses "
+                           "the environment and the secret lives only there), " + why)
+            else:
+                done = ("the job uses the environment and the secret lives only there"
+                        if "recreate_secret" in manual["steps"] else "the job uses the environment")
+                env_why = (f"the API part of the required change; the manual steps are already done ({done}, as "
+                           "read from the repository), " + why)
+            step, reason = _environment_step(repo, snapshot, get, access["user_id"], env_why)
         else:
             step, reason = _immutable_step(repo, snapshot, why)
         if step is None:

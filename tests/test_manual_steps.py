@@ -119,6 +119,23 @@ class ManualStepsTests(Isolated):
         self.assertEqual(plan["manual"]["steps"]["recreate_secret"]["status"], "unconfirmed")
         self.assertIn("Not confirmed", "\n".join(render_manual(plan["manual"], None)))
 
+    def test_environment_why_with_every_step_done_mentions_no_pending_step(self):
+        plan = _plan(sandbox_state(FakeGitHub()))  # seen in the sandbox on 23/11/2026
+        why = next(s for s in plan["steps"] if s["id"] == "move_secrets_to_environment")["why"]
+        self.assertNotIn("once you finish", why)
+        self.assertIn("the manual steps are already done (the job uses the environment and the secret lives only "
+                      "there, as read from the repository)", why)
+        self.assertNotIn("once you finish the manual steps", render_plan(plan))
+
+    def test_environment_why_still_warns_when_a_step_is_missing_or_unconfirmed(self):
+        for fake in (FakeGitHub(), sandbox_state(Unreadable([SECRETS_PATH, ENV_SECRETS]))):
+            plan = _plan(fake)
+            why = next(s for s in plan["steps"] if s["id"] == "move_secrets_to_environment")["why"]
+            self.assertIn("once you finish the manual steps (the job uses the environment and the secret lives only "
+                          "there)", why)
+            self.assertNotIn("already done", why)
+            self.assertIn("once you finish the manual steps", render_plan(plan))
+
     def test_a_missing_item_wins_over_an_unread_one(self):
         state = ap._step_state(["A", "B"], {"A": ap.UNCONFIRMED, "B": ap.MISSING}.get)
         self.assertEqual(state, {"status": "missing", "items": ["A", "B"], "unconfirmed": ["A"]})
