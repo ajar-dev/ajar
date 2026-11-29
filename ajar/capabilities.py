@@ -794,6 +794,80 @@ def _workflow_placement(snapshot, role):
     return state, evidence
 
 
+_GLOB = re.compile(r"[*?\[\]{}]")
+PR_REFS = ("pull/1/merge", "refs/pull/1/merge")  # a pull_request run's GITHUB_REF (docs: add refs/pull/*/merge)
+
+
+def _covering_rule(snapshot, kind, pattern, rule, role):
+    """Evidence that an active ruleset with `rule` and no bypass for `role` covers every ref name matching the
+    environment pattern `pattern` (kind: branch|tag), or None. Proof only: a literal ref goes through
+    ruleset_state; a wildcard needs a ruleset that includes all refs, that same pattern, or `**` (or `*` for a
+    pattern with no `/`), with no exclusion. Anything else is "not shown", never "blocked"."""
+    folder = "heads" if kind == "branch" else "tags"
+    if not _GLOB.search(pattern):
+        state, evidence = ruleset_state(snapshot, kind, f"refs/{folder}/{pattern}", {rule}, role)
+        return evidence if state == "blocked" else None
+    wide = {"~ALL", f"refs/{folder}/{pattern}", f"refs/{folder}/**"} | (set() if "/" in pattern else {f"refs/{folder}/*"})
+    for ruleset in snapshot.get("rulesets") or []:
+        if (ruleset.get("enforcement") == "active" and ruleset.get("target") == kind and rule in (ruleset.get("rules") or [])
+                and not ruleset.get("exclude") and wide & set(ruleset.get("include") or [])
+                and _bypass_state(ruleset, role) == "none"):
+            return [api_ev(ruleset["endpoint"], f"active ruleset '{ruleset.get('name')}' applies ['{rule}'] to every "
+                                                f"{kind} matching {pattern}, with no bypass for {role}")]
+    return None
+
+
+def environment_lock(snapshot, environment, role):
+    """Evidence that `role` cannot get a job of its own to deploy to `environment`, or None when that is not
+    shown. The environment's deployment rules are matched against the run's ref (docs: "matched against the
+    GITHUB_REF of the workflow run"); this holds only when every rule was read and every ref it allows is one
+    the role cannot create or move, by rules read: the default branch only through a direct push or code landed
+    with no approval (both NO), any other branch or tag only when a ruleset with no bypass covers all its names
+    for creation and for updates (a tag only for creation when no tag exists). A rule not modeled, a pull request
+    ref it might allow, "protected branches only", rules not read, or a plan that ignores them: None."""
+    policy = environment.get("branch_policy")
+    patterns = environment.get("branch_patterns")
+    if (not policy or not policy.get("custom_branch_policies") or patterns is None or on_free_private(snapshot)
+            or snapshot.get("rulesets") is None):
+        return None
+    name, repo = environment["name"], snapshot["repo"]
+    branch = repo["default_branch"]
+    env_ep = f"GET /repos/{repo['full_name']}/environments/{quote(name, safe='')}/deployment-branch-policies"
+    evidence = [api_ev(env_ep, f"'{name}' deploys only from " +
+                       (", ".join(f"{p.get('type')} {p.get('name')}" for p in patterns) or "nothing listed"))]
+    for rule in patterns:
+        kind, pattern = rule.get("type"), rule.get("name")
+        regex = _plain_glob(pattern, "[^/]*") if kind in ("branch", "tag") else None
+        if regex is None:
+            return None
+        if kind == "branch" and any(regex.fullmatch(ref) for ref in PR_REFS):
+            return None
+        if kind == "branch" and regex.fullmatch(branch):
+            push, push_evidence, _ = default_push_state(snapshot, role)
+            land, land_evidence, _ = land_without_approval_state(snapshot, role)
+            if push != "no" or land != "no":
+                return None
+            evidence += [api_ev((snapshot.get("default_branch") or {}).get("rules_endpoint", repo["endpoint"]),
+                                f"{role} cannot push to {branch} or land code there with no approval")] + land_evidence[-1:]
+            if pattern == branch:
+                continue
+        tags = snapshot.get("tags")
+        if kind == "tag" and tags is None:
+            return None
+        create = _covering_rule(snapshot, kind, pattern, "creation", role)
+        if create is None:
+            return None
+        evidence += create
+        if kind == "tag" and not tags.get("any"):
+            evidence.append(api_ev(tags["endpoint"], "no tag exists, so there is none to move"))
+            continue
+        update = _covering_rule(snapshot, kind, pattern, "update", role)
+        if update is None:
+            return None
+        evidence += update
+    return evidence
+
+
 def secret_analysis(snapshot, role):
     """Which secrets a push-capable role can read through a workflow it writes itself."""
     full_name = snapshot["repo"]["full_name"]
@@ -814,12 +888,18 @@ def secret_analysis(snapshot, role):
         add(name, "yes", [api_ev(secrets_ep, f"{name} exists at repository level")])
     for name in org_list or []:
         add(name, "yes", [api_ev(org_ep, f"{name} is an organization secret visible to the repository")])
+    # An environment whose deployment rules allow only refs this role cannot create or move: a job of its own
+    # never runs there, with or without approval (r1 test, 29/11/2026: the job failed on the environment rules).
+    locks = {e["name"]: environment_lock(snapshot, e, role) for e in environments}
     for environment in environments:
         for name in environment.get("secrets") or []:
             gated = bool(environment["reviewers"])
             has_policy = bool(environment.get("branch_policy"))
             status = "gated" if gated else ("unknown" if has_policy else "yes")
             evidence = api_ev(environment["endpoint"], f"{name} exists in environment '{environment['name']}'")
+            if locks[environment["name"]]:
+                add(name, "no", [evidence] + locks[environment["name"]])
+                continue
             add(name, status, [vague(evidence) if status == "unknown" else evidence])
 
     all_visible = None if repo_list is None or org_list is None else set(repo_list) | set(org_list)
@@ -829,7 +909,13 @@ def secret_analysis(snapshot, role):
             for job in jobs:
                 gate, gate_evidence = job_gate(snapshot, workflow, job) if job else ("open", [])
                 evidence = [file_ev(workflow["path"], ref["line"], f"uses {ref['name']}")] + gate_evidence
-                if gate == "gated":
+                lock = (locks.get(job.get("environment")) if job and job.get("environment_line") is not None
+                        and not job.get("environment_dynamic") else None)
+                if gate in ("gated", "unknown") and lock and all_visible is not None and ref["name"] not in all_visible:
+                    # Only in that environment, which the role cannot reach; the lock is said once.
+                    seen = entries.get(ref["name"], {}).get("evidence", [])
+                    add(ref["name"], "no", evidence + [e for e in lock if e not in seen])
+                elif gate == "gated":
                     # Same name may also exist at repository level, which stays readable.
                     status = "unknown" if all_visible is None else ("yes" if ref["name"] in all_visible else "gated")
                     add(ref["name"], status, evidence)

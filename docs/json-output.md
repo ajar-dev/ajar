@@ -84,6 +84,14 @@ A job whose environment has no required reviewer but limits which branches/tags 
 
 Any condition not read keeps the path `unknown` with that read in the evidence (and in `unread`, with its `permission`; custom deployment protection rules: "Actions: read", from the docs page on fine-grained token permissions); any condition that does not hold (rules only for tags or for other branches, a custom rule, a push the role cannot make) keeps it `unknown`, never `yes`. The first API evidence of the path names the condition that failed, or the conclusion. With `yes`, the required change (`move_secrets_to_environment`, a required reviewer on the job) is confirmed: the decision is `harden_first`, and its effect reads `yes -> gated`.
 
+### Environment the role cannot deploy to
+`read_repo_secrets` (a workflow of the role's own) is `no` for a secret stored only in an environment whose deployment rules allow only refs the role cannot create or move, with or without a required reviewer: the job never starts there, so there is no approval to wait for (r1 test, 29/11/2026: the job failed on the environment rules). Docs: "The deployment branch or tag rule is matched against the `GITHUB_REF` of the workflow run." It holds only when every piece was read and holds (`capabilities.environment_lock`):
+- The environment uses selected branches and tags and its rules were read; every rule is a `branch` or `tag` rule made of literals and `*` (anything else, "protected branches only", or a plan that ignores environment rules: not a lock). A branch rule that could match a pull request ref (`pull/1/merge`, `refs/pull/1/merge`) is not a lock.
+- A branch rule that matches the default branch: the role can neither push there directly nor land code there with no approval (`push_default_branch` and `land_without_approval` both `no`).
+- Any other branch or tag rule: an active ruleset with no bypass for the role covers every name it matches, for creation and for updates (a literal name goes through the usual ruleset match; a wildcard needs a ruleset that includes all refs, the same pattern, or `**`, or `*` for a pattern with no `/`, and no exclusion). A tag rule needs updates covered only when a tag exists (tags read).
+- The repository and organization secret lists were read and do not have the same name.
+Anything not read or not shown keeps the old answer: `gated` with a required reviewer, `unknown` without one.
+
 ## Evidence
 Each item has a `kind`:
 - `file`: `{kind, path, line, detail}`, a line in a workflow file.
