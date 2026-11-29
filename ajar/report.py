@@ -31,7 +31,9 @@ SHORT = {
     "create_github_release": "releases", "replace_release_assets": "swapping release assets",
     "trigger_tag_workflows": "tag workflows", "run_release_automation": "release automation",
     "run_credentialed_workflow": "credentialed workflows", "read_repo_secrets": "reading secrets",
-    "overwrite_repo_secrets": "overwriting secrets", "change_rulesets": "rulesets and branch protection",
+    "overwrite_repo_secrets": "overwriting secrets",
+    "overwrite_environment_secrets": "replacing environment secrets",
+    "change_rulesets": "rulesets and branch protection",
     "configure_environments": "environments",
 }
 BOILERPLATE = "role calculated for this repository"

@@ -849,6 +849,51 @@ def secret_analysis(snapshot, role):
     return list(entries.values()), repo_list, org_list
 
 
+ENV_SECRET_REST = "Authenticated users must have collaborator access to a repository to create, update, or read secrets."
+ENV_SECRET_DOCS_DISAGREE = ("the \"Using secrets\" page says creating secrets for an environment in an organization "
+                            "repository needs admin access, but GitHub accepted a new secret in a protected environment "
+                            "from write and maintain in a test on 29/11/2026")
+
+
+def _environment_names(names):
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def environment_secret_state(snapshot, role):
+    """Can a push role replace a secret stored in an environment (without reading it)? -> (status, summary,
+    evidence, notes, details). Docs: the REST endpoint needs collaborator access; the "Using secrets" page says
+    admin. Measured on an organization repository (29/11/2026): write and maintain created one in an environment
+    with a required reviewer and branch rules. A personal account repository was not tested and its docs disagree
+    too: unknown. YES only for a secret read in an environment's list; a list not read is unknown."""
+    repo = snapshot["repo"]
+    envs_ep = f"GET /repos/{repo['full_name']}/environments"
+    environments = snapshot.get("environments")
+    generic = "replace a secret stored in an environment, without reading it"
+    if environments is None:
+        return "unknown", generic, [gap(api_ev(envs_ep, "environments not read"))], [], []
+    stored = [(e, sorted(e["secrets"])) for e in environments if e.get("secrets")]
+    unread = [e for e in environments if e.get("secrets") is None]
+    details = [{"environment": e["name"], "secret": name} for e, names in stored for name in names]
+    evidence = [api_ev(e["endpoint"], f"{', '.join(names)} stored in environment '{e['name']}'") for e, names in stored]
+    docs = [doc_ev(DOC_REST_SECRETS, ENV_SECRET_REST), api_ev(_repo_ep(snapshot), "role calculated for this repository")]
+    if stored and repo.get("owner_type") == "Organization":
+        names = [e["name"] for e, _ in stored]
+        one = len(details) == 1
+        summary = (f"replace {'a secret' if one else 'secrets'} stored in the {_environment_names(names)} "
+                   f"environment{'' if len(names) == 1 else 's'}, without reading {'it' if one else 'them'}")
+        return "yes", summary, evidence + docs, [ENV_SECRET_DOCS_DISAGREE], details
+    if stored:
+        evidence.append(vague(api_ev(_repo_ep(snapshot), f"owner.type={repo.get('owner_type')}: for a personal account "
+                                                         "repository the docs disagree (REST: collaborator access; "
+                                                         "\"Using secrets\": the owner) and it was not tested")))
+    evidence += [gap(api_ev(f"{envs_ep}/{e['name']}/secrets", f"secret names of environment '{e['name']}' not read"))
+                 for e in unread]
+    if evidence:
+        return "unknown", generic, evidence + docs, [], details
+    what = "no environment holds a secret" if environments else "no environment is configured"
+    return "no", generic, [api_ev(envs_ep, what)], [], []
+
+
 def _open_event_state(snapshot):
     """Credentialed workflows that a role with no push can still set off. -> (status, evidence, notes)"""
     workflows = snapshot.get("workflows")
@@ -939,7 +984,9 @@ def _capabilities_for_role(snapshot, role):
                                 ("trigger_tag_workflows", "fire workflows with a tag"),
                                 ("run_release_automation", "fire release automation with a credential"),
                                 ("read_repo_secrets", "read secrets through a workflow"),
-                                ("overwrite_repo_secrets", "create or overwrite repository secrets")):
+                                ("overwrite_repo_secrets", "create or overwrite repository secrets"),
+                                ("overwrite_environment_secrets",
+                                 "replace a secret stored in an environment, without reading it")):
             caps.append(_cap(cap_id, role, "no", summary, _no_push_evidence(snapshot), [note]))
         caps.append(caps_after)
     else:
@@ -1062,6 +1109,8 @@ def _capabilities_for_role(snapshot, role):
                                                   "you must be a repository collaborator."),
                           api_ev(repo["endpoint"], "role calculated for this repository")],
                          [f"workflows use: {', '.join(referenced)}"] if referenced else []))
+        status, summary, evidence, notes, details = environment_secret_state(snapshot, role)
+        caps.append(_cap("overwrite_environment_secrets", role, status, summary, evidence, notes, details))
 
     for cap_id, summary, doc in (("change_rulesets", "change rulesets or branch protection",
                                   doc_ev(DOC_ROLES, "Manage branch protection rules and repository rulesets: admin only")),

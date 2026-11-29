@@ -22,6 +22,7 @@ export const verbs = {
   run_credentialed_workflow: 'start another workflow that uses a secret or token',
   read_repo_secrets: 'read your secrets with a workflow of their own',
   overwrite_repo_secrets: 'replace your secrets',
+  overwrite_environment_secrets: 'replace a secret kept in an environment, without reading it',
   change_rulesets: 'change your protection rules',
   configure_environments: 'change who approves releases',
 };
@@ -250,12 +251,19 @@ export const gridRows = [
   { label: 'Create release tags', ids: ['create_tags'] },
   { label: 'Publish or replace release files', ids: ['create_github_release', 'replace_release_assets'] },
   { label: 'Use your secrets or tokens', ids: credentialIds },
+  { label: data => environmentRowLabel(data), ids: ['overwrite_environment_secrets'] },
 ];
+// Named after the environment the result lists, when it is only one: "Replace secrets in the release environment".
+export function environmentRowLabel(data) {
+  const names = new Set(gridRoles.flatMap(role => (capsOf(data, role).overwrite_environment_secrets?.details || [])
+    .map(d => d?.environment).filter(n => typeof n === 'string' && n)));
+  return names.size === 1 ? `Replace secrets in the ${[...names][0]} environment` : 'Replace secrets kept in an environment';
+}
 export const gridRoles = ['triage', 'write', 'maintain'];
 export const cellWords = { yes: 'Yes', no: 'No', gated: 'With approval', unknown: '?', unavailable: 'Not available' };
 export function roleGrid(data) {
   return gridRows.map(row => ({
-    label: row.label,
+    label: typeof row.label === 'function' ? row.label(data) : row.label,
     cells: gridRoles.map(role => {
       const item = data?.roles?.[role];
       if (item?.available === false) return 'unavailable';

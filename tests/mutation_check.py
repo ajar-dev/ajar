@@ -455,6 +455,24 @@ MUTATIONS = [
     ("check: required: secret não confirmado no environment conta como já movido", REC,
      'moved = recreate is not None and recreate["status"] == DONE',
      'moved = recreate is not None and recreate["status"] != MISSING'),
+    # r1 lesson 1 (29/11/2026): replacing a secret stored in an environment.
+    ("r1-1: secret de environment em conta pessoal vira sim", CAP,
+     'if stored and repo.get("owner_type") == "Organization":', "if stored:"),
+    ("r1-1: lista de secrets do environment ilegível some", CAP,
+     "                 for e in unread]\n    if evidence:", "                 for e in []]\n    if evidence:"),
+    ("r1-1: environments ilegíveis contam como não", CAP,
+     'return "unknown", generic, [gap(api_ev(envs_ep, "environments not read"))], [], []',
+     'return "no", generic, [gap(api_ev(envs_ep, "environments not read"))], [], []'),
+    ("r1-1: environment com lista vazia conta como guardando secret", CAP,
+     'for e in environments if e.get("secrets")]', 'for e in environments if e.get("secrets") is not None]'),
+    ("r1-1: nenhum secret em environment vira sim", CAP,
+     'return "no", generic, [api_ev(envs_ep, what)], [], []', 'return "yes", generic, [api_ev(envs_ep, what)], [], []'),
+    ("r1-1: risco residual esquece o secret de environment", REC,
+     'if environment_secrets.get("status") == "yes":', "if False:"),
+    ("r1-1: risco residual afirma o desconhecido", REC,
+     'if environment_secrets.get("status") == "yes":', 'if environment_secrets.get("status") in ("yes", "unknown"):'),
+    ("r1-1: relatório curto sem nome para a capacidade", REPORT,
+     '    "overwrite_environment_secrets": "replacing environment secrets",\n', ""),
 ]
 
 

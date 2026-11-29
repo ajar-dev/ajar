@@ -38,7 +38,8 @@ RECOMMENDED NOW: triage
 PROTECTIONS for write (simulated; nothing was changed): add a default branch ruleset (pull request
   with 1 approval); add a tag ruleset for v*; turn on immutable releases
 RESIDUAL RISK (write, all changes applied): write can still publish a new GitHub Release with assets
-  using a tag outside v* or one that exists, and the assets need not match the code.
+  using a tag outside v* or one that exists, and the assets need not match the code; replace a
+  secret stored in the release environment, without reading it.
 COULD NOT READ: nothing from the endpoints this tool uses
 
 Evidence for each line (file:line, endpoints, docs) and the full report: add --details.

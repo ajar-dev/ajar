@@ -338,6 +338,28 @@
           "unknown_reason": null
         },
         {
+          "id": "overwrite_environment_secrets",
+          "status": "no",
+          "summary": "replace a secret stored in an environment, without reading it",
+          "evidence": [
+            {
+              "kind": "docs",
+              "url": "https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization",
+              "detail": "Push to (write) the assigned repositories: write or higher"
+            },
+            {
+              "kind": "api",
+              "endpoint": "GET /repos/ajar-dev/demo-autorelease",
+              "detail": "role calculated for this repository"
+            }
+          ],
+          "notes": [
+            "no push and no workflow runs; these items do not depend on this repository's configuration"
+          ],
+          "details": [],
+          "unknown_reason": null
+        },
+        {
           "id": "run_credentialed_workflow",
           "status": "no",
           "summary": "run a workflow with a credential by an issue, comment or label event",
@@ -811,6 +833,21 @@
           "unknown_reason": null
         },
         {
+          "id": "overwrite_environment_secrets",
+          "status": "no",
+          "summary": "replace a secret stored in an environment, without reading it",
+          "evidence": [
+            {
+              "kind": "api",
+              "endpoint": "GET /repos/ajar-dev/demo-autorelease/environments",
+              "detail": "no environment is configured"
+            }
+          ],
+          "notes": [],
+          "details": [],
+          "unknown_reason": null
+        },
+        {
           "id": "change_rulesets",
           "status": "no",
           "summary": "change rulesets or branch protection",
@@ -1264,6 +1301,21 @@
           "unknown_reason": null
         },
         {
+          "id": "overwrite_environment_secrets",
+          "status": "no",
+          "summary": "replace a secret stored in an environment, without reading it",
+          "evidence": [
+            {
+              "kind": "api",
+              "endpoint": "GET /repos/ajar-dev/demo-autorelease/environments",
+              "detail": "no environment is configured"
+            }
+          ],
+          "notes": [],
+          "details": [],
+          "unknown_reason": null
+        },
+        {
           "id": "change_rulesets",
           "status": "no",
           "summary": "change rulesets or branch protection",
@@ -1650,7 +1702,7 @@
   },
   "residual_risk": {
     "role": "write",
-    "text": "write can still publish a new GitHub Release with assets using a tag outside v* or one that exists, and the assets need not match the code."
+    "text": "write can still publish a new GitHub Release with assets using a tag outside v* or one that exists, and the assets need not match the code; replace a secret stored in the release environment, without reading it."
   },
   "unread": [],
   "not_visible": [

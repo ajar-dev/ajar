@@ -56,6 +56,7 @@ Capability `id`, always present for each role:
 - `run_credentialed_workflow`
 - `read_repo_secrets`
 - `overwrite_repo_secrets`
+- `overwrite_environment_secrets`: replace a secret stored in an environment, without reading it (the summary names the environment, for example "replace a secret stored in the release environment, without reading it"; `details` lists `{environment, secret}`). `no` for triage. For write and maintain: `yes` only on an organization repository and only for a secret read in an environment's secret list (`GET /repos/{owner}/{repo}/environments/{name}/secrets`); a list that was not read, or the environments not read, is `unknown` with that read; a personal account repository with a stored environment secret is `unknown` (the docs disagree and it was not tested); `no` when every environment's list was read and none holds a secret. Basis: the REST docs ask for collaborator access ("Authenticated users must have collaborator access to a repository to create, update, or read secrets."), while the "Using secrets" page says admin; in a test on 29/11/2026 GitHub accepted a new secret from write and maintain in an organization repository's environment that had a required reviewer and branch rules, and refused triage (403). A required reviewer does not stop it: the job then runs with the replaced value after approval. It never holds a role back; when `yes` after the simulated changes, `residual_risk` names it.
 - `change_rulesets`
 - `configure_environments`
 

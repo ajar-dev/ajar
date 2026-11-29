@@ -83,11 +83,20 @@ test('our advice: the role for now and why, then at most 3 steps with a reason e
   assert.equal(adviceLine(review), 'No role is needed: anyone can review and comment on a public repository.');
 });
 test('the grid: Triage, Write and Maintain against the capabilities that matter for risk', () => {
-  assert.deepEqual(grid(auto), ['Push code: No / Yes / Yes', 'Merge pull requests: No / Yes / Yes', 'Create release tags: No / Yes / Yes', 'Publish or replace release files: No / Yes / Yes', 'Use your secrets or tokens: No / Yes / Yes']);
-  assert.deepEqual(grid(manual), ['Push code: No / Yes / Yes', 'Merge pull requests: No / Yes / Yes', 'Create release tags: No / Yes / Yes', 'Publish or replace release files: No / Yes / Yes', 'Use your secrets or tokens: No / No / No']);
-  assert.deepEqual(grid(admin), ['Push code: No / ? / ?', 'Merge pull requests: No / Yes / Yes', 'Create release tags: No / ? / ?', 'Publish or replace release files: No / Yes / Yes', 'Use your secrets or tokens: No / ? / ?']);
+  assert.deepEqual(grid(auto), ['Push code: No / Yes / Yes', 'Merge pull requests: No / Yes / Yes', 'Create release tags: No / Yes / Yes', 'Publish or replace release files: No / Yes / Yes', 'Use your secrets or tokens: No / Yes / Yes', 'Replace secrets kept in an environment: No / No / No']);
+  assert.deepEqual(grid(manual), ['Push code: No / Yes / Yes', 'Merge pull requests: No / Yes / Yes', 'Create release tags: No / Yes / Yes', 'Publish or replace release files: No / Yes / Yes', 'Use your secrets or tokens: No / No / No', 'Replace secrets kept in an environment: No / No / No']);
+  assert.deepEqual(grid(admin), ['Push code: No / ? / ?', 'Merge pull requests: No / Yes / Yes', 'Create release tags: No / ? / ?', 'Publish or replace release files: No / Yes / Yes', 'Use your secrets or tokens: No / ? / ?', 'Replace secrets kept in an environment: No / ? / ?']);
   const j = copy(manual); j.roles.write.capabilities.find(c => c.id === 'read_repo_secrets').status = 'gated'; j.roles.maintain.available = false;
-  assert.deepEqual(grid(j).at(-1), 'Use your secrets or tokens: No / With approval / Not available');
+  assert.deepEqual(grid(j).at(-2), 'Use your secrets or tokens: No / With approval / Not available');
+  // The environment row: named after the one environment the result lists, from the JSON.
+  const e = copy(manual);
+  for (const role of ['write', 'maintain']) Object.assign(e.roles[role].capabilities.find(c => c.id === 'overwrite_environment_secrets'), { status: 'yes', details: [{ environment: 'release', secret: 'TOKEN' }] });
+  assert.equal(grid(e).at(-1), 'Replace secrets in the release environment: No / Yes / Yes');
+  e.roles.maintain.capabilities.find(c => c.id === 'overwrite_environment_secrets').details.push({ environment: 'deploy', secret: 'KEY' });
+  assert.equal(grid(e).at(-1), 'Replace secrets kept in an environment: No / Yes / Yes');
+  // An older result without this capability: "?", never "No".
+  const old = copy(manual); for (const role of ['triage', 'write', 'maintain']) old.roles[role].capabilities = old.roles[role].capabilities.filter(c => c.id !== 'overwrite_environment_secrets');
+  assert.equal(grid(old).at(-1), 'Replace secrets kept in an environment: ? / ? / ?');
   // A missing capability is never shown as "No".
   const m = copy(manual); m.roles.write.capabilities = m.roles.write.capabilities.filter(c => c.id !== 'merge_prs');
   assert.equal(grid(m)[1], 'Merge pull requests: No / ? / Yes');

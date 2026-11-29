@@ -68,7 +68,7 @@ export const friendlyCapabilities = {
   propose_via_fork: 'Propose changes from a fork', triage_issues_prs: 'Organize issues and pull requests', review_prs: 'Review and comment',
   push_branches: 'Push branches and workflow files', push_default_branch: 'Push directly to the main branch', merge_prs: 'Merge pull requests', land_without_approval: 'Land code without another approval',
   create_tags: 'Create release tags', create_github_release: 'Publish a release with files', replace_release_assets: 'Replace published release files', trigger_tag_workflows: 'Start workflows with a tag',
-  run_release_automation: 'Start release automation with a credential', run_credentialed_workflow: 'Start another credentialed workflow', read_repo_secrets: 'Read repository secrets through a workflow', overwrite_repo_secrets: 'Create or replace repository secrets',
+  run_release_automation: 'Start release automation with a credential', run_credentialed_workflow: 'Start another credentialed workflow', read_repo_secrets: 'Read repository secrets through a workflow', overwrite_repo_secrets: 'Create or replace repository secrets', overwrite_environment_secrets: 'Replace environment secrets without reading them',
   change_rulesets: 'Change repository protection rules', configure_environments: 'Change environment approvals',
 };
 export const changeTitles = { move_secrets_to_environment: 'Put credentials behind another person’s approval', default_branch_ruleset: 'Require a review before changes land', tag_ruleset: 'Restrict release-tag creation', immutable_releases: 'Lock published release files' };

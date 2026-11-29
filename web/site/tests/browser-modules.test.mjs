@@ -58,8 +58,10 @@ test('the report: what happened, our advice and the grid on top; technical detai
   assert.equal(page.$('advice-steps').querySelectorAll('li').length, 3);
   assert.match(page.$('apply-note').textContent, /ajar apply ajar-dev\/demo-autorelease/);
   const rows = page.$('role-grid').querySelectorAll('tbody tr');
-  assert.equal(rows.length, 5);
-  assert.deepEqual(rows.at(-1).querySelectorAll('td').map(td => td.dataset.status), ['no', 'yes', 'yes']);
+  assert.equal(rows.length, 6);
+  assert.deepEqual(rows.at(-2).querySelectorAll('td').map(td => td.dataset.status), ['no', 'yes', 'yes']);
+  // No environment holds a secret in this demo: the environment row says No for every role.
+  assert.deepEqual(rows.at(-1).querySelectorAll('td').map(td => td.dataset.status), ['no', 'no', 'no']);
   // Glossary terms are buttons with their explanation next to them.
   const terms = page.$('report').querySelectorAll('.term-word').map(b => b.textContent.toLowerCase());
   for (const t of ['release tag', 'workflow', 'secret']) assert.ok(terms.some(x => x.startsWith(t)), t);

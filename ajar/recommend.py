@@ -569,6 +569,10 @@ def _residual_risk(after, role, patterns):
     add("land_without_approval", "land code on the default branch with no approval")
     for cap_id in HIGH_RISK:
         add(cap_id, caps[cap_id]["summary"])
+    # No setting of the repository stops it: it is named, never held against the role.
+    environment_secrets = caps.get("overwrite_environment_secrets") or {}
+    if environment_secrets.get("status") == "yes":
+        confirmed.append(environment_secrets["summary"])
     if maybe:
         return (f"{role} may still be able to " + "; ".join(maybe)
                 + ("; it can still " + "; ".join(confirmed) if confirmed else "") + ".")

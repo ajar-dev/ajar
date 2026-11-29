@@ -338,6 +338,28 @@
           "unknown_reason": null
         },
         {
+          "id": "overwrite_environment_secrets",
+          "status": "no",
+          "summary": "replace a secret stored in an environment, without reading it",
+          "evidence": [
+            {
+              "kind": "docs",
+              "url": "https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization",
+              "detail": "Push to (write) the assigned repositories: write or higher"
+            },
+            {
+              "kind": "api",
+              "endpoint": "GET /repos/acme-demo/unknowns",
+              "detail": "role calculated for this repository"
+            }
+          ],
+          "notes": [
+            "no push and no workflow runs; these items do not depend on this repository's configuration"
+          ],
+          "details": [],
+          "unknown_reason": null
+        },
+        {
           "id": "run_credentialed_workflow",
           "status": "no",
           "summary": "run a workflow with a credential by an issue, comment or label event",
@@ -570,7 +592,7 @@
         {
           "id": "replace_release_assets",
           "status": "yes",
-          "summary": "replace assets or move the tag of a published release",
+          "summary": "replace assets of a published release (moving its tag not confirmed)",
           "evidence": [
             {
               "kind": "docs",
@@ -596,6 +618,11 @@
               "kind": "api",
               "endpoint": "GET /repos/acme-demo/unknowns/immutable-releases",
               "detail": "enabled=False"
+            },
+            {
+              "kind": "api",
+              "endpoint": "GET /repos/acme-demo/unknowns/rulesets",
+              "detail": "rulesets not read; cannot claim that nothing blocks"
             }
           ],
           "notes": [],
@@ -721,6 +748,21 @@
           "notes": [],
           "details": [],
           "unknown_reason": null
+        },
+        {
+          "id": "overwrite_environment_secrets",
+          "status": "unknown",
+          "summary": "replace a secret stored in an environment, without reading it",
+          "evidence": [
+            {
+              "kind": "api",
+              "endpoint": "GET /repos/acme-demo/unknowns/environments",
+              "detail": "environments not read"
+            }
+          ],
+          "notes": [],
+          "details": [],
+          "unknown_reason": "needs_admin"
         },
         {
           "id": "change_rulesets",
@@ -935,7 +977,7 @@
         {
           "id": "replace_release_assets",
           "status": "yes",
-          "summary": "replace assets or move the tag of a published release",
+          "summary": "replace assets of a published release (moving its tag not confirmed)",
           "evidence": [
             {
               "kind": "docs",
@@ -961,6 +1003,11 @@
               "kind": "api",
               "endpoint": "GET /repos/acme-demo/unknowns/immutable-releases",
               "detail": "enabled=False"
+            },
+            {
+              "kind": "api",
+              "endpoint": "GET /repos/acme-demo/unknowns/rulesets",
+              "detail": "rulesets not read; cannot claim that nothing blocks"
             }
           ],
           "notes": [],
@@ -1086,6 +1133,21 @@
           "notes": [],
           "details": [],
           "unknown_reason": null
+        },
+        {
+          "id": "overwrite_environment_secrets",
+          "status": "unknown",
+          "summary": "replace a secret stored in an environment, without reading it",
+          "evidence": [
+            {
+              "kind": "api",
+              "endpoint": "GET /repos/acme-demo/unknowns/environments",
+              "detail": "environments not read"
+            }
+          ],
+          "notes": [],
+          "details": [],
+          "unknown_reason": "needs_admin"
         },
         {
           "id": "change_rulesets",
@@ -1274,6 +1336,11 @@
             "detail": "enabled=False"
           },
           {
+            "kind": "api",
+            "endpoint": "GET /repos/acme-demo/unknowns/rulesets",
+            "detail": "rulesets not read; cannot claim that nothing blocks"
+          },
+          {
             "kind": "docs",
             "url": "https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases",
             "detail": "Only the assets and tag are locked."
@@ -1287,7 +1354,7 @@
         "effects": [
           {
             "id": "replace_release_assets",
-            "summary": "replace assets or move the tag of a published release",
+            "summary": "replace assets of a published release (moving its tag not confirmed)",
             "before": "yes",
             "after": "no"
           }

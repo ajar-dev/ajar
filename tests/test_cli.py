@@ -101,7 +101,8 @@ def check_details(repo, *extra, personal=False):
 
 
 INTENT_NAMES = ("prepare-release", "review-only")
-SHORT_LIMIT = 26  # about 25; an unconfirmed residual item takes a few more words
+SHORT_LIMIT = 27  # about 25; an unconfirmed residual item takes a few more words, and a replaceable
+# environment secret in the residual risk one more line
 EVIDENCE_LIKE = re.compile(r"\.ya?ml:\d|GET |<-|docs: ")
 
 
