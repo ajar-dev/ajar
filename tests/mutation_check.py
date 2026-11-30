@@ -497,6 +497,21 @@ MUTATIONS = [
      'if gate in ("gated", "unknown") and lock and', 'if False and'),
     ("r1-2: main literal também precisa de ruleset de criação", CAP,
      "            if pattern == branch:\n                continue\n", ""),
+    # r1 lesson 3 (29/11/2026): the version tag pattern only from a clear version.
+    ("r1-3: qualquer tag com v conta como versão", CAP,
+     "if not name or _V_VERSION.fullmatch(name):", 'if not name or name.startswith("v"):'),
+    ("r1-3: prefixo inferido de qualquer tag (como antes)", CAP,
+     "prefixed = _PREFIXED_VERSION.fullmatch(name)", 'prefixed = re.match(r"([A-Za-z._/-]+)[0-9]", name)'),
+    ("r1-3: número sem ponto conta como versão", CAP,
+     '_VERSION = re.compile(r"[0-9]+(?:\\.[0-9]+)+" + _SEMVER_SUFFIX)',
+     '_VERSION = re.compile(r"[0-9]+(?:\\.[0-9]+)*" + _SEMVER_SUFFIX)'),
+    ("r1-3: nome de tag pouco claro não deixa create_tags desconhecido", CAP,
+     '+ (["unknown"] if version_tags_unclear(snapshot) else []))', "+ [])"),
+    ("r1-3: motivo do desconhecido some da evidência", CAP,
+     "    if pattern is None:\n        return [vague(", "    if False:\n        return [vague("),
+    ("r1-3: sem marca vaga no motivo", CAP,
+     "return [vague(api_ev(tags[\"endpoint\"], f\"existing tag '{tags['name']}' does not look like a version tag \"",
+     "return [(api_ev(tags[\"endpoint\"], f\"existing tag '{tags['name']}' does not look like a version tag \""),
 ]
 
 

@@ -286,36 +286,55 @@ def _tag_probes(trigger, version_probe=DEFAULT_TAG_PROBE):
     return [version_probe, PROBE_TAG]  # no filter: any tag fires it, not only version tags
 
 
+# A clear version: digits with at least one dot (or after `v`, digits alone), with an optional semver suffix.
+_SEMVER_SUFFIX = r"(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?(?:\+[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?"
+_V_VERSION = re.compile(r"v[0-9]+(?:\.[0-9]+)*" + _SEMVER_SUFFIX)
+_VERSION = re.compile(r"[0-9]+(?:\.[0-9]+)+" + _SEMVER_SUFFIX)
+_PREFIXED_VERSION = re.compile(r"([A-Za-z][A-Za-z._/-]*)(?:[0-9]+(?:\.[0-9]+)+)" + _SEMVER_SUFFIX)
+
+
 def default_tag_pattern(snapshot):
-    """How version tags are named here, from the tag read: v* when it matches v* (or no tag was read); otherwise
-    its letters before the first digit plus `*` ("release-2.0" -> "release-*"), and `*` (every tag) when there
-    is no such prefix ("2.4.1") or it has other characters. Never v* for tags that do not match it."""
+    """How version tags are named here, from the tag read, only when it clearly is a version (r1 test, 29/11/2026:
+    a tag the test made, 'gt-r1-pw-r6', was taken as "gt-r*"). v* for v1, v1.2.3 or v1.2.3-rc.1 (or no tag read);
+    `*` (every tag) for 1.2.3; its letters before the version plus `*` for a name followed by one ("release-2.0"
+    -> "release-*"). None for anything else: how version tags are named here is not clear."""
     name = (snapshot.get("tags") or {}).get("name")
-    if not name or fnmatch.fnmatchcase(name, DEFAULT_TAG_PATTERN):
+    if not name or _V_VERSION.fullmatch(name):
         return DEFAULT_TAG_PATTERN
-    prefix = re.match(r"([A-Za-z._/-]*)[0-9]", name)
-    return prefix.group(1) + "*" if prefix and prefix.group(1) else "*"
+    if _VERSION.fullmatch(name):
+        return "*"
+    prefixed = _PREFIXED_VERSION.fullmatch(name)
+    return prefixed.group(1) + "*" if prefixed else None
 
 
 def default_tag_probe(snapshot):
-    return probe_for_pattern(default_tag_pattern(snapshot)) or DEFAULT_TAG_PROBE
+    return probe_for_pattern(default_tag_pattern(snapshot) or DEFAULT_TAG_PATTERN) or DEFAULT_TAG_PROBE
 
 
 def tag_pattern_evidence(snapshot):
-    """The tag read, when it is what moved the pattern away from v*."""
+    """The tag read, when it is what moved the pattern away from v*, or when it is not a clear version (then
+    marked vague: reading more would not tell how version tags are named here)."""
     tags = snapshot.get("tags") or {}
     pattern = default_tag_pattern(snapshot)
+    if pattern is None:
+        return [vague(api_ev(tags["endpoint"], f"existing tag '{tags['name']}' does not look like a version tag "
+                                               "(v1, v1.2.3, 1.2.3 or a name followed by 1.2.3); how version tags "
+                                               f"are named here is not clear, so only {DEFAULT_TAG_PATTERN} was tested"))]
     if pattern == DEFAULT_TAG_PATTERN:
         return []
     return [api_ev(tags["endpoint"], f"existing tag '{tags['name']}' does not match {DEFAULT_TAG_PATTERN}; "
                                      f"version tags here are taken as {pattern}")]
 
 
+def version_tags_unclear(snapshot):
+    return default_tag_pattern(snapshot) is None
+
+
 def version_tag_patterns(snapshot):
     """Version tag patterns: the ones workflows filter on, plus how tags are named here (v* by default)."""
     explicit = {p for w in snapshot.get("workflows") or [] for t in w.get("triggers", [])
                 for p in t.get("tags", []) if not p.startswith("!")}
-    patterns = explicit | {default_tag_pattern(snapshot)}
+    patterns = explicit | {default_tag_pattern(snapshot) or DEFAULT_TAG_PATTERN}
     return sorted(patterns & UNIVERSAL_TAG_PATTERNS or patterns)
 
 
@@ -1093,7 +1112,8 @@ def _capabilities_for_role(snapshot, role):
 
         patterns = _version_tag_probes(snapshot)
         results = [(p, *tag_create_state(snapshot, p, role)) for p in patterns]
-        status = _worst([{"open": "yes", "blocked": "no", "unknown": "unknown"}[r[1]] for r in results])
+        status = _worst([{"open": "yes", "blocked": "no", "unknown": "unknown"}[r[1]] for r in results]
+                        + (["unknown"] if version_tags_unclear(snapshot) else []))
         caps.append(_cap("create_tags", role, status, f"create version tags (examples tested: {', '.join(patterns)})",
                          [e for r in results for e in r[2]] + tag_pattern_evidence(snapshot)))
         status, evidence, notes = release_create_state(snapshot, role)
