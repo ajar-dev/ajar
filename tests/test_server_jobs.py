@@ -20,7 +20,7 @@ if server is not None:
 URL = "/api/check?repo=acme-demo/widgets&intent=prepare-release"
 
 
-def until(condition, wait=5.0):
+def until(condition, wait=30.0):  # only how long a condition that never comes is waited for
     end = time.monotonic() + wait
     while not condition():
         if time.monotonic() > end:
@@ -42,7 +42,8 @@ class Gate:
             self.inside += 1
             self.most = max(self.most, self.inside)
             self.calls.append(repo)
-        self.release.wait(10)
+        self.release.wait(60)  # a safety net only: every test releases it (make() adds the cleanup); 10 s let the
+        #                        jobs end on their own when the test thread was held on a loaded machine
         with self.lock:
             self.inside -= 1
         return self.answer(repo, intent)

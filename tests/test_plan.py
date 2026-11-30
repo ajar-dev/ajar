@@ -265,6 +265,7 @@ class PublicUnchangedTests(unittest.TestCase):
             meta = answers[f"repos/{REPO}"]["body"]
             answers[f"repos/{REPO}"] = {"body": {**meta, "visibility": "public", "private": False}}
             result = check(answers)
+            result.pop("collected_at")  # the clock: the two reads may fall in different seconds (30/11/2026)
             for item in result["unread"]:
                 item.pop("reason")
             return result

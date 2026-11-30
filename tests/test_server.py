@@ -7,6 +7,7 @@ import io
 import json
 import logging
 import os
+import threading
 import time
 import unittest
 from unittest import mock
@@ -43,7 +44,7 @@ def ok_result(repo="acme-demo/widgets", visibility="public"):
             "roles": {}, "unread": []}
 
 
-def settle(client, response, wait=5.0):
+def settle(client, response, wait=30.0):  # only how long a broken job is waited for (5 s was tight under load)
     """The final answer for a reply that may be "pending": follow its job id on /api/job/<id> until it ends."""
     end = time.monotonic() + wait
     while response.status_code == 202 and response.json().get("pending"):
@@ -400,13 +401,20 @@ class ServerTests(unittest.TestCase):
         self.assertNotIn(FAKE_TOKEN, logged)
 
     def test_timeout(self):
+        """Real clock, 0.2 s limit. The check stays inside until the test has its answer, so the limit is always
+        what ends it: with a fixed sleep(1), a test thread held for more than 0.8 s on a loaded machine polled
+        only after the check had answered, and got 200 (30/11/2026)."""
+        release = threading.Event()
+        self.addCleanup(release.set)
+
         def slow(repo, intent):
-            time.sleep(1)
+            release.wait(60)  # longer than settle() waits; the cleanup lets it go
             return ok_result(repo)
         app = self.make(check=Recorder(slow), clock=time.monotonic, query_timeout=0.2)
         response = self.get(self.client(app), "/api/check?repo=a/b&intent=prepare-release")
         self.assertEqual(response.status_code, 504)
         self.assertEqual(response.json()["error"]["kind"], "timeout")
+        self.assertFalse(release.is_set())  # the check was still inside: the time limit gave the 504
 
     def test_query_timeout_from_the_reader(self):
         def stop(repo, intent):

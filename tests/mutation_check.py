@@ -418,12 +418,17 @@ MUTATIONS = [
      """extra.append(gap(api_ev(endpoint, f"branch/tag rules of environment '{name}' not read")))""", "pass"),
     ("campo: release com trava de deploy esquece a tag existente", CAP,
      'deploy_locked = with_lock != "open"', "deploy_locked = False"),
+    # Rewritten on 30/11/2026: dc5a782 (r1 lesson 3) replaced the fnmatch line with the clear-version check. The
+    # behavior (a tag read never moves the pattern away from v*) is not one of the r1-3 mutations, which only
+    # loosen what counts as a version, so it stays, aimed at the new line.
     ("campo: padrão de tag ignora a tag lida", CAP,
-     "if not name or fnmatch.fnmatchcase(name, DEFAULT_TAG_PATTERN):", "if True:"),
+     "if not name or _V_VERSION.fullmatch(name):", "if True:"),
     ("campo: reader não guarda o nome da tag", READ, 'state["tags"]["name"] = name', "pass"),
+    # Rewritten on 30/11/2026: dc5a782 moved "no prefix -> every tag" to its own branch for 1.2.3. Not covered by
+    # the r1-3 mutations (they change which names count as versions, not the pattern a bare version gives).
     ("campo: tag sem prefixo volta a v*", CAP,
-     'return prefix.group(1) + "*" if prefix and prefix.group(1) else "*"',
-     'return prefix.group(1) + "*" if prefix and prefix.group(1) else DEFAULT_TAG_PATTERN'),
+     'if _VERSION.fullmatch(name):\n        return "*"',
+     'if _VERSION.fullmatch(name):\n        return DEFAULT_TAG_PATTERN'),
     ("campo: evidência da tag lida some", CAP, "[e for r in results for e in r[2]] + tag_pattern_evidence(snapshot)))",
      "[e for r in results for e in r[2]]))"),
     ("campo: protection.enabled=false volta a não lido", READ,
