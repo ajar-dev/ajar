@@ -122,6 +122,13 @@ function checkPanel(record, label) {
   const same = Object.values(record.attention_votes).filter(v => v === record.verdict).length;
   assert.equal(result.querySelector('.panel-votes').textContent, `${same} of 3 AIs gave ${levels[record.verdict]}.`, label);
   assert.deepEqual(result.querySelectorAll('.panel-signals li').map(li => li.dataset.type), record.signals.map(s => s.type), label);
+  const context = new Set(['role_escalation_request', 'fast_access_without_history']);
+  for (const li of result.querySelectorAll('.panel-signals li')) {
+    const note = li.querySelector('.signal-note');
+    if (context.has(li.dataset.type)) assert.equal(note?.textContent, 'About the request, not pressure: check this person’s history before granting it.', `${label} ${li.dataset.type}`);
+    else assert.equal(note, null, `${label} ${li.dataset.type}`);
+  }
+  assert.doesNotMatch(content.textContent, /pressure signal/i, label);
   const cards = content.querySelectorAll('.ai-card');
   assert.deepEqual(cards.map(c => c.dataset.provider), ['claude', 'gpt', 'gemini'], label);
   for (const [i, card] of cards.entries()) {
@@ -158,6 +165,25 @@ test('the XZ replay shows the panel for each saved 2022 analysis', async () => {
     checkPanel(record, record.id);
   }
   page.$('examples-dialog').close();
+});
+
+test('a medium result with only a request for broader access says it is not pressure', async () => {
+  const { panelReview } = await import('../js/examples.js');
+  const vote = { id: 'claude', name: 'Claude Opus 5.5', model_requested: 'claude-opus-5-5', answered_by: 'claude-opus-5-5', status: 'analyzed', attention: 'medium', looks_normal: [],
+    signals: [{ type: 'role_escalation_request', excerpt: 'Could I get write access?', reason: 'Asks for a broader role.' }] };
+  const record = { id: 'synthetic', label: 'EXAMPLE', verdict: 'medium', attention_votes: { claude: 'medium', gpt: 'medium', gemini: 'low' },
+    signals: [{ type: 'role_escalation_request', providers: ['claude', 'gpt'] }],
+    providers: [vote, { ...vote, id: 'gpt', name: 'GPT-5.6 Sol' }, { ...vote, id: 'gemini', name: 'Gemini 4 Argon', attention: 'low', signals: [] }],
+    provenance: { path: 'synthetic.json', sha256: '0'.repeat(64) } };
+  const box = panelReview(record);
+  const li = box.querySelector('.panel-signals li');
+  assert.equal(li.querySelector('strong').textContent, 'A request for broader access');
+  assert.equal(li.querySelector('.signal-note').textContent, 'About the request, not pressure: check this person’s history before granting it.');
+  assert.equal(box.querySelector('.panel-result .attention').textContent, 'Review attention: Medium');
+  assert.equal(box.querySelectorAll('.ai-none').map(p => p.textContent).join(), 'No signals.');
+  assert.doesNotMatch(box.textContent, /pressure signal/i);
+  const empty = panelReview({ ...record, verdict: 'low', signals: [] });
+  assert.equal(empty.querySelector('.empty-note').textContent, 'No signal got at least 2 votes. That is not a guarantee.');
 });
 
 test('a refusal or an invalid answer shows as such, with no level and no vote', async () => {

@@ -1,5 +1,5 @@
 import { element } from './report.js';
-import { signalTitles } from './analysis.js';
+import { signalTitles, contextSignals, CONTEXT_NOTE } from './analysis.js';
 let dataPromise;
 // The site's AI results: web/site/data/panel.json, built by tools/build_site_panel.py from the saved
 // 3-AI panel. Nothing here calls an AI.
@@ -70,10 +70,11 @@ function panelResult(record) {
     for (const s of signals) {
       const li = element('li'); li.dataset.type = s.type;
       li.append(element('strong', '', signalTitles[s.type] || 'Pattern worth reviewing'), element('span', 'signal-votes', `${s.providers.length} of 3 AIs · ${s.providers.map(p => shortNames[p] || p).join(', ')}`));
+      if (contextSignals.has(s.type)) li.append(element('span', 'signal-note', CONTEXT_NOTE));
       list.append(li);
     }
     box.append(list);
-  } else box.append(element('p', 'empty-note', 'No pressure signal got at least 2 votes. That is not a guarantee.'));
+  } else box.append(element('p', 'empty-note', 'No signal got at least 2 votes. That is not a guarantee.'));
   return box;
 }
 export function aiCard(provider) {
@@ -98,7 +99,7 @@ export function aiCard(provider) {
     for (const s of signals) quotes.append(element('blockquote', '', s.excerpt));
     card.append(quotes);
   } else {
-    card.append(element('p', 'ai-none', 'No pressure signals.'));
+    card.append(element('p', 'ai-none', 'No signals.'));
     if (provider.looks_normal?.length) { const list = element('ul', 'normal-list'); provider.looks_normal.forEach(t => list.append(element('li', '', t))); card.append(list); }
   }
   if (provider.dropped_signals) card.append(element('p', 'fine-print', `${provider.dropped_signals} signal(s) removed: the quoted line was not in the request.`));

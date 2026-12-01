@@ -756,6 +756,24 @@ class RenderTests(unittest.TestCase):
         self.assertNotIn("Nothing", render.attention_text(weak))
         self.assertIn("Nothing", render.attention_text({"attention": "low", "signals": []}))
 
+    @staticmethod
+    def _review(*types):
+        return {"provider": {"name": "Claude", "model": "claude-opus-5-5"}, "recording": {"live": False},
+                "source": {"kind": "file", "ref": "request.txt"}, "dropped_signals": [], "notice": "Notice.",
+                "analysis": {"attention": "medium", "looks_normal": [],
+                             "signals": [{"type": t, "excerpt": "quoted", "reason": "Why."} for t in types]}}
+
+    def test_context_signals_say_they_are_about_the_request_not_pressure(self):
+        note = "About the request, not pressure: check this person's history before granting it."
+        text = render.render_review(self._review("role_escalation_request"))
+        self.assertIn(note, text)
+        self.assertNotIn("pressure signal", text.lower())
+        both = render.render_review(self._review("role_escalation_request", "fast_access_without_history"))
+        self.assertEqual(both.count(note), 2)
+        self.assertEqual(render.CONTEXT_SIGNALS, {"role_escalation_request", "fast_access_without_history"})
+        for kind in set(signals.SIGNAL_TYPES) - render.CONTEXT_SIGNALS:
+            self.assertNotIn("not pressure", render.render_review(self._review(kind)), kind)
+
 
 OPENAI_FAKE = "sk-proj-FAKEopenaiKEYfortests0123456789abcdef"
 OPENROUTER_FAKE = "sk-or-v1-FAKEopenrouterKEY0123456789abcdef0123"

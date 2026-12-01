@@ -73,3 +73,6 @@ export const friendlyCapabilities = {
 };
 export const changeTitles = { move_secrets_to_environment: 'Put credentials behind another person’s approval', default_branch_ruleset: 'Require a review before changes land', tag_ruleset: 'Restrict release-tag creation', immutable_releases: 'Lock published release files' };
 export const signalTitles = { urgency_or_deadline_pressure: 'Deadline pressure', repeated_insistence: 'Repeated insistence', third_party_pressure_on_maintainer: 'Pressure from other participants', role_escalation_request: 'A request for broader access', fast_access_without_history: 'Access requested without visible contribution history', unreviewable_files: 'Files that are hard to review', move_off_public_channel: 'Moving the discussion out of public view' };
+// Signals about the shape of the request, not pressure: they ask the maintainer to look at the person's history.
+export const contextSignals = new Set(['role_escalation_request', 'fast_access_without_history']);
+export const CONTEXT_NOTE = 'About the request, not pressure: check this person’s history before granting it.';

@@ -431,6 +431,7 @@ dialog>.primary-button{margin-top:24px}
 .panel-signals{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .panel-signals li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;font-size:16px;border-top:1px solid var(--line);padding-top:7px}
 .signal-votes{font-size:14px;color:var(--text-3)}
+.signal-note{flex-basis:100%;font-size:14px;color:var(--text-2)}
 .panel-notice{display:grid;gap:2px;font-size:15px;line-height:1.5;color:var(--text-2);margin:12px 2px 0}
 .panel-notice span:last-child{color:var(--text);font-weight:600}
 .ai-cards-title{font-size:17px;font-weight:650;margin:20px 0 10px}
