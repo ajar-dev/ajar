@@ -21,13 +21,14 @@ LIMIT_USD = 40.0
 # Cache writes use the 5-minute rate (1.25x input). Thinking tokens are billed as output.
 PRICES = {
     "claude-opus-5-5": {"input": 4.00, "output": 20.00, "cache_write": 5.00, "cache_read": 0.20},
-    # OpenAI model page, checked 2026-11-11: promotional price until 2026-11-30 (standard: 5 / 30).
-    # Prompts over 272K input tokens cost more; ours are far below that.
-    "gpt-5.6-sol": {"input": 4.00, "output": 20.00, "cache_write": 5.00, "cache_read": 0.40},
-    # OpenRouter endpoints page, checked 2026-11-11: the highest standard rate among the allowed Google endpoints
-    # (Vertex us: 2.20 / 11; AI Studio and Vertex global: 2 / 10). Used only for the worst-case check; the cost
-    # actually charged is the one OpenRouter reports with each answer. Google doubles the price on 2026-12-01.
-    "google/gemini-4-argon": {"input": 2.20, "output": 11.00, "cache_write": 2.20, "cache_read": 0.11},
+    # Standard price since the promotion (4 / 20, OpenAI model page checked 2026-11-11) ended on 2026-11-30.
+    # Checked 2026-12-01 on the OpenRouter endpoints page of openai/gpt-5.6-sol, "openai" endpoint (OpenAI's own
+    # price): 5 / 30, cache write 6.25, cache read 0.50. Prompts over 272K input tokens cost more; ours are far below.
+    "gpt-5.6-sol": {"input": 5.00, "output": 30.00, "cache_write": 6.25, "cache_read": 0.50},
+    # The price cap sent to OpenRouter (providers.GEMINI_MAX_PRICE, 4.4 / 22 since 2026-12-01, when Google doubled
+    # the price to 4 / 20): the most an allowed endpoint may charge. Used only for the worst-case check; the cost
+    # actually charged is the one OpenRouter reports with each answer.
+    "google/gemini-4-argon": {"input": 4.40, "output": 22.00, "cache_write": 4.40, "cache_read": 0.22},
 }
 # One ledger per account. Claude keeps the original file; GPT and Gemini have prepaid US$ 5 each, and a run stops
 # before either passes US$ 4.

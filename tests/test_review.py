@@ -354,6 +354,16 @@ class SpendingTests(unittest.TestCase):
                  "cache_read_input_tokens": 1_000_000}
         self.assertAlmostEqual(call_cost("claude-opus-5-5", usage), 4 + 20 + 5 + 0.2)
         self.assertAlmostEqual(worst_case_cost("claude-opus-5-5", 2500, 16000), (1001 * 4 + 16000 * 20) / 1e6)
+        # GPT: the promotional price ended on 2026-11-30; standard 5 / 30, cache write 6.25, cache read 0.50.
+        self.assertAlmostEqual(call_cost("gpt-5.6-sol", usage), 5 + 30 + 6.25 + 0.5)
+
+    def test_gemini_worst_case_is_never_below_what_an_allowed_endpoint_may_charge(self):
+        # The worst-case check must use at least the price cap sent to OpenRouter (the most an allowed route may
+        # charge); with the old 2.2 / 11 table a call could cost twice the estimate after 2026-12-01.
+        cap = providers_mod.GEMINI_MAX_PRICE
+        self.assertAlmostEqual(worst_case_cost("google/gemini-4-argon", 2500, 16000),
+                               round((1001 * cap["prompt"] + 16000 * cap["completion"]) / 1e6, 6))
+        self.assertGreaterEqual(worst_case_cost("google/gemini-4-argon", 2500, 16000), (1001 * 4 + 16000 * 20) / 1e6)
 
     def test_stops_at_the_limit_without_calling(self):
         for total in (40.0, 41.5):
@@ -836,7 +846,20 @@ class NewProviderTests(unittest.TestCase):
         gpt, _ = self.gpt((200, openai_answer(GOOD, usage=(1200, 300, 200))))
         reply = gpt.complete(self.task)
         self.assertEqual((reply.ok, reply.usage["input_tokens"], reply.usage["cache_read_input_tokens"]), (True, 1000, 200))
-        self.assertEqual(call_cost("gpt-5.6-sol", reply.usage), round((1000 * 4 + 300 * 20 + 200 * 0.4) / 1e6, 6))
+        # standard price since the promotion ended on 2026-11-30: 5 input, 30 output, 0.50 cache read
+        self.assertEqual(call_cost("gpt-5.6-sol", reply.usage), round((1000 * 5 + 300 * 30 + 200 * 0.5) / 1e6, 6))
+
+    def test_gemini_price_cap_lets_the_standard_google_endpoints_serve(self):
+        # OpenRouter endpoints of google/gemini-4-argon on 2026-12-01: google-ai-studio and google-vertex/global at
+        # 4 / 20 per million tokens (Google doubled the price that day), the priority routes at 7.2 / 36. A cap
+        # below 4 / 20 leaves no allowed endpoint (OpenRouter answers 404); a cap at 7.2 / 36 lets priority in.
+        gem, post = self.gemini((200, openrouter_answer(GOOD)))
+        gem.complete(self.task)
+        cap = post.calls[0]["body"]["provider"]["max_price"]
+        self.assertTrue(cap["prompt"] >= 4.0 and cap["completion"] >= 20.0, cap)
+        self.assertTrue(cap["prompt"] < 7.2 and cap["completion"] < 36.0, cap)
+        self.assertLessEqual(cap["prompt"], 4.0 * 1.1 + 1e-9)  # small margin over the standard rate
+        self.assertLessEqual(cap["completion"], 20.0 * 1.1 + 1e-9)
 
     def test_another_model_or_upstream_is_not_analyzed(self):
         for provider, _ in (self.gpt((200, openai_answer(GOOD, model="gpt-5.6-mini"))),

@@ -362,7 +362,11 @@ class OpenAIProvider(_HttpJsonProvider):
 
 GEMINI_UPSTREAMS = ("google-ai-studio", "google-vertex")  # OpenRouter provider slugs allowed for Gemini
 GEMINI_SERVED_BY = ("Google AI Studio", "Google Vertex", "Google")  # names OpenRouter reports for them
-GEMINI_MAX_PRICE = {"prompt": 2.2, "completion": 11}  # US$/M tokens: keeps priority endpoints out
+# US$ per million tokens. OpenRouter endpoints page of google/gemini-4-argon, checked 2026-12-01 (Google doubled the
+# price that day): google-ai-studio and google-vertex/global 4 / 20; their priority routes 7.2 / 36. The cap is the
+# standard rate plus 10%: the standard endpoints can serve, priority stays out. The old cap (2.2 / 11, from the
+# 2 / 10 and 2.20 / 11 rates of 2026-11-11) left no endpoint that could serve, and OpenRouter answered HTTP 404.
+GEMINI_MAX_PRICE = {"prompt": 4.4, "completion": 22}
 
 
 class OpenRouterGeminiProvider(_HttpJsonProvider):
