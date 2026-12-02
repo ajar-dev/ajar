@@ -1,6 +1,6 @@
 # Ajar
 
-Before an open source maintainer gives someone access, Ajar shows what each GitHub role could actually do in that repository, recommends the smallest role and the protections to add first, and uses AI to point out pressure patterns in the access request, without judging the person.
+Before an open source maintainer gives someone access, Ajar shows what each GitHub role could actually do in that repository, recommends the smallest role and the protections to add first, and uses AI to point out patterns seen in past takeovers in the access request, without judging the person.
 
 ## The problem
 

@@ -1,5 +1,5 @@
 import { element } from './report.js';
-import { signalTitles, contextSignals, CONTEXT_NOTE } from './analysis.js';
+import { signalTitles, signalNotes } from './analysis.js';
 let dataPromise;
 // The site's AI results: web/site/data/panel.json, built by tools/build_site_panel.py from the saved
 // 3-AI panel. Nothing here calls an AI.
@@ -70,7 +70,7 @@ function panelResult(record) {
     for (const s of signals) {
       const li = element('li'); li.dataset.type = s.type;
       li.append(element('strong', '', signalTitles[s.type] || 'Pattern worth reviewing'), element('span', 'signal-votes', `${s.providers.length} of 3 AIs · ${s.providers.map(p => shortNames[p] || p).join(', ')}`));
-      if (contextSignals.has(s.type)) li.append(element('span', 'signal-note', CONTEXT_NOTE));
+      if (signalNotes[s.type]) li.append(element('span', 'signal-note', signalNotes[s.type]));
       list.append(li);
     }
     box.append(list);

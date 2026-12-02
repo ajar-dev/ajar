@@ -11,10 +11,15 @@ ATTENTION_TEXT = {
     "medium": "MEDIUM. Parts of this request deserve your attention.",
     "high": "HIGH. This request deserves your attention.",
 }
-# Signals about the shape of the request, not pressure: they ask the maintainer to look at the person's history.
+# A short next step under the signals that are not pressure. Pressure signals get no note.
 # Only the text shown changes; the signal names and the prompt stay as they are.
-CONTEXT_SIGNALS = frozenset({"role_escalation_request", "fast_access_without_history"})
-CONTEXT_NOTE = "About the request, not pressure: check this person's history before granting it."
+HISTORY_NOTE = "About the request itself: check this person's history before granting it."
+SIGNAL_NOTES = {
+    "role_escalation_request": HISTORY_NOTE,
+    "fast_access_without_history": HISTORY_NOTE,
+    "unreviewable_files": "About the files: ask for a version you can review before merging.",
+    "move_off_public_channel": "Ask to keep the discussion in public.",
+}
 
 
 def attention_text(analysis: dict) -> str:
@@ -41,8 +46,8 @@ def render_review(result: dict) -> str:
             lines.append(f"  - {SIGNAL_TYPES[signal['type']]}")
             lines += _wrap(f"\"{signal['excerpt']}\"", "      ")
             lines += _wrap(signal["reason"], "      ")
-            if signal["type"] in CONTEXT_SIGNALS:
-                lines += _wrap(CONTEXT_NOTE, "      ")
+            if signal["type"] in SIGNAL_NOTES:
+                lines += _wrap(SIGNAL_NOTES[signal["type"]], "      ")
     else:
         lines.append("No takeover patterns found in the request.")
     if analysis["looks_normal"]:

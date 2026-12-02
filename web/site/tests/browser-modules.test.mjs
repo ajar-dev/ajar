@@ -113,6 +113,13 @@ test('the about, example and history dialogs open without errors', async () => {
 });
 
 const levels = { low: 'Low', medium: 'Medium', high: 'High' };
+// Pressure signals (deadline, insistence, other participants) get no note.
+const HISTORY_NOTE = 'About the request itself: check this person’s history before granting it.';
+const expectedNotes = {
+  role_escalation_request: HISTORY_NOTE, fast_access_without_history: HISTORY_NOTE,
+  unreviewable_files: 'About the files: ask for a version you can review before merging.',
+  move_off_public_channel: 'Ask to keep the discussion in public.',
+};
 function checkPanel(record, label) {
   const content = page.$('examples-content');
   const result = content.querySelector('.panel-result');
@@ -122,10 +129,9 @@ function checkPanel(record, label) {
   const same = Object.values(record.attention_votes).filter(v => v === record.verdict).length;
   assert.equal(result.querySelector('.panel-votes').textContent, `${same} of 3 AIs gave ${levels[record.verdict]}.`, label);
   assert.deepEqual(result.querySelectorAll('.panel-signals li').map(li => li.dataset.type), record.signals.map(s => s.type), label);
-  const context = new Set(['role_escalation_request', 'fast_access_without_history']);
   for (const li of result.querySelectorAll('.panel-signals li')) {
     const note = li.querySelector('.signal-note');
-    if (context.has(li.dataset.type)) assert.equal(note?.textContent, 'About the request, not pressure: check this person’s history before granting it.', `${label} ${li.dataset.type}`);
+    if (expectedNotes[li.dataset.type]) assert.equal(note?.textContent, expectedNotes[li.dataset.type], `${label} ${li.dataset.type}`);
     else assert.equal(note, null, `${label} ${li.dataset.type}`);
   }
   assert.doesNotMatch(content.textContent, /pressure signal/i, label);
@@ -167,7 +173,7 @@ test('the XZ replay shows the panel for each saved 2022 analysis', async () => {
   page.$('examples-dialog').close();
 });
 
-test('a medium result with only a request for broader access says it is not pressure', async () => {
+test('a medium result with only a request for broader access asks to check the history', async () => {
   const { panelReview } = await import('../js/examples.js');
   const vote = { id: 'claude', name: 'Claude Opus 5.5', model_requested: 'claude-opus-5-5', answered_by: 'claude-opus-5-5', status: 'analyzed', attention: 'medium', looks_normal: [],
     signals: [{ type: 'role_escalation_request', excerpt: 'Could I get write access?', reason: 'Asks for a broader role.' }] };
@@ -178,10 +184,12 @@ test('a medium result with only a request for broader access says it is not pres
   const box = panelReview(record);
   const li = box.querySelector('.panel-signals li');
   assert.equal(li.querySelector('strong').textContent, 'A request for broader access');
-  assert.equal(li.querySelector('.signal-note').textContent, 'About the request, not pressure: check this person’s history before granting it.');
+  assert.equal(li.querySelector('.signal-note').textContent, HISTORY_NOTE);
   assert.equal(box.querySelector('.panel-result .attention').textContent, 'Review attention: Medium');
   assert.equal(box.querySelectorAll('.ai-none').map(p => p.textContent).join(), 'No signals.');
-  assert.doesNotMatch(box.textContent, /pressure signal/i);
+  assert.doesNotMatch(box.textContent, /pressure/i);
+  const files = panelReview({ ...record, signals: [{ type: 'unreviewable_files', providers: ['claude', 'gpt'] }, { type: 'urgency_or_deadline_pressure', providers: ['claude', 'gpt'] }] });
+  assert.deepEqual(files.querySelectorAll('.panel-signals li').map(l => l.querySelector('.signal-note')?.textContent ?? null), ['About the files: ask for a version you can review before merging.', null]);
   const empty = panelReview({ ...record, verdict: 'low', signals: [] });
   assert.equal(empty.querySelector('.empty-note').textContent, 'No signal got at least 2 votes. That is not a guarantee.');
 });

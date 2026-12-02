@@ -763,16 +763,22 @@ class RenderTests(unittest.TestCase):
                 "analysis": {"attention": "medium", "looks_normal": [],
                              "signals": [{"type": t, "excerpt": "quoted", "reason": "Why."} for t in types]}}
 
-    def test_context_signals_say_they_are_about_the_request_not_pressure(self):
-        note = "About the request, not pressure: check this person's history before granting it."
+    def test_signals_that_are_not_pressure_carry_a_short_next_step(self):
+        history = "About the request itself: check this person's history before granting it."
         text = render.render_review(self._review("role_escalation_request"))
-        self.assertIn(note, text)
-        self.assertNotIn("pressure signal", text.lower())
+        self.assertIn(history, text)
+        self.assertNotIn("pressure", text.lower())
         both = render.render_review(self._review("role_escalation_request", "fast_access_without_history"))
-        self.assertEqual(both.count(note), 2)
-        self.assertEqual(render.CONTEXT_SIGNALS, {"role_escalation_request", "fast_access_without_history"})
-        for kind in set(signals.SIGNAL_TYPES) - render.CONTEXT_SIGNALS:
-            self.assertNotIn("not pressure", render.render_review(self._review(kind)), kind)
+        self.assertEqual(both.count(history), 2)
+        self.assertIn("About the files: ask for a version you can review before merging.",
+                      render.render_review(self._review("unreviewable_files")))
+        self.assertIn("Ask to keep the discussion in public.",
+                      render.render_review(self._review("move_off_public_channel")))
+        pressure = {"urgency_or_deadline_pressure", "repeated_insistence", "third_party_pressure_on_maintainer"}
+        self.assertEqual(set(render.SIGNAL_NOTES), set(signals.SIGNAL_TYPES) - pressure)
+        for kind in pressure:
+            out = render.render_review(self._review(kind))
+            self.assertFalse(any(note in out for note in render.SIGNAL_NOTES.values()), kind)
 
 
 OPENAI_FAKE = "sk-proj-FAKEopenaiKEYfortests0123456789abcdef"
