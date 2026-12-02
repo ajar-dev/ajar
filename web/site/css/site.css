@@ -428,6 +428,7 @@ dialog>.primary-button{margin-top:24px}
 .attention[data-level=medium]{background:#f2b45a;color:var(--on-amber)}
 .attention[data-level=low]{background:#d9eadc;color:#2c5a3a}
 .panel-votes{font-size:16px;font-weight:600;margin:0 0 8px}
+.panel-note{font-size:16px;line-height:1.6;color:var(--text-2);margin:0 0 8px}
 .panel-signals{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .panel-signals li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;font-size:16px;border-top:1px solid var(--line);padding-top:7px}
 .signal-votes{font-size:14px;color:var(--text-3)}

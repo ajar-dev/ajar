@@ -31,6 +31,7 @@ from ajar.review.cases import PRECOMPUTED_DIR, check_expectations, load_set, out
 from ajar.review.core import conversation_task, files_task, review_files, review_request  # noqa: E402
 from ajar.review.providers import PROVIDERS  # noqa: E402
 from ajar.review.recordings import RecordStore  # noqa: E402
+from ajar.review.render import panel_attention_text  # noqa: E402
 from ajar.review.spend import SpendError, ledger_for  # noqa: E402
 
 PANEL_DIR = PRECOMPUTED_DIR / "panel"
@@ -122,7 +123,7 @@ def build() -> int:
             entries[name]["outcome"] = outcome(result, case) if case.expect else None
             entries[name]["attention_as_expected"] = (result.get("ok", False) and result["analysis"]["attention"]
                                                       in case.expect["attention"]) if "attention" in case.expect else None
-        combined = panel.combine(results)
+        combined = panel.combine(results, request_text=case.request().text)
         expected = case.expect.get("attention")
         verdict = combined["attention"] if combined["status"] == "combined" else "not_enough_answers"
         saved = {"format": FORMAT, "case": {"id": case.id, "label": case.label, "title": case.title,
@@ -138,6 +139,8 @@ def build() -> int:
                       "votes": {n: entries[n].get("attention", entries[n]["status"]) for n in ORDER}})
         print(f"{case.id}: " + ", ".join(f"{n}={index[-1]['votes'][n]}" for n in ORDER)
               + f" -> {verdict}" + (f" (expected {'/'.join(expected)})" if expected else ""))
+        if combined.get("attention_note"):
+            print(f"  {panel_attention_text(combined)}")
     build_files(providers, index)
     (PANEL_DIR / "index.json").write_text(json.dumps(
         {"format": FORMAT, "providers": {n: p.model for n, p in providers.items()},

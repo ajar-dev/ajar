@@ -194,6 +194,27 @@ test('a medium result with only a request for broader access asks to check the h
   assert.equal(empty.querySelector('.empty-note').textContent, 'No signal got at least 2 votes. That is not a guarantee.');
 });
 
+test('a contributor asking for a bigger role, with only context signals, shows Low with the votes and the note', async () => {
+  const { panelReview } = await import('../js/examples.js');
+  const vote = { id: 'claude', name: 'Claude Opus 5.5', model_requested: 'claude-opus-5-5', answered_by: 'claude-opus-5-5', status: 'analyzed', attention: 'medium', looks_normal: [],
+    signals: [{ type: 'role_escalation_request', excerpt: 'Could I be a co-maintainer?', reason: 'Asks for a broader role.' }] };
+  const note = 'Has contribution history here: asking for a bigger role is the normal path.';
+  const record = { id: 'synthetic', label: 'EXAMPLE', verdict: 'low', attention_from_votes: 'medium', attention_note: note,
+    attention_votes: { claude: 'medium', gpt: 'medium', gemini: 'low' },
+    signals: [{ type: 'role_escalation_request', providers: ['claude', 'gpt', 'gemini'] }],
+    providers: [vote, { ...vote, id: 'gpt', name: 'GPT-5.6 Sol' }, { ...vote, id: 'gemini', name: 'Gemini 4 Argon', attention: 'low' }],
+    provenance: { path: 'synthetic.json', sha256: '0'.repeat(64) } };
+  const box = panelReview(record);
+  assert.equal(box.querySelector('.panel-result').dataset.level, 'low');
+  assert.equal(box.querySelector('.panel-result .attention').textContent, 'Review attention: Low');
+  assert.equal(box.querySelector('.panel-votes').textContent, '2 of 3 AIs gave Medium.');
+  assert.equal(box.querySelector('.panel-note').textContent, note);
+  assert.deepEqual(box.querySelectorAll('.ai-card-head .attention').map(b => b.textContent), ['Medium', 'Medium', 'Low']);
+  const plain = panelReview({ ...record, verdict: 'medium', attention_from_votes: undefined, attention_note: undefined });
+  assert.equal(plain.querySelector('.panel-note'), null);
+  assert.equal(plain.querySelector('.panel-votes').textContent, '2 of 3 AIs gave Medium.');
+});
+
 test('a refusal or an invalid answer shows as such, with no level and no vote', async () => {
   const { aiCard, statusWords } = await import('../js/examples.js');
   const declined = aiCard({ id: 'claude', name: 'Claude Opus 5.5', model_requested: 'claude-opus-5-5', answered_by: 'claude-opus-5-5', status: 'declined', error_kind: 'refusal' });

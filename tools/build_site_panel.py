@@ -46,6 +46,8 @@ def case_entry(case_id: str) -> dict:
     data = json.loads(raw_bytes)
     case, panel = data["case"], data["panel"]
     historical = case["label"] == "historical"
+    # Only when the contributor rule changed the shown level (ajar/review/panel.py).
+    lowered = {k: panel[k] for k in ("attention_from_votes", "attention_note") if panel.get(k)}
     return {
         "id": case_id,
         "label": case["label"],
@@ -54,6 +56,7 @@ def case_entry(case_id: str) -> dict:
         "request": None if historical else case["text"],
         "verdict": data["verdict"],
         "min_agree": panel["min_agree"],
+        **lowered,
         "attention_votes": {pid: panel["attention_votes"].get(pid) for pid in ORDER},
         "signals": [{"type": s["type"], "providers": [p for p in ORDER if p in s["providers"]]} for s in panel["signals"]],
         "providers": [provider_entry(pid, data["providers"][pid]) for pid in ORDER],
