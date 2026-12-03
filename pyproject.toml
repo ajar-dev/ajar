@@ -44,6 +44,10 @@ ajar = "ajar.cli:main"
 [tool.setuptools]
 packages = ["ajar", "ajar.review", "ajar.server"]
 
+# The recorded reads behind `ajar demo` (no network, no token).
+[tool.setuptools.package-data]
+ajar = ["demo_data/*.json"]
+
 [tool.setuptools.dynamic]
 version = { attr = "ajar.__version__" }
 

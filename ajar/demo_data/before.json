@@ -1,0 +1,131 @@
+{
+ "actions": {
+  "enabled": true,
+  "endpoint": "GET /repos/ajar-dev/demo-sandbox/actions/permissions"
+ },
+ "collected_at": "2026-11-29T22:18:07Z",
+ "default_branch": {
+  "active_rules": [],
+  "endpoint": "GET /repos/ajar-dev/demo-sandbox/branches/main",
+  "name": "main",
+  "protected": false,
+  "protection": null,
+  "rules_endpoint": "GET /repos/ajar-dev/demo-sandbox/rules/branches/main"
+ },
+ "environments": [
+  {
+   "branch_patterns": null,
+   "branch_policy": null,
+   "can_admins_bypass": true,
+   "endpoint": "GET /repos/ajar-dev/demo-sandbox/environments",
+   "name": "release",
+   "prevent_self_review": false,
+   "reviewers": [],
+   "secrets": [
+    "DEMO_PUBLISH_TOKEN"
+   ],
+   "wait_timer": 0
+  }
+ ],
+ "immutable_releases": {
+  "enabled": false,
+  "endpoint": "GET /repos/ajar-dev/demo-sandbox/immutable-releases",
+  "enforced_by_owner": false
+ },
+ "org_secrets": [],
+ "releases": {
+  "count": 0,
+  "endpoint": "GET /repos/ajar-dev/demo-sandbox/releases",
+  "mutable": 0
+ },
+ "repo": {
+  "allow_forking": true,
+  "archived": false,
+  "default_branch": "main",
+  "endpoint": "GET /repos/ajar-dev/demo-sandbox",
+  "full_name": "ajar-dev/demo-sandbox",
+  "owner_type": "Organization",
+  "visibility": "public"
+ },
+ "repo_secrets": [],
+ "rulesets": [],
+ "tags": {
+  "any": false,
+  "endpoint": "GET /repos/ajar-dev/demo-sandbox/tags"
+ },
+ "unread": [],
+ "workflows": [
+  {
+   "all_secrets_lines": [],
+   "all_secrets_refs": [],
+   "github_token_lines": [],
+   "jobs": [
+    {
+     "end_line": 17,
+     "environment": null,
+     "environment_dynamic": false,
+     "environment_line": null,
+     "id": "check",
+     "line": 11,
+     "oidc_line": null,
+     "secrets_inherit_line": null,
+     "uses": null
+    }
+   ],
+   "name": "CI",
+   "parse_error": null,
+   "path": ".github/workflows/ci.yml",
+   "secret_refs": [],
+   "state": "active",
+   "triggers": [
+    {
+     "event": "push",
+     "line": 4
+    },
+    {
+     "event": "pull_request",
+     "line": 5
+    }
+   ]
+  },
+  {
+   "all_secrets_lines": [],
+   "all_secrets_refs": [],
+   "github_token_lines": [],
+   "jobs": [
+    {
+     "end_line": 20,
+     "environment": "release",
+     "environment_dynamic": false,
+     "environment_line": 14,
+     "id": "publish",
+     "line": 12,
+     "oidc_line": null,
+     "secrets_inherit_line": null,
+     "uses": null
+    }
+   ],
+   "name": "Release",
+   "parse_error": null,
+   "path": ".github/workflows/release.yml",
+   "secret_refs": [
+    {
+     "job": "publish",
+     "line": 16,
+     "name": "DEMO_PUBLISH_TOKEN"
+    }
+   ],
+   "state": "active",
+   "triggers": [
+    {
+     "event": "push",
+     "line": 4,
+     "tags": [
+      "v*"
+     ],
+     "tags_line": 6
+    }
+   ]
+  }
+ ]
+}

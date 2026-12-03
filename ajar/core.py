@@ -47,7 +47,7 @@ def failure_from_api(result: ApiResult, repo: str | None, get=gh_get, access: st
         when = f" Try again after {time.strftime('%H:%M UTC', time.gmtime(reset))}." if reset else " Try again later."
         if access == "anonymous":
             return KIND_RATE, (f"GitHub's limit for reads with no login (60 per hour) is used up.{when[:-1]}, or "
-                               f"{LOGIN_HINT} for 5,000 per hour. {NO_VERDICT}"), EXIT_RATE
+                               f"{LOGIN_HINT} for 5,000 per hour. 'ajar demo' works offline. {NO_VERDICT}"), EXIT_RATE
         return KIND_RATE, f"GitHub API rate limit reached.{when} {NO_VERDICT}", EXIT_RATE
     if result.kind == KIND_NETWORK:
         return KIND_NETWORK, f"Could not reach the GitHub API. Check your connection and try again. {NO_VERDICT}", EXIT_NETWORK

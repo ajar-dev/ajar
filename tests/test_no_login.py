@@ -221,6 +221,7 @@ class AnonymousCheckTests(unittest.TestCase):
             self.assertIn("(60 per hour) is used up", error["message"])
             self.assertIn("gh auth login (or set GITHUB_TOKEN)", error["message"])
             self.assertIn("08:00 UTC", error["message"])
+            self.assertIn("'ajar demo' works offline", error["message"])
 
     def test_with_gh_a_limit_still_stops_the_read(self):
         get, _ = anonymous("demo-autorelease", budget=4)

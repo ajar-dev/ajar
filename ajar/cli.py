@@ -30,7 +30,7 @@ def _parser() -> argparse.ArgumentParser:
                                      "GitHub role can effectively do. check and review only read; apply and undo "
                                      "change settings only after you type the confirmation.")
     parser.add_argument("--version", action="version", version=__version__)
-    commands = parser.add_subparsers(dest="command", required=True, metavar="{check,review,apply,undo}")
+    commands = parser.add_subparsers(dest="command", required=True, metavar="{check,demo,review,apply,undo}")
     check = commands.add_parser("check", help="report roles, recommendation, protections and what could not be read",
                                 description="Report what each role can do in OWNER/REPO, the smallest role for the "
                                 "intent, the protections that reduce its risk, and what could not be read.")
@@ -42,6 +42,11 @@ def _parser() -> argparse.ArgumentParser:
                       help="print the full report, with the evidence (file:line, endpoints, docs) behind each line")
     form.add_argument("--json", action="store_true", help="print the complete result as JSON (see docs/json-output.md)")
     check.add_argument("--snapshot", metavar="FILE", help="analyze a saved snapshot instead of calling GitHub")
+    demo = commands.add_parser("demo", help="the check before and after the fix, from recorded data (no network, no token)",
+                               description="Show what check prints for the sandbox demo repository, where write reaches the "
+                               "release secret, and then for the same repository after ajar apply added the "
+                               "protections. Uses two recorded reads shipped with the package: no network, no token.")
+    demo.add_argument("--details", action="store_true", help="print the full reports, as check --details does")
     review = commands.add_parser(
         "review", help="point out takeover patterns in a conversation that asks for access (AI)",
         description="Read the conversation in which someone asks for access and point out patterns seen in past "
@@ -217,7 +222,20 @@ def _run_undo(args) -> int:
     return ap.EXIT_WRITE_FAILED if record.get("undo_failed") else EXIT_OK
 
 
+def _run_demo(args) -> int:
+    from . import demo
+    print(demo.banner(_prog()))
+    for command, result in demo.results(_prog()):
+        print()
+        name = demo.repo()
+        print(command.replace(" check " + name, " check " + name + (" --details" if args.details else ""), 1))
+        print(render_check(result) if args.details else render_short(result))
+    return EXIT_OK
+
+
 def _run(args) -> int:
+    if args.command == "demo":
+        return _run_demo(args)
     if args.command == "review":
         return _run_review(args)
     if args.command == "apply":
