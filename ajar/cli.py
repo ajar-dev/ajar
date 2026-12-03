@@ -225,11 +225,12 @@ def _run_undo(args) -> int:
 def _run_demo(args) -> int:
     from . import demo
     print(demo.banner(_prog()))
+    render = render_check if args.details else render_short
     for command, result in demo.results(_prog()):
         print()
         name = demo.repo()
         print(command.replace(" check " + name, " check " + name + (" --details" if args.details else ""), 1))
-        print(render_check(result) if args.details else render_short(result))
+        print(render(result))
     return EXIT_OK
 
 
