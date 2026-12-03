@@ -470,69 +470,6 @@ class PanelTests(unittest.TestCase):
         self.assertEqual(verdict({"claude": "not_flagged", "gpt": "not_flagged", "gemini": "flagged"}),
                          {"verdict": "not_flagged", "analyzed_by": 3, "needs_review": False})
 
-    @staticmethod
-    def _thread(association):
-        return ("Source: GitHub issue in acme-demo/tinyparse\nTitle: Offering to help\n\n"
-                f"--- Participant 1 (opened it; association with the project: {association}; 2026-10-21) ---\n"
-                "Could I be added as a co-maintainer for the sandbox part?\n\n"
-                "--- Participant 2 (comment; association with the project: owner; 2026-10-22) ---\nLet me think.")
-
-    def _context_only(self, **kwargs):
-        return panel.combine([self._result("claude", "medium", "role_escalation_request", "fast_access_without_history"),
-                              self._result("gpt", "medium", "role_escalation_request"),
-                              self._result("gemini", "low", "role_escalation_request")], **kwargs)
-
-    def test_context_only_from_a_contributor_is_shown_low_with_the_votes_kept(self):
-        note = "Has contribution history here: asking for a bigger role is the normal path."
-        for association in ("contributor", "member", "collaborator", "owner"):
-            combined = self._context_only(request_text=self._thread(association))
-            self.assertEqual(combined["attention"], "low", association)
-            self.assertEqual((combined["attention_from_votes"], combined["attention_note"]), ("medium", note))
-            self.assertEqual(combined["attention_votes"], {"claude": "medium", "gpt": "medium", "gemini": "low"})
-            self.assertEqual([s["type"] for s in combined["signals"]], ["role_escalation_request"])
-            self.assertEqual(render.panel_attention_text(combined), f"LOW (2 of 3 AIs gave MEDIUM). {note}")
-
-    def test_context_only_without_project_history_stays_medium(self):
-        # self._thread("none") also has an owner answering: only the person who wrote first counts.
-        for text in (self._thread("none"), self._thread("first time contributor"), self._thread("first timer"),
-                     "Hi, could I be added as a co-maintainer?", None):
-            combined = self._context_only(request_text=text)
-            self.assertEqual(combined["attention"], "medium", text)
-            self.assertNotIn("attention_note", combined)
-            self.assertEqual(render.panel_attention_text(combined), "MEDIUM")
-
-    def test_any_pressure_keeps_the_level_the_votes_gave(self):
-        text = self._thread("contributor")
-        agreed = panel.combine([self._result("claude", "medium", "role_escalation_request", "repeated_insistence"),
-                                self._result("gpt", "medium", "role_escalation_request", "repeated_insistence"),
-                                self._result("gemini", "medium", "role_escalation_request")], request_text=text)
-        alone = panel.combine([self._result("claude", "medium", "role_escalation_request", "urgency_or_deadline_pressure"),
-                               self._result("gpt", "medium", "role_escalation_request", "third_party_pressure_on_maintainer"),
-                               self._result("gemini", "low", "role_escalation_request")], request_text=text)
-        files = panel.combine([self._result("claude", "medium", "role_escalation_request", "unreviewable_files"),
-                               self._result("gpt", "medium", "role_escalation_request", "unreviewable_files"),
-                               self._result("gemini", "low")], request_text=text)
-        high = panel.combine([self._result("claude", "high", "role_escalation_request"),
-                              self._result("gpt", "high", "role_escalation_request"),
-                              self._result("gemini", "medium", "role_escalation_request")], request_text=text)
-        nothing = panel.combine([self._result("claude", "medium"), self._result("gpt", "medium"),
-                                 self._result("gemini", "low")], request_text=text)
-        for name, combined, level in (("agreed pressure", agreed, "medium"), ("one AI's pressure", alone, "medium"),
-                                      ("files", files, "medium"), ("high", high, "high"), ("no signal", nothing, "medium")):
-            self.assertEqual(combined["attention"], level, name)
-            self.assertNotIn("attention_from_votes", combined, name)
-
-    def test_xz_threads_stay_high_and_the_ambiguous_example_stays_medium(self):
-        built = [providers_mod.PROVIDERS[n]() for n in ("claude", "gpt", "gemini")]
-        cases = {c.id: c for c in load_cases() + load_cases(cases_mod.HARD_CASES_DIR)}
-        for case_id, level in (("xz-2022-both-threads", "high"), ("xz-2022-java-thread", "high"),
-                               ("xz-2022-patch-thread", "high"), ("example-ambiguous-co-maintainer", "medium")):
-            request = cases[case_id].request()
-            combined = panel.combine([core.review_request(request, p, live=False) for p in built],
-                                     request_text=request.text)
-            self.assertEqual(combined["attention"], level, case_id)
-            self.assertNotIn("attention_note", combined, case_id)
-
     def test_one_provider_is_not_a_panel(self):
         combined = panel.combine([self._result("claude", "high", "repeated_insistence"), {"ok": False}])
         self.assertEqual((combined["status"], combined["signals"], combined["attention"]), ("not_enough_answers", [], None))
@@ -1030,7 +967,7 @@ class PanelResultTests(unittest.TestCase):
                 if result["ok"]:
                     self.assertEqual(entry["attention"], result["analysis"]["attention"])
                     self.assertEqual(entry["answered_by"], result["provider"]["answered_by"])
-            combined = panel.combine(results, request_text=case.request().text)
+            combined = panel.combine(results)
             self.assertEqual(saved["panel"], combined, case.id)
             self.assertEqual(saved["verdict"], combined["attention"] if combined["status"] == "combined"
                              else "not_enough_answers")

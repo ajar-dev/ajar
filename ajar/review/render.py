@@ -28,19 +28,6 @@ def attention_text(analysis: dict) -> str:
     return ATTENTION_TEXT[analysis["attention"]]
 
 
-def panel_attention_text(combined: dict) -> str:
-    """The combined level of the 3-AI panel, with the note when the contributor rule changed it."""
-    if combined.get("status") != "combined":
-        return "Not enough answers: nothing is combined."
-    level = combined["attention"]
-    text = level.upper() if level in ATTENTION_TEXT else "NO AGREEMENT"
-    if combined.get("attention_from_votes"):
-        same = sum(1 for v in combined["attention_votes"].values() if v == combined["attention_from_votes"])
-        text += (f" ({same} of {len(combined['attention_votes'])} AIs gave {combined['attention_from_votes'].upper()})."
-                 f" {combined['attention_note']}")
-    return sanitize(text)
-
-
 def _wrap(text: str, indent: str, first: str | None = None) -> list[str]:
     first = indent if first is None else first
     return textwrap.wrap(sanitize(text), width=100, initial_indent=first, subsequent_indent=indent) or [first]

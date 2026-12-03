@@ -50,11 +50,9 @@ function levelBadge(level, prefix = '') {
 }
 function voteLine(record) {
   const votes = record.attention_votes || {}, ids = Object.keys(votes), total = ids.length || 3;
-  // When the contributor rule lowered the shown level, the line still says what the votes gave.
-  const voted = record.attention_from_votes || record.verdict;
-  if (levelWords[voted]) {
-    const same = ids.filter(id => votes[id] === voted).length;
-    return `${same} of ${total} AIs gave ${levelWords[voted]}.`;
+  if (levelWords[record.verdict]) {
+    const same = ids.filter(id => votes[id] === record.verdict).length;
+    return `${same} of ${total} AIs gave ${levelWords[record.verdict]}.`;
   }
   if (record.verdict === 'no_agreement') return `No level got 2 votes: ${ids.map(id => `${shortNames[id] || id} ${verdictWords[votes[id]] || 'did not analyze'}`).join(', ')}.`;
   return 'Fewer than 2 AIs analyzed this request, so nothing is combined.';
@@ -66,7 +64,6 @@ function panelResult(record) {
   const label = element('span', 'case-label', record.label);
   head.append(element('h4', '', 'Panel result'), label, levelBadge(record.verdict, 'Review attention: '));
   box.append(head, element('p', 'panel-votes', voteLine(record)));
-  if (record.attention_note) box.append(element('p', 'panel-note', record.attention_note));
   const signals = record.signals || [];
   if (signals.length) {
     const list = element('ul', 'panel-signals');
