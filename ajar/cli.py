@@ -1,4 +1,5 @@
-"""Command line: `check OWNER/REPO` (reads only, through `gh api`), `review`, and `apply`/`undo`, which write
+"""Command line: `check OWNER/REPO` (reads only: through `gh api`, or, without gh's login, GitHub's REST API with
+a token variable or with no token; see ajar/access.py), `review`, and `apply`/`undo`, which write
 only after the maintainer types the exact confirmation, and only what the plan shows.
 
 The command name comes from how it was invoked, so `[project.scripts]` in pyproject.toml is
@@ -230,8 +231,13 @@ def _run(args) -> int:
             return _emit_error(args, "bad_snapshot", f"Could not load snapshot {args.snapshot}: {exc}", EXIT_USAGE)
         result = check_snapshot(snapshot, args.intent, args.repo)
     else:
+        from .access import pick
         show_progress = not args.json and sys.stderr.isatty()
-        result = check_repository(args.repo, args.intent, on_read_start=_progress if show_progress else None)
+        access = pick()
+        if access.note:
+            print(sanitize(access.note), file=sys.stderr)
+        result = check_repository(args.repo, args.intent, get=access.get,
+                                  on_read_start=_progress if show_progress else None, access=access.mode)
     if not result["ok"]:
         error = result["error"]
         if args.json:

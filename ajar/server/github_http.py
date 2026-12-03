@@ -1,5 +1,7 @@
-"""Read-only GitHub REST client for the web server, with a token from the environment.
+"""Read-only GitHub REST client, with a token from the environment or with no token at all.
 
+Used by the web server (always with its token) and by the command line when gh is missing or not logged
+in (`GITHUB_TOKEN` / `GH_TOKEN` if set, otherwise anonymous: GitHub allows 60 requests per hour per IP).
 It returns the same `ApiResult` as `ajar.api.gh_get`, so the core runs unchanged. The token is
 sent only to https://api.github.com and never appears in a result, an error or a log line.
 """
@@ -47,11 +49,15 @@ def _clean(text: str, token: str) -> str:
 class TokenGet:
     """`get(path, paginate=False, timeout=None) -> ApiResult`, the interface the core expects."""
 
-    def __init__(self, token: str, deadline: float | None = None, opener=_OPENER, clock=time.monotonic):
-        self._token = token
+    def __init__(self, token: str | None, deadline: float | None = None, opener=_OPENER, clock=time.monotonic,
+                 user_agent: str = "ajar-server", rejected: str = "the server's GitHub token was rejected"):
+        self._token = token or ""  # empty: anonymous requests
         self._deadline = deadline
         self._opener = opener
         self._clock = clock
+        self._user_agent = user_agent
+        self._rejected = rejected
+        self.requests = 0  # HTTP requests sent (each page counts)
 
     def _remaining(self) -> float:
         if self._deadline is None:
@@ -67,12 +73,12 @@ class TokenGet:
             parts = urlsplit(url)
             if parts.scheme != "https" or parts.hostname != API_HOST:
                 raise ValueError("refusing to send the token outside api.github.com")
-            request = urllib.request.Request(url, method="GET", headers={
-                "Accept": "application/vnd.github+json",
-                "Authorization": f"Bearer {self._token}",
-                "User-Agent": "ajar-server",
-                "X-GitHub-Api-Version": "2022-11-28",
-            })
+            headers = {"Accept": "application/vnd.github+json", "User-Agent": self._user_agent,
+                       "X-GitHub-Api-Version": "2022-11-28"}
+            if self._token:
+                headers["Authorization"] = f"Bearer {self._token}"
+            request = urllib.request.Request(url, method="GET", headers=headers)
+            self.requests += 1
             try:
                 with self._opener.open(request, timeout=self._remaining()) as response:
                     return response.status, response.headers, response.read(MAX_BYTES + 1)
@@ -94,9 +100,11 @@ class TokenGet:
         # header counts too. Any limit is a stop, never an item that "could not be read".
         retry_after = headers.get("Retry-After") if headers else None
         if status == 429 or (status == 403 and (_RATE_TEXT.search(message) or remaining == "0" or retry_after)):
-            return ApiResult(endpoint, False, status=status, kind=KIND_RATE, error="GitHub API rate limit reached")
-        if status == 401:
-            return ApiResult(endpoint, False, status=status, kind=KIND_AUTH, error="the server's GitHub token was rejected")
+            reset = headers.get("X-RateLimit-Reset") if headers else None
+            return ApiResult(endpoint, False, status=status, kind=KIND_RATE, error="GitHub API rate limit reached",
+                             data={"reset": int(reset)} if reset and str(reset).isdigit() else None)
+        if status == 401 and self._token:
+            return ApiResult(endpoint, False, status=status, kind=KIND_AUTH, error=self._rejected)
         text = f"{message} (HTTP {status})" if message else f"HTTP {status}"
         return ApiResult(endpoint, False, status=status, error=_clean(text, self._token))
 

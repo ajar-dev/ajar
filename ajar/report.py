@@ -11,7 +11,8 @@ STATUS = {"yes": "YES", "no": "NO", "gated": "NEEDS APPROVAL", "unknown": "UNKNO
 NEEDS_ADMIN = "needs admin to read"
 ASSUMPTION_TEXT = {ACTIONS_ASSUMPTION: "assumes Actions is on (not read)"}  # --details only, next to the status
 NOT_ON_PLAN = "not available on this GitHub plan"
-REASON_TEXT = {"needs_admin": NEEDS_ADMIN, "plan": NOT_ON_PLAN}
+API_LIMIT = "API limit"  # left out: GitHub's rate limit ran out during the read
+REASON_TEXT = {"needs_admin": NEEDS_ADMIN, "plan": NOT_ON_PLAN, "api_limit": API_LIMIT}
 # When every failed read is the token's own (the account has admin here), "needs admin" would be wrong.
 TOKEN_LACKS = "token cannot read"
 WIDTH = 100
@@ -104,8 +105,12 @@ def _label(cap: dict, admin_text: str = NEEDS_ADMIN) -> str:
 
 def _unread_status(item: dict) -> str:
     """Why a read failed, as the lists show it: HTTP status, plus what a 403 means."""
+    if item.get("limit"):
+        return f"{API_LIMIT}, not read"
     status = f"HTTP {item['status']}" if item.get("status") else (item.get("reason") or "no status")
-    if item.get("status") == 403:
+    if item.get("status") == 401:
+        status += f", no login; {NEEDS_ADMIN}"
+    elif item.get("status") == 403:
         status += f", {NOT_ON_PLAN if item.get('plan') else TOKEN_LACKS if item.get('cause') == 'token' else NEEDS_ADMIN}"
     return status
 
@@ -327,10 +332,12 @@ SHORT_ROLE = {**SHORT, "triage_issues_prs": "organize issues and pull requests",
 # Unknown splits in two: what a 403 kept from this account, and every other unknown.
 _SHORT_GROUPS = (("yes", None, ""), ("gated", None, "after approval: "),
                  ("unknown", "needs_admin", "unknown ({admin}): "),
-                 ("unknown", "plan", f"unknown ({NOT_ON_PLAN}): "), ("unknown", "other", "unknown: "),
+                 ("unknown", "plan", f"unknown ({NOT_ON_PLAN}): "), ("unknown", "api_limit", f"unknown ({API_LIMIT}): "),
+                 ("unknown", "other", "unknown: "),
                  ("no", None, "no: "))
 _LONG_GROUPS = (("yes", None, "YES"), ("gated", None, "NEEDS APPROVAL"),
                 ("unknown", "needs_admin", "UNKNOWN ({admin})"), ("unknown", "plan", f"UNKNOWN ({NOT_ON_PLAN})"),
+                ("unknown", "api_limit", f"UNKNOWN ({API_LIMIT})"),
                 ("unknown", "other", "UNKNOWN"), ("no", None, "NO"))
 
 
@@ -470,14 +477,19 @@ def _short_unread(result: dict) -> list[str]:
     count = len(result["unread"])
     if not count:
         return ["COULD NOT READ: nothing from the endpoints this tool uses"]
-    forbidden = [item for item in result["unread"] if item.get("status") == 403 and not item.get("plan")]  # HTTP 403
+    limited = [item for item in result["unread"] if item.get("limit")]
+    forbidden = [item for item in result["unread"] if item.get("status") in (401, 403) and not item.get("plan")
+                 and not item.get("limit")]  # HTTP 403, or 401 with no login
     token = [item for item in forbidden if item.get("cause") == "token"]
     admin = len(forbidden) - len(token)
     plan = sum(1 for item in result["unread"] if item.get("status") == 403 and item.get("plan"))
+    no_login = any(item.get("status") == 401 for item in forbidden)
     permissions = sorted({item["permission"] for item in token if item.get("permission")})
     parts = ([f"{len(token)} need a token permission ({', '.join(permissions)})" if permissions
               else f"{len(token)} need a token permission"] if token else []) \
-        + ([f"{admin} need admin to read"] if admin else []) + ([f"{plan} {NOT_ON_PLAN}"] if plan else [])
+        + ([f"{admin} need admin to read" + (" (no login was used)" if no_login else "")] if admin else []) \
+        + ([f"{plan} {NOT_ON_PLAN}"] if plan else []) \
+        + ([f"{len(limited)} not read because GitHub's API limit ran out"] if limited else [])
     changing = sum(1 for item in result["unread"] if (item.get("impact") or {}).get("changes_recommendation"))
     if changing:
         parts.append(f"{changing} could change this")  # which, and how: --details
@@ -486,7 +498,10 @@ def _short_unread(result: dict) -> list[str]:
             "" if changing else " (see --details)")
     else:
         text = f"{count} item(s); unknown never counts as safe (listed with --details)"
-    return _wrap(text, "COULD NOT READ: ", "  ")
+    lines = _wrap(text, "COULD NOT READ: ", "  ")
+    if limited and limited[0].get("how_to_read"):  # one line: how to read what the limit left out
+        lines += _wrap(limited[0]["how_to_read"] + ".", "  To read the rest: ", "    ")
+    return lines
 
 
 def _short_plan(result: dict) -> list[str]:

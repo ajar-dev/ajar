@@ -14,7 +14,7 @@ from pathlib import Path
 from unittest import mock
 
 from ajar import cli
-from ajar.api import classify_failure
+from ajar.api import ApiResult, classify_failure
 from ajar.capabilities import analyze, ruleset_patterns
 from ajar.output import build_result
 from ajar.reader import read_repository
@@ -425,11 +425,26 @@ class FailureTests(unittest.TestCase):
         self.assertLessEqual(err.count("\n"), 1)
         return out
 
+    def assert_falls_back_to_no_login(self, gh, why):
+        # Without gh's login, check reads with no login (tests/test_no_login.py); here the network is down.
+        down = lambda token, **kw: (lambda path, **k: ApiResult("GET /" + path, False, kind="network",
+                                                                error="could not reach the GitHub API"))
+        with mock.patch("ajar.access.TokenGet", down):
+            exit_code, out, err = run_cli(["check", ORG], gh)
+        self.assertEqual(exit_code, 6)
+        self.assertNotIn("Traceback", out + err)
+        self.assertEqual(out, "")
+        note, message = err.strip().splitlines()
+        self.assertTrue(note.startswith(why), note)
+        self.assertIn("gh auth login", note)
+        self.assertIn("Could not reach the GitHub API", message)
+
     def test_gh_not_installed(self):
-        self.assert_clean_failure(["check", ORG], ReplayGh(limit=FileNotFoundError(2, "No such file")), 3, "cli.github.com")
+        self.assert_falls_back_to_no_login(ReplayGh(limit=FileNotFoundError(2, "No such file")),
+                                           "gh is not installed (cli.github.com)")
 
     def test_gh_not_logged_in(self):
-        self.assert_clean_failure(["check", ORG], ReplayGh(limit=NOT_LOGGED_IN), 3, "gh auth login")
+        self.assert_falls_back_to_no_login(ReplayGh(limit=NOT_LOGGED_IN), "gh is not logged in")
 
     def test_gh_too_old(self):
         self.assert_clean_failure(["check", ORG], ReplayGh(limit="unknown flag: --slurp"), 3, "too old")
@@ -508,7 +523,7 @@ class FailureTests(unittest.TestCase):
 
     def test_json_failure_is_valid_json_with_no_verdict(self):
         for gh, kind, code in ((ReplayGh({}), "not_found", 4), (ReplayGh(limit=NO_NETWORK), "network", 6),
-                               (ReplayGh(limit=NOT_LOGGED_IN), "gh_not_logged_in", 3)):
+                               (ReplayGh(limit="unknown flag: --slurp"), "gh_outdated", 3)):
             exit_code, out, _ = run_cli(["check", ORG, "--json"], gh)
             result = json.loads(out)
             self.assertEqual(exit_code, code)
@@ -531,7 +546,10 @@ class CredentialSafetyTests(unittest.TestCase):
 
     def test_source_never_reads_a_token_variable(self):
         # Only these, none a credential: where apply keeps its undo files, and the write guard of tests/development.
-        allowed = {("state.py", "STATE_DIR_ENV"), ("state.py", '"XDG_STATE_HOME"'), ("write_api.py", "WRITE_ONLY_TO_ENV")}
+        # And one credential, by the user's decision (03/12/2026): with gh missing or not logged in, the HTTP reader
+        # uses GITHUB_TOKEN or GH_TOKEN (ajar/access.py, looping over TOKEN_VARIABLES). Never printed.
+        allowed = {("state.py", "STATE_DIR_ENV"), ("state.py", '"XDG_STATE_HOME"'), ("write_api.py", "WRITE_ONLY_TO_ENV"),
+                   ("access.py", "name")}
         reads = re.compile(r"environ\[|environ\.get\(|getenv\(")
         for path in (ROOT / "ajar").glob("*.py"):
             text = path.read_text(encoding="utf-8")
@@ -542,6 +560,8 @@ class CredentialSafetyTests(unittest.TestCase):
         from ajar.write_api import WRITE_ONLY_TO_ENV
         for name in (STATE_DIR_ENV, WRITE_ONLY_TO_ENV):
             self.assertNotRegex(name, r"TOKEN|KEY|SECRET|PASS")
+        from ajar.access import TOKEN_VARIABLES
+        self.assertEqual(TOKEN_VARIABLES, ("GITHUB_TOKEN", "GH_TOKEN"))
 
     def test_token_like_text_in_an_error_never_reaches_the_output(self):
         fake = "gho_" + "x" * 30
@@ -680,10 +700,14 @@ print(json.dumps([answer["body"]] if "--slurp" in sys.argv else answer["body"]))
         self.assertNotIn("Traceback", proc.stdout + proc.stderr)
 
     def test_gh_missing_from_path(self):
-        environ = {"PATH": "/nonexistent", "PYTHONPATH": str(ROOT)}
-        proc = subprocess.run([sys.executable, "-m", "ajar", "check", ORG], env=environ, capture_output=True, text=True)
-        self.assertEqual(proc.returncode, 3)
-        self.assertIn("cli.github.com", proc.stderr)
+        # Without gh, check reads with no login; the proxy refuses every connection, so nothing leaves this machine.
+        environ = {"PATH": "/nonexistent", "PYTHONPATH": str(ROOT), "https_proxy": "http://127.0.0.1:9",
+                   "HTTPS_PROXY": "http://127.0.0.1:9", "no_proxy": "", "NO_PROXY": ""}
+        proc = subprocess.run([sys.executable, "-m", "ajar", "check", ORG], env=environ, capture_output=True, text=True,
+                              timeout=60)
+        self.assertEqual(proc.returncode, 6, proc.stderr)
+        self.assertIn("gh is not installed (cli.github.com)", proc.stderr)
+        self.assertIn("Could not reach the GitHub API", proc.stderr)
         self.assertNotIn("Traceback", proc.stderr)
 
 

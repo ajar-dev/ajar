@@ -5,6 +5,7 @@ Format documented in docs/json-output.md. Bump SCHEMA_VERSION on any incompatibl
 from __future__ import annotations
 
 import re
+import time
 from urllib.parse import unquote
 
 from . import __version__
@@ -20,16 +21,23 @@ def _endpoint_key(endpoint: str) -> str:
 
 
 def unknown_reason(cap: dict, unread: list[dict]) -> str | None:
-    """Why a capability is unknown, when every read behind it failed with HTTP 403 and nothing else is
-    uncertain: "plan" when each 403 is GitHub's "not on this plan" answer, "needs_admin" when none is.
-    "other" for any other unknown (a mix of both included); None when the status is known."""
+    """Why a capability is unknown, when every read behind it failed for one reason and nothing else is
+    uncertain: "api_limit" when each read was left out by GitHub's rate limit; "plan" when each is GitHub's
+    "not on this plan" 403; "needs_admin" when each is any other 403, or a 401 from a read made with no login
+    (GitHub answers these endpoints only to an account with admin). "other" for any other unknown (a mix
+    included); None when the status is known."""
     if cap["status"] != "unknown":
         return None
     by_endpoint = {_endpoint_key(item.get("endpoint")): item for item in unread}
     gaps = [by_endpoint.get(_endpoint_key(endpoint)) or {}
             for item in cap["evidence"] for endpoint in item.get("_unread", [])]
-    if gaps and not any(item.get("_vague") for item in cap["evidence"]) and \
-            all(item.get("status") == 403 for item in gaps):
+    if not gaps or any(item.get("_vague") for item in cap["evidence"]):
+        return "other"
+    if all(item.get("limit") for item in gaps):
+        return "api_limit"
+    if any(item.get("limit") for item in gaps):
+        return "other"
+    if all(item.get("status") in (401, 403) for item in gaps):
         plan = [bool(item.get("plan")) for item in gaps]
         if all(plan):
             return "plan"
@@ -83,7 +91,16 @@ def read_access(item: dict, repo: dict) -> dict:
     """Who could read a read that failed with HTTP 403: `cause` is "plan" (GitHub does not offer it on this
     plan here; no token changes that), "token" (the account has admin here, so the token lacks the
     permission), "account" (the account lacks the role the read needs) or "not_confirmed". Empty for other
-    failures. `permission` is the fine-grained permission that reads it, when known."""
+    failures. `permission` is the fine-grained permission that reads it, when known. A read left out by the
+    rate limit gets `cause` "api_limit"; a 401 to a read made with no login gets "no_login"."""
+    if item.get("limit"):
+        when = f" after {time.strftime('%H:%M UTC', time.gmtime(item['reset']))}" if item.get("reset") else " later"
+        return {"cause": "api_limit", "how_to_read": f"log in with gh auth login (or set GITHUB_TOKEN), or run the "
+                                                     f"check again{when}"}
+    if item.get("status") == 401:
+        return {"cause": "no_login", "how_to_read": "GitHub shows this only to a logged-in account with admin on "
+                                                    "this repository: run gh auth login (or set GITHUB_TOKEN) with "
+                                                    "such an account"}
     if item.get("status") != 403:
         return {}
     asked = (repo.get("endpoint") or "").removeprefix("GET /repos/")  # the name the reads were made with

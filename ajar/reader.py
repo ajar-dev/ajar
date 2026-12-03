@@ -11,7 +11,7 @@ import re
 from datetime import datetime, timezone
 from urllib.parse import quote
 
-from .api import FATAL_KINDS, ApiResult, ReadStopped, gh_get, plan_limited
+from .api import FATAL_KINDS, KIND_RATE, ApiResult, ReadStopped, gh_get, plan_limited
 from .workflow_parser import parse_workflow
 
 # Always used with fullmatch, and \Z instead of $: "$" would also accept a newline at the end.
@@ -33,13 +33,34 @@ class InvalidRepo(ValueError):
     pass
 
 
+API_LIMIT_REASON = "GitHub API rate limit reached; not read"
+
+
 class _Reader:
-    def __init__(self, full_name: str, get=gh_get):
+    def __init__(self, full_name: str, get=gh_get, limit_is_gap: bool = False):
         self.base = f"repos/{full_name}"
-        self.get = get
+        self._get = get
         self.unread: list[dict] = []
         self.plan_limited: list[dict] = []
         self.public = True  # set from the repository data; until then no 403 is read as a plan limit
+        # With `limit_is_gap`, a rate limit reached after the repository data was read does not stop the read:
+        # that read and every later one become unread items marked `limit` (unknown, never safe), and no more
+        # requests are sent. The reads are in order of importance, so what is left out is what matters least.
+        self.limit_is_gap = limit_is_gap
+        self.started = False
+        self.limit: ApiResult | None = None
+
+    def get(self, path: str, paginate: bool = False) -> ApiResult:
+        if self.limit is not None:
+            return ApiResult("GET /" + path.split("?")[0], False, status=self.limit.status, kind=KIND_RATE,
+                             error=self.limit.error, data=self.limit.data)
+        result = self._get(path, paginate=paginate)
+        if result.kind == KIND_RATE and self.limit_is_gap and self.started:
+            self.limit = result
+        return result
+
+    def limited(self, result: ApiResult) -> bool:
+        return result.kind == KIND_RATE and self.limit is not None
 
     def fetch(self, what: str, path: str, paginate: bool = False, feature: str | None = None) -> ApiResult:
         result = self.get(path, paginate=paginate)
@@ -60,6 +81,11 @@ class _Reader:
         return any(item["feature"] == feature for item in self.plan_limited)
 
     def record_failure(self, what: str, result: ApiResult) -> None:
+        if self.limited(result):
+            reset = (result.data or {}).get("reset") if isinstance(result.data, dict) else None
+            self.unread.append({"what": what, "endpoint": result.endpoint, "status": result.status,
+                                "reason": API_LIMIT_REASON, "limit": True, **({"reset": reset} if reset else {})})
+            return
         if result.kind in FATAL_KINDS:
             raise ReadStopped(result)
         item = {
@@ -75,7 +101,7 @@ class _Reader:
     def contents_readable(self, ref: str) -> bool:
         """Does a content read of this repository, at this ref, work? Proves that a 404 inside it is an absence."""
         root = self.get(f"{self.base}/contents/?ref={quote(ref, safe='')}", paginate=False)
-        if root.kind in FATAL_KINDS:
+        if root.kind in FATAL_KINDS and not self.limited(root):
             raise ReadStopped(root)
         return root.ok and isinstance(root.data, list)
 
@@ -275,10 +301,10 @@ class _Reader:
         return state
 
 
-def read_repository(full_name: str, get=gh_get) -> dict:
+def read_repository(full_name: str, get=gh_get, limit_is_gap: bool = False) -> dict:
     if not isinstance(full_name, str) or not REPO_RE.fullmatch(full_name):
         raise InvalidRepo(f"invalid repository: {full_name!r} (use OWNER/REPO)")
-    reader = _Reader(full_name, get)
+    reader = _Reader(full_name, get, limit_is_gap)
     snapshot = {
         "repo": None,
         "collected_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -297,6 +323,7 @@ def read_repository(full_name: str, get=gh_get) -> dict:
     meta = reader.fetch("repository data", reader.base)
     if not meta.ok:
         return snapshot
+    reader.started = True
     data = meta.data
     canonical = data.get("full_name")
     if isinstance(canonical, str) and REPO_RE.fullmatch(canonical):
@@ -345,6 +372,7 @@ def read_repository(full_name: str, get=gh_get) -> dict:
     # it tells a token that lacks a permission from an account that lacks the role. Kept only when a read
     # failed with a 403 that is not the plan's, so results without one keep their exact shape.
     viewer_admin = (data.get("permissions") or {}).get("admin")
-    if isinstance(viewer_admin, bool) and any(u.get("status") == 403 and not u.get("plan") for u in reader.unread):
+    if isinstance(viewer_admin, bool) and any(u.get("status") == 403 and not u.get("plan") and not u.get("limit")
+                                             for u in reader.unread):
         snapshot["repo"]["viewer_admin"] = viewer_admin
     return snapshot

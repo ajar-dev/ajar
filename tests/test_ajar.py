@@ -619,9 +619,10 @@ class ReaderTests(unittest.TestCase):
         self.assertIn('"-X", "GET"', api_source)
         for path in (ROOT / "ajar").glob("*.py"):
             source = path.read_text()
-            self.assertNotIn("auth token", source)
-            self.assertNotIn("GH_TOKEN", source)
-            self.assertNotIn("GITHUB_TOKEN\"]", source)
+            self.assertNotIn("auth token", source)  # never `gh auth token`: gh keeps its own login
+            if path.name != "access.py":  # the only reader of GITHUB_TOKEN / GH_TOKEN (03/12/2026)
+                self.assertNotIn("GH_TOKEN", source)
+                self.assertNotIn("GITHUB_TOKEN\"]", source)
 
 
 if __name__ == "__main__":
