@@ -2,6 +2,16 @@
 
 Before an open source maintainer gives someone access, Ajar shows what each GitHub role could actually do in that repository, recommends the smallest role and the protections to add first, and uses AI to point out patterns seen in past takeovers in the access request, without judging the person.
 
+## Quick start (60 seconds)
+
+```
+pipx install git+https://github.com/ajar-dev/genhacks.git
+ajar demo                  # the check before and after the fix, from recorded data: no network, no token
+ajar check OWNER/REPO      # a live read of any public repository
+```
+
+A token is optional: with the GitHub CLI logged in (`gh auth login`), Ajar uses it; otherwise it uses `GITHUB_TOKEN` if set, or reads public data with no token (60 requests per hour; settings only admins can see are listed as unknown).
+
 ## The problem
 
 Maintainers are often overworked volunteers, and requests like "can I get commit rights to help?" arrive all the time. Saying yes is usually the kind thing to do, but it is hard to know what a role really allows once workflows, secrets and release automation are involved.
@@ -49,7 +59,7 @@ In plain words: give triage now; give write only after the secret sits behind an
 
 ## Install
 
-Requirements: Python 3.10+ and the [GitHub CLI](https://cli.github.com/) (`gh`), logged in with your own account (`gh auth login`).
+Requirements: Python 3.10+. Optional: the [GitHub CLI](https://cli.github.com/) (`gh`), logged in with your own account (`gh auth login`), to read private repositories and settings that need admin, and for `apply`/`undo`. Without it, `check` reads with `GITHUB_TOKEN` (or `GH_TOKEN`) if set, or with no token.
 
 ```
 pipx install git+https://github.com/ajar-dev/genhacks.git
@@ -66,6 +76,7 @@ The package is `ajar-cli`; the command is `ajar`. For new AI analyses (`review -
 ## Use
 
 ```
+ajar demo                                      # recorded scenario, offline (add --details for the evidence)
 ajar check OWNER/REPO                          # short report
 ajar check OWNER/REPO --intent review-only     # the task: prepare-release (default) or review-only
 ajar check OWNER/REPO --details                # full report, with the evidence for each line
@@ -103,9 +114,9 @@ Two parts, and only one uses AI:
 - The repository check is code, not AI: it reads the configuration and works out what each role can reach.
 - The AI reads only the access request, never the repository. Three AIs answer on their own and the code counts the votes.
 
-The website is the live demo for public repositories. In your terminal, `ajar check` runs on your own repositories, private ones included, with your own `gh` login.
+`ajar demo` replays the video's scenario offline. `ajar check` reads any public repository live, and your own private ones with your `gh` login.
 
-- Reading: `check` and `review` send only GET requests through `gh api`, with your own `gh` login; only `apply` and `undo` write, after the typed confirmation, and only to rulesets, environments and the immutable releases setting of that one repository. It reads the repository, workflow files, rulesets, branch protection and environments. Ajar never sees or stores your token.
+- Reading: `check` and `review` send only GET requests: through `gh api` with your own `gh` login, or, for `check` without it, straight to GitHub's API with `GITHUB_TOKEN`/`GH_TOKEN` or with no token; only `apply` and `undo` write, after the typed confirmation, and only to rulesets, environments and the immutable releases setting of that one repository. It reads the repository, workflow files, rulesets, branch protection and environments. Ajar never sees or stores your token.
 - Calculation, no AI: fixed rules based on GitHub's documentation decide what each role reaches, and every line has evidence (a workflow file and line, an API endpoint or a docs page). Protections are simulated to show what each one would change.
 - AI: only in `review`. The conversation is sent to Claude; when it comes from GitHub, accounts are replaced by "Participant N". The answer must use a fixed list of 7 signals, each quoted excerpt must appear in the conversation, and answers with words that judge a person are rejected.
 - 3-AI panel (precomputed, `data/precomputed/panel/`): Claude Opus 5.5, GPT-5.6 Sol (called directly at OpenAI) and Gemini 4 Argon (called through OpenRouter, pinned to Google AI Studio / Google Vertex with fallbacks off) each read the same request alone, with the same frozen instructions. A signal is shown only when at least 2 of them report it; the attention level is the one at least 2 gave, otherwise "no agreement". Agreeing is not the same as being right. The website never calls an AI live. `review --provider gpt|gemini` uses keys `GENHACKS_OPENAI_KEY` and `GENHACKS_OPENROUTER_KEY`.
@@ -123,6 +134,7 @@ Scorecard gives a repository an overall security score. Ajar answers a narrower 
 - Unknown never counts as safe: anything that could not be read is listed and treated as a risk.
 - Ajar does not understand locks written as a script inside a workflow (for example, a step that checks who started the run). It only sees what GitHub itself enforces: rulesets, branch protection and environments.
 - On someone else's repository, without admin access, several reads come back as unknown (branch protection details, secret lists, Actions settings). The report marks them "needs admin to read".
+- With no token, GitHub allows 60 requests per hour. A small repository takes about 20; a large one can run out. Then the check does not stop: what it could not read is marked "API limit", stays unknown, and the report says how to read the rest (`gh auth login` or `GITHUB_TOKEN`).
 - Read and admin are not calculated. The report covers triage, write and maintain; admin is a fixed line.
 - The file check is experimental and was tested on 8 files only.
 - It is not a vulnerability scanner. It looks at access and configuration, not at the code.
