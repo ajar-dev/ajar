@@ -5,7 +5,7 @@ Before an open source maintainer gives someone access, Ajar shows what each GitH
 ## Quick start (60 seconds)
 
 ```
-pipx install git+https://github.com/ajar-dev/genhacks.git
+pipx install git+https://github.com/ajar-dev/ajar
 ajar demo                  # the check before and after the fix, from recorded data: no network, no token
 ajar check OWNER/REPO      # a live read of any public repository
 ```
@@ -62,7 +62,7 @@ In plain words: give triage now; give write only after the secret sits behind an
 Requirements: Python 3.10+. Optional: the [GitHub CLI](https://cli.github.com/) (`gh`), logged in with your own account (`gh auth login`), to read private repositories and settings that need admin, and for `apply`/`undo`. Without it, `check` reads with `GITHUB_TOKEN` (or `GH_TOKEN`) if set, or with no token.
 
 ```
-pipx install git+https://github.com/ajar-dev/genhacks.git
+pipx install git+https://github.com/ajar-dev/ajar
 ```
 
 or, from a local copy:
