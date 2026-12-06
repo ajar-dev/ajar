@@ -26,10 +26,10 @@ dependencies = ["PyYAML>=6"]
 dynamic = ["version"]
 
 [project.urls]
-Homepage = "https://github.com/ajar-dev/genhacks"
-Repository = "https://github.com/ajar-dev/genhacks"
-Issues = "https://github.com/ajar-dev/genhacks/issues"
-Documentation = "https://github.com/ajar-dev/genhacks/blob/main/docs/json-output.md"
+Homepage = "https://github.com/ajar-dev/ajar"
+Repository = "https://github.com/ajar-dev/ajar"
+Issues = "https://github.com/ajar-dev/ajar/issues"
+Documentation = "https://github.com/ajar-dev/ajar/blob/main/docs/json-output.md"
 
 # Only for `review --live` (calls the Claude API). Replay and tests run without it.
 [project.optional-dependencies]
