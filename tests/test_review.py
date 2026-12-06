@@ -545,7 +545,7 @@ HARD_EXPECTED_SHA256 = "bf5b211ca270c6addafa5f9e895cd391e636dec59fef6d78c1cd1130
 
 
 class HardCaseTests(unittest.TestCase):
-    """Peca 3b: 20 hard EXAMPLE cases. Their expected answers were committed before any live run (ed1b802)."""
+    """Peca 3b: 20 hard EXAMPLE cases. Their expected answers were committed before any live run (e222fdf)."""
 
     @classmethod
     def setUpClass(cls):

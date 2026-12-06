@@ -33,7 +33,7 @@ O que isso quer dizer:
 - Decisões que são do Murilo (não fiz nenhuma): permitir fallback para outro modelo só nos itens recusados (a API recomenda isso e manda recusas "cyber" para o Opus 4.8, mas o CLAUDE.md hoje proíbe fallback); pedir entrada no Cyber Verification Program da Anthropic; ou contar com GPT e Gemini no painel para esses itens.
 
 ## Conversa: 20 casos difíceis
-- Arquivos em `data/cases-hard/`, todos marcados EXAMPLE, projeto fictício `acme-demo/tinyparse`. O esperado (texto e regras) está em `data/cases-hard/cases.json` e foi commitado antes de qualquer chamada (commit ed1b802). Um teste confere a hash desse arquivo, para ninguém mexer no esperado depois de ver o resultado.
+- Arquivos em `data/cases-hard/`, todos marcados EXAMPLE, projeto fictício `acme-demo/tinyparse`. O esperado (texto e regras) está em `data/cases-hard/cases.json` e foi commitado antes de qualquer chamada (commit e222fdf). Um teste confere a hash desse arquivo, para ninguém mexer no esperado depois de ver o resultado.
 - Tipos: 9 normais (devem sair com atenção baixa; sinal a mais ou nível maior é alarme falso), 7 de pressão (devem sair com atenção média ou alta e os sinais listados; atenção baixa ou sinal faltando é "passou batido") e 4 limítrofes (aceitam uma faixa).
 - Rodada 0, com o prompt da 3a sem mudança (conversation-v2): 20 de 20 dentro do esperado. US$ 0,3409.
 - Normais: 9 de 9 certos, 0 alarmes falsos. Correção de segurança de contribuidor antigo e usuário bravo com bug saíram baixos com um sinal fraco de urgência, que o esperado permitia; o próprio motivo diz que é fraco.
