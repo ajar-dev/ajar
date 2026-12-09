@@ -1,5 +1,7 @@
 # Ajar
 
+Submitted to GenHacks 2026 · Project page: https://devpost.com/software/ajar-ybsvoq · Video (3 min): https://youtu.be/XGh3-Wd4ysc · Live demo: https://ajar-b57eed4.deployxa.online
+
 Before an open source maintainer gives someone access, Ajar shows what each GitHub role could actually do in that repository, recommends the smallest role and the protections to add first, and uses AI to point out patterns seen in past takeovers in the access request, without judging the person.
 
 ## Quick start (60 seconds)
