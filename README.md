@@ -141,6 +141,19 @@ Scorecard gives a repository an overall security score. Ajar answers a narrower 
 - It sees only what the GitHub API shows your account; organization settings and other people's secrets are usually out of reach.
 - The AI results on the website are precomputed 3-AI panel answers (`web/site/data/panel.json`, built by `tools/build_site_panel.py` from `data/precomputed/panel/`), not generated live. Agreement is not proof.
 
+## Evidence
+
+What the claims rest on, with the data and a command for each, is in [`docs/evidence/`](docs/evidence/): a test of Ajar's answers against what GitHub allowed for a second account, a read-only measurement of 200 public repositories (anonymized), the 3-AI panel on 40 real access requests (aggregates only), and the evidence levels from real-world to experimental.
+
+From a copy of this repository:
+
+```
+python3 -m unittest discover -s tests -t .                  # the test suite, no network
+python3 docs/evidence/200_repos_totals.py --check           # recompute the 200-repository totals from the CSV
+python3 docs/evidence/predicted_vs_real_summary.py          # recount predicted vs real
+python3 docs/evidence/panel_cases_summary.py                # recount the saved panel answers
+```
+
 ## Built with
 
 - AI tools used in development: Claude Code (writing and testing the code), Claude Opus (`claude-opus-5-5`) via the Anthropic API for the access request analysis.
