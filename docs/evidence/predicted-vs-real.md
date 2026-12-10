@@ -40,6 +40,11 @@ The column `predicted_after_fixes_post_hoc` shows what the current code says for
 - Fork and propose a pull request (write, triage, maintain): a fork would create a repository in the second account, outside the sandbox.
 - Run an existing workflow that uses a credential (write, triage, maintain): the sandbox has no existing workflow with a trigger these roles can fire. The path through a new workflow is measured under "read a repository secret".
 
+## Limits
+
+- Ajar does not read the CODEOWNERS file; only the ruleset parameter.
+- The test ran on one repository. A second repository, with a different configuration, was tested later: see [predicted-vs-real-2.md](predicted-vs-real-2.md).
+
 ## Reproduce
 
 - The numbers above come from the CSV: `python3 docs/evidence/predicted_vs_real_summary.py`.

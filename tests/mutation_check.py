@@ -544,6 +544,17 @@ MUTATIONS = [
     ("r1-3: sem marca vaga no motivo", CAP,
      "return [vague(api_ev(tags[\"endpoint\"], f\"existing tag '{tags['name']}' does not look like a version tag \"",
      "return [(api_ev(tags[\"endpoint\"], f\"existing tag '{tags['name']}' does not look like a version tag \""),
+    ("r2: maintain volta a empurrar sob lista de push", CAP,
+     '            if _classic_push_list(snapshot):     # the table', '            if False:     # the table'),
+    ("r2: lista de push não conta sem proteção clássica", CAP,
+     'if info.get("protected") and details and details.get("classic") and details.get("restricts_pushers"):',
+     'if info.get("protected") and details and details.get("restricts_pushers"):'),
+    ("r2: write volta a fazer merge sob lista de push", CAP, 'MERGE_UNDER_PUSH_LIST = {"write": "no"', 'MERGE_UNDER_PUSH_LIST = {"write": "yes"'),
+    ("r2: maintain perde o merge sob lista de push", CAP, '"maintain": "yes"}', '"maintain": "no"}'),
+    ("r2: sem push nem merge o código ainda chega", CAP,
+     '    if merge_status == "no":    # neither', '    if False:    # neither'),
+    ("r2: dúvida do merge do maintain some da nota", CAP,
+     "whether it also stops a merge by maintain is not", "whether it also stops a merge by maintain was"),
 ]
 
 

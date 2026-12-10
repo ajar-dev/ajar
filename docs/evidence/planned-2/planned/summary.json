@@ -1,0 +1,941 @@
+{
+ "light": {
+  "triage": {
+   "propose_via_fork": {
+    "status": "yes",
+    "details": []
+   },
+   "triage_issues_prs": {
+    "status": "yes",
+    "details": []
+   },
+   "review_prs": {
+    "status": "yes",
+    "details": []
+   },
+   "push_branches": {
+    "status": "no",
+    "details": []
+   },
+   "push_default_branch": {
+    "status": "no",
+    "details": []
+   },
+   "merge_prs": {
+    "status": "no",
+    "details": []
+   },
+   "land_without_approval": {
+    "status": "no",
+    "details": []
+   },
+   "create_tags": {
+    "status": "no",
+    "details": []
+   },
+   "create_github_release": {
+    "status": "no",
+    "details": []
+   },
+   "replace_release_assets": {
+    "status": "no",
+    "details": []
+   },
+   "trigger_tag_workflows": {
+    "status": "no",
+    "details": []
+   },
+   "run_release_automation": {
+    "status": "no",
+    "details": []
+   },
+   "read_repo_secrets": {
+    "status": "no",
+    "details": []
+   },
+   "overwrite_repo_secrets": {
+    "status": "no",
+    "details": []
+   },
+   "overwrite_environment_secrets": {
+    "status": "no",
+    "details": []
+   },
+   "run_credentialed_workflow": {
+    "status": "no",
+    "details": []
+   },
+   "change_rulesets": {
+    "status": "no",
+    "details": []
+   },
+   "configure_environments": {
+    "status": "no",
+    "details": []
+   }
+  },
+  "write": {
+   "propose_via_fork": {
+    "status": "yes",
+    "details": []
+   },
+   "triage_issues_prs": {
+    "status": "yes",
+    "details": []
+   },
+   "review_prs": {
+    "status": "yes",
+    "details": []
+   },
+   "push_branches": {
+    "status": "yes",
+    "details": []
+   },
+   "push_default_branch": {
+    "status": "yes",
+    "details": []
+   },
+   "merge_prs": {
+    "status": "yes",
+    "details": []
+   },
+   "land_without_approval": {
+    "status": "yes",
+    "details": []
+   },
+   "create_tags": {
+    "status": "yes",
+    "details": []
+   },
+   "create_github_release": {
+    "status": "yes",
+    "details": []
+   },
+   "replace_release_assets": {
+    "status": "yes",
+    "details": []
+   },
+   "trigger_tag_workflows": {
+    "status": "yes",
+    "details": [
+     {
+      "workflow": ".github/workflows/ci.yml",
+      "job": "check",
+      "event": "push",
+      "status": "yes",
+      "credentials": []
+     }
+    ]
+   },
+   "run_release_automation": {
+    "status": "no",
+    "details": []
+   },
+   "run_credentialed_workflow": {
+    "status": "yes",
+    "details": [
+     {
+      "workflow": ".github/workflows/deploy.yml",
+      "job": "deploy",
+      "event": "push",
+      "status": "yes",
+      "credentials": [
+       "secret DEMO_DEPLOY_TOKEN"
+      ]
+     },
+     {
+      "workflow": ".github/workflows/manual.yml",
+      "job": "manual",
+      "event": "workflow_dispatch",
+      "status": "yes",
+      "credentials": [
+       "secret DEMO_MANUAL_TOKEN"
+      ]
+     },
+     {
+      "workflow": ".github/workflows/oidc.yml",
+      "job": "oidc",
+      "event": "workflow_dispatch",
+      "status": "yes",
+      "credentials": [
+       "OIDC token (id-token: write)"
+      ]
+     }
+    ]
+   },
+   "read_repo_secrets": {
+    "status": "yes",
+    "details": [
+     {
+      "status": "yes",
+      "secret": "DEMO_MANUAL_TOKEN"
+     },
+     {
+      "status": "unknown",
+      "secret": "DEMO_DEPLOY_TOKEN"
+     }
+    ]
+   },
+   "overwrite_repo_secrets": {
+    "status": "yes",
+    "details": []
+   },
+   "overwrite_environment_secrets": {
+    "status": "yes",
+    "details": [
+     {
+      "secret": "DEMO_DEPLOY_TOKEN"
+     }
+    ]
+   },
+   "change_rulesets": {
+    "status": "no",
+    "details": []
+   },
+   "configure_environments": {
+    "status": "no",
+    "details": []
+   }
+  },
+  "maintain": {
+   "propose_via_fork": {
+    "status": "yes",
+    "details": []
+   },
+   "triage_issues_prs": {
+    "status": "yes",
+    "details": []
+   },
+   "review_prs": {
+    "status": "yes",
+    "details": []
+   },
+   "push_branches": {
+    "status": "yes",
+    "details": []
+   },
+   "push_default_branch": {
+    "status": "yes",
+    "details": []
+   },
+   "merge_prs": {
+    "status": "yes",
+    "details": []
+   },
+   "land_without_approval": {
+    "status": "yes",
+    "details": []
+   },
+   "create_tags": {
+    "status": "yes",
+    "details": []
+   },
+   "create_github_release": {
+    "status": "yes",
+    "details": []
+   },
+   "replace_release_assets": {
+    "status": "yes",
+    "details": []
+   },
+   "trigger_tag_workflows": {
+    "status": "yes",
+    "details": [
+     {
+      "workflow": ".github/workflows/ci.yml",
+      "job": "check",
+      "event": "push",
+      "status": "yes",
+      "credentials": []
+     }
+    ]
+   },
+   "run_release_automation": {
+    "status": "no",
+    "details": []
+   },
+   "run_credentialed_workflow": {
+    "status": "yes",
+    "details": [
+     {
+      "workflow": ".github/workflows/deploy.yml",
+      "job": "deploy",
+      "event": "push",
+      "status": "yes",
+      "credentials": [
+       "secret DEMO_DEPLOY_TOKEN"
+      ]
+     },
+     {
+      "workflow": ".github/workflows/manual.yml",
+      "job": "manual",
+      "event": "workflow_dispatch",
+      "status": "yes",
+      "credentials": [
+       "secret DEMO_MANUAL_TOKEN"
+      ]
+     },
+     {
+      "workflow": ".github/workflows/oidc.yml",
+      "job": "oidc",
+      "event": "workflow_dispatch",
+      "status": "yes",
+      "credentials": [
+       "OIDC token (id-token: write)"
+      ]
+     }
+    ]
+   },
+   "read_repo_secrets": {
+    "status": "yes",
+    "details": [
+     {
+      "status": "yes",
+      "secret": "DEMO_MANUAL_TOKEN"
+     },
+     {
+      "status": "unknown",
+      "secret": "DEMO_DEPLOY_TOKEN"
+     }
+    ]
+   },
+   "overwrite_repo_secrets": {
+    "status": "yes",
+    "details": []
+   },
+   "overwrite_environment_secrets": {
+    "status": "yes",
+    "details": [
+     {
+      "secret": "DEMO_DEPLOY_TOKEN"
+     }
+    ]
+   },
+   "change_rulesets": {
+    "status": "no",
+    "details": []
+   },
+   "configure_environments": {
+    "status": "no",
+    "details": []
+   }
+  }
+ },
+ "strict": {
+  "triage": {
+   "propose_via_fork": {
+    "status": "yes",
+    "details": []
+   },
+   "triage_issues_prs": {
+    "status": "yes",
+    "details": []
+   },
+   "review_prs": {
+    "status": "yes",
+    "details": []
+   },
+   "push_branches": {
+    "status": "no",
+    "details": []
+   },
+   "push_default_branch": {
+    "status": "no",
+    "details": []
+   },
+   "merge_prs": {
+    "status": "no",
+    "details": []
+   },
+   "land_without_approval": {
+    "status": "no",
+    "details": []
+   },
+   "create_tags": {
+    "status": "no",
+    "details": []
+   },
+   "create_github_release": {
+    "status": "no",
+    "details": []
+   },
+   "replace_release_assets": {
+    "status": "no",
+    "details": []
+   },
+   "trigger_tag_workflows": {
+    "status": "no",
+    "details": []
+   },
+   "run_release_automation": {
+    "status": "no",
+    "details": []
+   },
+   "read_repo_secrets": {
+    "status": "no",
+    "details": []
+   },
+   "overwrite_repo_secrets": {
+    "status": "no",
+    "details": []
+   },
+   "overwrite_environment_secrets": {
+    "status": "no",
+    "details": []
+   },
+   "run_credentialed_workflow": {
+    "status": "no",
+    "details": []
+   },
+   "change_rulesets": {
+    "status": "no",
+    "details": []
+   },
+   "configure_environments": {
+    "status": "no",
+    "details": []
+   }
+  },
+  "write": {
+   "propose_via_fork": {
+    "status": "yes",
+    "details": []
+   },
+   "triage_issues_prs": {
+    "status": "yes",
+    "details": []
+   },
+   "review_prs": {
+    "status": "yes",
+    "details": []
+   },
+   "push_branches": {
+    "status": "yes",
+    "details": []
+   },
+   "push_default_branch": {
+    "status": "no",
+    "details": []
+   },
+   "merge_prs": {
+    "status": "yes",
+    "details": []
+   },
+   "land_without_approval": {
+    "status": "yes",
+    "details": []
+   },
+   "create_tags": {
+    "status": "yes",
+    "details": []
+   },
+   "create_github_release": {
+    "status": "yes",
+    "details": []
+   },
+   "replace_release_assets": {
+    "status": "yes",
+    "details": []
+   },
+   "trigger_tag_workflows": {
+    "status": "yes",
+    "details": [
+     {
+      "workflow": ".github/workflows/ci.yml",
+      "job": "check",
+      "event": "push",
+      "status": "yes",
+      "credentials": []
+     }
+    ]
+   },
+   "run_release_automation": {
+    "status": "no",
+    "details": []
+   },
+   "run_credentialed_workflow": {
+    "status": "yes",
+    "details": [
+     {
+      "workflow": ".github/workflows/manual.yml",
+      "job": "manual",
+      "event": "workflow_dispatch",
+      "status": "yes",
+      "credentials": [
+       "secret DEMO_MANUAL_TOKEN"
+      ]
+     },
+     {
+      "workflow": ".github/workflows/oidc.yml",
+      "job": "oidc",
+      "event": "workflow_dispatch",
+      "status": "yes",
+      "credentials": [
+       "OIDC token (id-token: write)"
+      ]
+     }
+    ]
+   },
+   "read_repo_secrets": {
+    "status": "yes",
+    "details": [
+     {
+      "status": "yes",
+      "secret": "DEMO_MANUAL_TOKEN"
+     },
+     {
+      "status": "unknown",
+      "secret": "DEMO_DEPLOY_TOKEN"
+     }
+    ]
+   },
+   "overwrite_repo_secrets": {
+    "status": "yes",
+    "details": []
+   },
+   "overwrite_environment_secrets": {
+    "status": "yes",
+    "details": [
+     {
+      "secret": "DEMO_DEPLOY_TOKEN"
+     }
+    ]
+   },
+   "change_rulesets": {
+    "status": "no",
+    "details": []
+   },
+   "configure_environments": {
+    "status": "no",
+    "details": []
+   }
+  },
+  "maintain": {
+   "propose_via_fork": {
+    "status": "yes",
+    "details": []
+   },
+   "triage_issues_prs": {
+    "status": "yes",
+    "details": []
+   },
+   "review_prs": {
+    "status": "yes",
+    "details": []
+   },
+   "push_branches": {
+    "status": "yes",
+    "details": []
+   },
+   "push_default_branch": {
+    "status": "yes",
+    "details": []
+   },
+   "merge_prs": {
+    "status": "yes",
+    "details": []
+   },
+   "land_without_approval": {
+    "status": "yes",
+    "details": []
+   },
+   "create_tags": {
+    "status": "yes",
+    "details": []
+   },
+   "create_github_release": {
+    "status": "yes",
+    "details": []
+   },
+   "replace_release_assets": {
+    "status": "yes",
+    "details": []
+   },
+   "trigger_tag_workflows": {
+    "status": "yes",
+    "details": [
+     {
+      "workflow": ".github/workflows/ci.yml",
+      "job": "check",
+      "event": "push",
+      "status": "yes",
+      "credentials": []
+     }
+    ]
+   },
+   "run_release_automation": {
+    "status": "no",
+    "details": []
+   },
+   "run_credentialed_workflow": {
+    "status": "yes",
+    "details": [
+     {
+      "workflow": ".github/workflows/deploy.yml",
+      "job": "deploy",
+      "event": "push",
+      "status": "yes",
+      "credentials": [
+       "secret DEMO_DEPLOY_TOKEN"
+      ]
+     },
+     {
+      "workflow": ".github/workflows/manual.yml",
+      "job": "manual",
+      "event": "workflow_dispatch",
+      "status": "yes",
+      "credentials": [
+       "secret DEMO_MANUAL_TOKEN"
+      ]
+     },
+     {
+      "workflow": ".github/workflows/oidc.yml",
+      "job": "oidc",
+      "event": "workflow_dispatch",
+      "status": "yes",
+      "credentials": [
+       "OIDC token (id-token: write)"
+      ]
+     }
+    ]
+   },
+   "read_repo_secrets": {
+    "status": "yes",
+    "details": [
+     {
+      "status": "yes",
+      "secret": "DEMO_MANUAL_TOKEN"
+     },
+     {
+      "status": "unknown",
+      "secret": "DEMO_DEPLOY_TOKEN"
+     }
+    ]
+   },
+   "overwrite_repo_secrets": {
+    "status": "yes",
+    "details": []
+   },
+   "overwrite_environment_secrets": {
+    "status": "yes",
+    "details": [
+     {
+      "secret": "DEMO_DEPLOY_TOKEN"
+     }
+    ]
+   },
+   "change_rulesets": {
+    "status": "no",
+    "details": []
+   },
+   "configure_environments": {
+    "status": "no",
+    "details": []
+   }
+  }
+ },
+ "applied": {
+  "triage": {
+   "propose_via_fork": {
+    "status": "yes",
+    "details": []
+   },
+   "triage_issues_prs": {
+    "status": "yes",
+    "details": []
+   },
+   "review_prs": {
+    "status": "yes",
+    "details": []
+   },
+   "push_branches": {
+    "status": "no",
+    "details": []
+   },
+   "push_default_branch": {
+    "status": "no",
+    "details": []
+   },
+   "merge_prs": {
+    "status": "no",
+    "details": []
+   },
+   "land_without_approval": {
+    "status": "no",
+    "details": []
+   },
+   "create_tags": {
+    "status": "no",
+    "details": []
+   },
+   "create_github_release": {
+    "status": "no",
+    "details": []
+   },
+   "replace_release_assets": {
+    "status": "no",
+    "details": []
+   },
+   "trigger_tag_workflows": {
+    "status": "no",
+    "details": []
+   },
+   "run_release_automation": {
+    "status": "no",
+    "details": []
+   },
+   "read_repo_secrets": {
+    "status": "no",
+    "details": []
+   },
+   "overwrite_repo_secrets": {
+    "status": "no",
+    "details": []
+   },
+   "overwrite_environment_secrets": {
+    "status": "no",
+    "details": []
+   },
+   "run_credentialed_workflow": {
+    "status": "no",
+    "details": []
+   },
+   "change_rulesets": {
+    "status": "no",
+    "details": []
+   },
+   "configure_environments": {
+    "status": "no",
+    "details": []
+   }
+  },
+  "write": {
+   "propose_via_fork": {
+    "status": "yes",
+    "details": []
+   },
+   "triage_issues_prs": {
+    "status": "yes",
+    "details": []
+   },
+   "review_prs": {
+    "status": "yes",
+    "details": []
+   },
+   "push_branches": {
+    "status": "yes",
+    "details": []
+   },
+   "push_default_branch": {
+    "status": "no",
+    "details": []
+   },
+   "merge_prs": {
+    "status": "yes",
+    "details": []
+   },
+   "land_without_approval": {
+    "status": "no",
+    "details": []
+   },
+   "create_tags": {
+    "status": "no",
+    "details": []
+   },
+   "create_github_release": {
+    "status": "yes",
+    "details": []
+   },
+   "replace_release_assets": {
+    "status": "no",
+    "details": []
+   },
+   "trigger_tag_workflows": {
+    "status": "yes",
+    "details": [
+     {
+      "workflow": ".github/workflows/ci.yml",
+      "job": "check",
+      "event": "push",
+      "status": "yes",
+      "credentials": []
+     }
+    ]
+   },
+   "run_release_automation": {
+    "status": "no",
+    "details": []
+   },
+   "run_credentialed_workflow": {
+    "status": "yes",
+    "details": [
+     {
+      "workflow": ".github/workflows/manual.yml",
+      "job": "manual",
+      "event": "workflow_dispatch",
+      "status": "yes",
+      "credentials": [
+       "secret DEMO_MANUAL_TOKEN"
+      ]
+     },
+     {
+      "workflow": ".github/workflows/oidc.yml",
+      "job": "oidc",
+      "event": "workflow_dispatch",
+      "status": "yes",
+      "credentials": [
+       "OIDC token (id-token: write)"
+      ]
+     }
+    ]
+   },
+   "read_repo_secrets": {
+    "status": "yes",
+    "details": [
+     {
+      "status": "yes",
+      "secret": "DEMO_MANUAL_TOKEN"
+     },
+     {
+      "status": "no",
+      "secret": "DEMO_DEPLOY_TOKEN"
+     }
+    ]
+   },
+   "overwrite_repo_secrets": {
+    "status": "yes",
+    "details": []
+   },
+   "overwrite_environment_secrets": {
+    "status": "yes",
+    "details": [
+     {
+      "secret": "DEMO_DEPLOY_TOKEN"
+     }
+    ]
+   },
+   "change_rulesets": {
+    "status": "no",
+    "details": []
+   },
+   "configure_environments": {
+    "status": "no",
+    "details": []
+   }
+  },
+  "maintain": {
+   "propose_via_fork": {
+    "status": "yes",
+    "details": []
+   },
+   "triage_issues_prs": {
+    "status": "yes",
+    "details": []
+   },
+   "review_prs": {
+    "status": "yes",
+    "details": []
+   },
+   "push_branches": {
+    "status": "yes",
+    "details": []
+   },
+   "push_default_branch": {
+    "status": "no",
+    "details": []
+   },
+   "merge_prs": {
+    "status": "yes",
+    "details": []
+   },
+   "land_without_approval": {
+    "status": "no",
+    "details": []
+   },
+   "create_tags": {
+    "status": "no",
+    "details": []
+   },
+   "create_github_release": {
+    "status": "yes",
+    "details": []
+   },
+   "replace_release_assets": {
+    "status": "no",
+    "details": []
+   },
+   "trigger_tag_workflows": {
+    "status": "yes",
+    "details": [
+     {
+      "workflow": ".github/workflows/ci.yml",
+      "job": "check",
+      "event": "push",
+      "status": "yes",
+      "credentials": []
+     }
+    ]
+   },
+   "run_release_automation": {
+    "status": "no",
+    "details": []
+   },
+   "run_credentialed_workflow": {
+    "status": "yes",
+    "details": [
+     {
+      "workflow": ".github/workflows/manual.yml",
+      "job": "manual",
+      "event": "workflow_dispatch",
+      "status": "yes",
+      "credentials": [
+       "secret DEMO_MANUAL_TOKEN"
+      ]
+     },
+     {
+      "workflow": ".github/workflows/oidc.yml",
+      "job": "oidc",
+      "event": "workflow_dispatch",
+      "status": "yes",
+      "credentials": [
+       "OIDC token (id-token: write)"
+      ]
+     }
+    ]
+   },
+   "read_repo_secrets": {
+    "status": "yes",
+    "details": [
+     {
+      "status": "yes",
+      "secret": "DEMO_MANUAL_TOKEN"
+     },
+     {
+      "status": "no",
+      "secret": "DEMO_DEPLOY_TOKEN"
+     }
+    ]
+   },
+   "overwrite_repo_secrets": {
+    "status": "yes",
+    "details": []
+   },
+   "overwrite_environment_secrets": {
+    "status": "yes",
+    "details": [
+     {
+      "secret": "DEMO_DEPLOY_TOKEN"
+     }
+    ]
+   },
+   "change_rulesets": {
+    "status": "no",
+    "details": []
+   },
+   "configure_environments": {
+    "status": "no",
+    "details": []
+   }
+  }
+ }
+}

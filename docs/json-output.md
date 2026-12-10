@@ -94,6 +94,10 @@ Any condition not read keeps the path `unknown` with that read in the evidence (
 - The repository and organization secret lists were read and do not have the same name.
 Anything not read or not shown keeps the old answer: `gated` with a required reviewer, `unknown` without one.
 
+### Classic protection that restricts who can push
+
+When the classic protection of the default branch lists who can push (users, teams, apps: `restrictions` in GitHub's answer), a person newly given a role is not on the list. `push_default_branch` is then `no` for write and for maintain (GitHub's roles table says maintain may push to protected branches; that does not hold under a push restriction), `merge_prs` is `no` for write and `yes` for maintain, and `land_without_approval` follows: `no` for write, and for maintain it is decided by the required approvals as usual. A workflow started by a push to the default branch is then out of reach for both. Only classic protection counts, and only when the branch is protected. The merge by maintain rests on one observation (docs/evidence/predicted-vs-real-2.md): GitHub's docs do not say it, and the `notes` of the capability say so. No new keys; demos and saved reads without a push list are unchanged (`tests/test_push_list.py`).
+
 ## Evidence
 Each item has a `kind`:
 - `file`: `{kind, path, line, detail}`, a line in a workflow file.

@@ -70,9 +70,40 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
         self.assertIn("30 of 30 cases with an expectation", out.stdout)
 
+    def test_second_repository_csv_and_the_summed_totals(self):
+        with open(EVIDENCE / "predicted-vs-real-2.csv", newline="", encoding="utf-8") as f:
+            rows = list(csv.DictReader(f))
+        self.assertEqual(len(rows), 200)
+        self.assertEqual({r["repository"] for r in rows}, {"ajar-dev/demo-sandbox-2"})
+        self.assertEqual(len({r["id"] for r in rows}), 200)
+        verdicts = [r["verdict"] for r in rows if r["verdict"]]
+        self.assertEqual((verdicts.count("match"), verdicts.count("mismatch")), (119, 5))
+        out = run("predicted_vs_real_summary.py")
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertIn("matched at test time: 119 of 124", out.stdout)
+        self.assertIn("matched at test time: 204 of 212", out.stdout)
+
+    def test_the_merge_under_a_push_restriction_is_a_mismatch_with_its_reason(self):
+        with open(EVIDENCE / "predicted-vs-real-2.csv", newline="", encoding="utf-8") as f:
+            rows = [r for r in csv.DictReader(f) if r["capability"] == "merge_prs" and r["protection"] == "classic push restriction"]
+        write = [r for r in rows if r["role"] == "write"][0]
+        self.assertEqual(write["verdict"], "mismatch")
+        self.assertIn("approvals required were zero", write["note"])
+
+    def test_registered_predictions_match_their_hashes(self):
+        import hashlib
+        base = EVIDENCE / "planned-2"
+        checked = 0
+        for line in (base / "SHA256SUMS").read_text().splitlines():
+            digest, name = line.split(None, 1)
+            if name.startswith("planned/"):               # the harness file in the list is not published
+                self.assertEqual(hashlib.sha256((base / name).read_bytes()).hexdigest(), digest, name)
+                checked += 1
+        self.assertEqual(checked, 5)
+
     def test_no_account_name_token_or_path_in_the_evidence_folder(self):
         forbidden = ("ajar-test-bot", "ghp" + "_", "github_pat" + "_", "/home/", "gmail" + ".com")
-        for path in EVIDENCE.iterdir():
+        for path in sorted(p for p in EVIDENCE.rglob("*") if p.is_file()):
             text = path.read_text(encoding="utf-8")
             for word in forbidden:
                 self.assertNotIn(word, text, f"{path.name}: {word}")

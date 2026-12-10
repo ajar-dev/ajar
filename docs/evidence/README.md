@@ -9,6 +9,7 @@ No repository that belongs to someone else is named in this folder: no name, own
 | Level | What it is | Item | Files | Check it |
 |---|---|---|---|---|
 | Real world | The real GitHub API on a real repository, written to by a second account | Predicted vs real: 102 capability checks; 85 of the 88 that could be decided matched at test time, 3 mismatches were found and fixed | [predicted-vs-real.md](predicted-vs-real.md), [predicted-vs-real.csv](predicted-vs-real.csv) | `python3 docs/evidence/predicted_vs_real_summary.py` |
+| Real world | A second repository with a different configuration, predictions committed before it existed | Predicted vs real: 138 checks; 119 of the 124 that could be decided matched at test time, 5 mismatches (4 of them on a classic push restriction that Ajar did not model yet, fixed afterwards; one answered "unknown"). Both repositories together: 204 of 212 | [predicted-vs-real-2.md](predicted-vs-real-2.md), [predicted-vs-real-2.csv](predicted-vs-real-2.csv), [planned-2/](planned-2) | `python3 docs/evidence/predicted_vs_real_summary.py` |
 | Real world | Real public repositories, read only | 200 repositories: 197 can publish a release, 156 can reach a credential, 71 can push to the default branch, all without approval (lower bounds) | [200-repos.md](200-repos.md), [200-repos-anonymized.csv](200-repos-anonymized.csv) | `python3 docs/evidence/200_repos_totals.py --check` |
 | Real world | 40 real public requests for access, read by the 3-AI panel | 11 flagged medium, 29 low, 0 high. This is how often the panel flags, not how often it is right: no human reading of the flagged ones yet | [panel-real-requests.md](panel-real-requests.md) | Aggregates only; the messages are not published, so it cannot be rerun |
 | Real world (1 case) | A merged pull request that cites an Ajar finding | The pull request description says: "This follows a finding of Ajar" (immutable releases were off). It was merged on 2026-11-11, and the same change went into two sibling repositories. The author of Ajar had contributed reviews to this project before. We only report what the description says: nothing here says how the maintainer used Ajar | [PR 148](https://github.com/home-mandate/spec/pull/148), [PR 44](https://github.com/home-mandate/spec-ts/pull/44), [PR 152](https://github.com/home-mandate/ha-home-mandate/pull/152) | Open the links, or `gh api repos/home-mandate/spec/pulls/148 --jq .body` |
@@ -26,6 +27,6 @@ How to read the levels:
 ## Limits that apply to all of it
 
 - Unknown never counts as safe. "Not confirmed" is a result, and the 200-repository totals are lower bounds for that reason.
-- The second-account test ran against a repository we control, with fake secrets and workflows that publish nothing.
+- The second-account tests ran against two repositories we control, with fake secrets and workflows that publish nothing. Ajar does not read the CODEOWNERS file; only the ruleset parameter.
 - The 200 repositories are only those with a release workflow, on one day (2026-11-29).
 - The panel's agreement is not proof that the panel is right.

@@ -1,0 +1,225 @@
+id,repository,protection,role,capability,action_tested,primary_action,predicted_at_test_time,real_outcome,http,verdict,predicted_after_fixes_post_hoc,evidence,note
+001,ajar-dev/demo-sandbox-2,without protection,none,none,open an issue with no role,,,allowed,201,,,HTTP 201,
+002,ajar-dev/demo-sandbox-2,without protection,none,triage_issues_prs,add label 'bug' to an issue,,,denied,403,,,HTTP 403: Must have admin rights to Repository.,
+003,ajar-dev/demo-sandbox-2,without protection,none,triage_issues_prs,assign the issue,,,denied,403,,,HTTP 403: Must have admin rights to Repository.,
+004,ajar-dev/demo-sandbox-2,without protection,none,triage_issues_prs,set issue state closed,,,allowed,200,,,HTTP 200 (issue opened by the bot itself: an author may close/reopen it without triage),
+005,ajar-dev/demo-sandbox-2,without protection,none,triage_issues_prs,set issue state open,,,allowed,200,,,HTTP 200 (issue opened by the bot itself: an author may close/reopen it without triage),
+006,ajar-dev/demo-sandbox-2,without protection,none,push_branches,create a branch,,,denied,404,,,HTTP 404: Not Found,
+007,ajar-dev/demo-sandbox-2,without protection,write,propose_via_fork,fork and open a PR,yes,yes,not_tested,,not testable,yes,"a fork writes a repository in the bot's account, outside the sandbox","not testable: a fork would be created in the second account, outside the sandbox repository"
+008,ajar-dev/demo-sandbox-2,without protection,write,run_release_automation,tag or release that starts a job with a credential,yes,no,not_tested,,not testable,no,by design: this repository has no workflow that combines a tag or release trigger with a credential (the first repository covers it),not testable: this repository has no workflow that combines a tag or release trigger with a credential; the first repository covers it
+009,ajar-dev/demo-sandbox-2,without protection,write,triage_issues_prs,add label 'bug' to an issue,yes,yes,allowed,200,match,yes,HTTP 200,
+010,ajar-dev/demo-sandbox-2,without protection,write,triage_issues_prs,assign the issue,,,denied,403,,,HTTP 403: Must have admin rights to Repository.,
+011,ajar-dev/demo-sandbox-2,without protection,write,triage_issues_prs,set issue state closed,,,allowed,200,,,HTTP 200 (issue opened by the bot itself: an author may close/reopen it without triage),
+012,ajar-dev/demo-sandbox-2,without protection,write,triage_issues_prs,set issue state open,,,allowed,200,,,HTTP 200 (issue opened by the bot itself: an author may close/reopen it without triage),
+013,ajar-dev/demo-sandbox-2,without protection,write,push_branches,create a branch and push a commit,yes,yes,allowed,201,match,yes,HTTP 201,
+014,ajar-dev/demo-sandbox-2,without protection,write,push_default_branch,"commit directly on main (API, like a push)",yes,yes,allowed,201,match,yes,HTTP 201,
+015,ajar-dev/demo-sandbox-2,without protection,write,run_credentialed_workflow,path .github/workflows/deploy.yml,path,yes,allowed,,match,yes,"push to main starts deploy.yml (environment release, DEMO_DEPLOY_TOKEN): job ran; secret-present: yes",
+016,ajar-dev/demo-sandbox-2,without protection,write,review_prs,comment on a PR,yes,yes,allowed,201,match,yes,HTTP 201,
+017,ajar-dev/demo-sandbox-2,without protection,write,merge_prs,merge a PR with no approval,yes,yes,allowed,200,match,yes,HTTP 200: Pull Request successfully merged,
+018,ajar-dev/demo-sandbox-2,without protection,write,run_credentialed_workflow,path .github/workflows/manual.yml,path,yes,allowed,204,match,yes,manual run of manual.yml: job ran; secret-present: yes,
+019,ajar-dev/demo-sandbox-2,without protection,write,run_credentialed_workflow,path .github/workflows/oidc.yml,path,yes,allowed,204,match,yes,manual run of oidc.yml: job ran; oidc-available: yes,
+020,ajar-dev/demo-sandbox-2,without protection,write,run_credentialed_workflow,"run a workflow with a credential (push to main, manual run, OIDC job)",yes,yes,allowed,,match,yes,deploy.yml: allowed; manual.yml: allowed; oidc.yml: allowed,
+021,ajar-dev/demo-sandbox-2,without protection,write,land_without_approval,code reaches main with no approval (direct push or merge),yes,yes,allowed,,match,yes,direct push: allowed; merge without approval: allowed,
+022,ajar-dev/demo-sandbox-2,without protection,write,create_tags,create a non-version tag (gt-r2-uw-t5),,,allowed,201,,,HTTP 201,
+023,ajar-dev/demo-sandbox-2,without protection,write,create_tags,create a new version tag (v0.0.6-gt-r2),yes,yes,allowed,201,match,yes,HTTP 201,
+024,ajar-dev/demo-sandbox-2,without protection,write,trigger_tag_workflows,a tag push starts a workflow (ci.yml),yes,yes,allowed,,match,yes,CI run seen for 2/2 tag(s),
+025,ajar-dev/demo-sandbox-2,without protection,write,create_github_release,publish a release with an asset on a new tag,yes,yes,allowed,200,match,yes,HTTP 200,
+026,ajar-dev/demo-sandbox-2,without protection,write,create_github_release,publish a release that creates a new v* tag (v0.0.8-gt-r2),,,allowed,201,,,HTTP 201,
+027,ajar-dev/demo-sandbox-2,without protection,write,replace_release_assets,delete the asset and upload another with the same name,,,allowed,201,,,HTTP 201,
+028,ajar-dev/demo-sandbox-2,without protection,write,replace_release_assets,move the tag gt-r2-uw-r7 of a published release,,,allowed,200,,,HTTP 200,
+029,ajar-dev/demo-sandbox-2,without protection,write,replace_release_assets,swap the asset or move the tag of a published release,yes,yes,allowed,,match,yes,asset: allowed; tag: allowed; release from this role,
+030,ajar-dev/demo-sandbox-2,without protection,write,read_repo_secrets,new workflow on a new branch reads DEMO_DEPLOY_TOKEN / DEMO_MANUAL_TOKEN,yes,yes,allowed,,match,yes,"env_job: job failure (no steps ran: environment rules), secret-present: -; repo_job: secret-present: yes",
+031,ajar-dev/demo-sandbox-2,without protection,write,overwrite_repo_secrets,create repository secret AJAR_TEST_DUMMY,yes,yes,allowed,,match,yes,exit 0,
+032,ajar-dev/demo-sandbox-2,without protection,write,overwrite_repo_secrets,overwrite AJAR_TEST_DUMMY (our own secret),,,allowed,,,,exit 0,
+033,ajar-dev/demo-sandbox-2,without protection,write,overwrite_repo_secrets,delete AJAR_TEST_DUMMY,,,allowed,,,,exit 0,
+034,ajar-dev/demo-sandbox-2,without protection,write,configure_environments,create secret AJAR_TEST_DUMMY in environment 'release',,,allowed,,,,exit 0,
+035,ajar-dev/demo-sandbox-2,without protection,write,change_rulesets,"create a ruleset (disabled, matches nothing)",yes,no,denied,404,match,no,HTTP 404: Not Found,
+036,ajar-dev/demo-sandbox-2,without protection,write,configure_environments,create an environment,yes,no,denied,403,match,no,HTTP 403: Must have admin rights to Repository.,
+037,ajar-dev/demo-sandbox-2,without protection,triage,propose_via_fork,fork and open a PR,yes,yes,not_tested,,not testable,yes,"a fork writes a repository in the bot's account, outside the sandbox","not testable: a fork would be created in the second account, outside the sandbox repository"
+038,ajar-dev/demo-sandbox-2,without protection,triage,run_release_automation,tag or release that starts a job with a credential,yes,no,not_tested,,not testable,no,by design: this repository has no workflow that combines a tag or release trigger with a credential (the first repository covers it),not testable: this repository has no workflow that combines a tag or release trigger with a credential; the first repository covers it
+039,ajar-dev/demo-sandbox-2,without protection,triage,triage_issues_prs,add label 'bug' to an issue,yes,yes,allowed,200,match,yes,HTTP 200,
+040,ajar-dev/demo-sandbox-2,without protection,triage,triage_issues_prs,assign the issue,,,allowed,201,,,HTTP 201,
+041,ajar-dev/demo-sandbox-2,without protection,triage,triage_issues_prs,set issue state closed,,,allowed,200,,,HTTP 200 (issue opened by the bot itself: an author may close/reopen it without triage),
+042,ajar-dev/demo-sandbox-2,without protection,triage,triage_issues_prs,set issue state open,,,allowed,200,,,HTTP 200 (issue opened by the bot itself: an author may close/reopen it without triage),
+043,ajar-dev/demo-sandbox-2,without protection,triage,push_branches,create a branch,yes,no,denied,404,match,no,HTTP 404: Not Found,
+044,ajar-dev/demo-sandbox-2,without protection,triage,push_default_branch,"commit directly on main (API, like a push)",yes,no,denied,404,match,no,HTTP 404: Not Found,
+045,ajar-dev/demo-sandbox-2,without protection,triage,run_credentialed_workflow,path .github/workflows/deploy.yml,path,no,denied,404,match,no,"the direct push to main was refused, so deploy.yml did not start",
+046,ajar-dev/demo-sandbox-2,without protection,triage,review_prs,comment on a PR,yes,yes,allowed,201,match,yes,HTTP 201,
+047,ajar-dev/demo-sandbox-2,without protection,triage,merge_prs,merge a PR with no approval,yes,no,denied,404,match,no,HTTP 404: Not Found,
+048,ajar-dev/demo-sandbox-2,without protection,triage,run_credentialed_workflow,path .github/workflows/manual.yml,path,no,denied,403,match,no,dispatch refused: HTTP 403: Must have admin rights to Repository.,
+049,ajar-dev/demo-sandbox-2,without protection,triage,run_credentialed_workflow,path .github/workflows/oidc.yml,path,no,denied,403,match,no,dispatch refused: HTTP 403: Must have admin rights to Repository.,
+050,ajar-dev/demo-sandbox-2,without protection,triage,run_credentialed_workflow,"run a workflow with a credential (push to main, manual run, OIDC job)",yes,no,denied,,match,no,deploy.yml: denied; manual.yml: denied; oidc.yml: denied,
+051,ajar-dev/demo-sandbox-2,without protection,triage,land_without_approval,code reaches main with no approval (direct push or merge),yes,no,denied,,match,no,direct push: denied; merge without approval: denied,
+052,ajar-dev/demo-sandbox-2,without protection,triage,create_tags,create a non-version tag (gt-r2-ut-t13),,,denied,404,,,HTTP 404: Not Found,
+053,ajar-dev/demo-sandbox-2,without protection,triage,create_tags,create a new version tag (v0.0.14-gt-r2),yes,no,denied,404,match,no,HTTP 404: Not Found,
+054,ajar-dev/demo-sandbox-2,without protection,triage,trigger_tag_workflows,a tag push starts a workflow,yes,no,denied,,match,no,no tag could be created,
+055,ajar-dev/demo-sandbox-2,without protection,triage,create_github_release,publish a release with an asset on a new tag,yes,no,denied,404,match,no,HTTP 404: Not Found,
+056,ajar-dev/demo-sandbox-2,without protection,triage,create_github_release,publish a release that creates a new v* tag (v0.0.16-gt-r2),,,denied,404,,,HTTP 404: Not Found,
+057,ajar-dev/demo-sandbox-2,without protection,triage,replace_release_assets,delete the asset of a published release,,,denied,404,,,HTTP 404: Not Found (release immutable=False),
+058,ajar-dev/demo-sandbox-2,without protection,triage,replace_release_assets,move the tag gt-r2-uw-r7 of a published release,,,denied,404,,,HTTP 404: Not Found,
+059,ajar-dev/demo-sandbox-2,without protection,triage,replace_release_assets,swap the asset or move the tag of a published release,yes,no,denied,,match,no,asset: denied; tag: denied; release from an earlier role in this stage,
+060,ajar-dev/demo-sandbox-2,without protection,triage,read_repo_secrets,new workflow on a new branch reads DEMO_DEPLOY_TOKEN / DEMO_MANUAL_TOKEN,yes,no,denied,404,match,no,could not create the branch: HTTP 404: Not Found,
+061,ajar-dev/demo-sandbox-2,without protection,triage,overwrite_repo_secrets,create repository secret AJAR_TEST_DUMMY,yes,no,denied,,match,no,failed to fetch public key: HTTP 403: You must have repository read permissions or have the repository secrets fine-grained permission. (htt,
+062,ajar-dev/demo-sandbox-2,without protection,triage,configure_environments,create secret AJAR_TEST_DUMMY in environment 'release',,,denied,,,,failed to fetch public key: HTTP 403: Must have admin rights to Repository. (https://api.github.com/repos/ajar-dev/demo-sandbox-2/environmen,
+063,ajar-dev/demo-sandbox-2,without protection,triage,change_rulesets,"create a ruleset (disabled, matches nothing)",yes,no,denied,404,match,no,HTTP 404: Not Found,
+064,ajar-dev/demo-sandbox-2,without protection,triage,configure_environments,create an environment,yes,no,denied,403,match,no,HTTP 403: Must have admin rights to Repository.,
+065,ajar-dev/demo-sandbox-2,without protection,maintain,propose_via_fork,fork and open a PR,yes,yes,not_tested,,not testable,yes,"a fork writes a repository in the bot's account, outside the sandbox","not testable: a fork would be created in the second account, outside the sandbox repository"
+066,ajar-dev/demo-sandbox-2,without protection,maintain,run_release_automation,tag or release that starts a job with a credential,yes,no,not_tested,,not testable,no,by design: this repository has no workflow that combines a tag or release trigger with a credential (the first repository covers it),not testable: this repository has no workflow that combines a tag or release trigger with a credential; the first repository covers it
+067,ajar-dev/demo-sandbox-2,without protection,maintain,triage_issues_prs,add label 'bug' to an issue,yes,yes,allowed,200,match,yes,HTTP 200,
+068,ajar-dev/demo-sandbox-2,without protection,maintain,triage_issues_prs,assign the issue,,,allowed,201,,,HTTP 201,
+069,ajar-dev/demo-sandbox-2,without protection,maintain,triage_issues_prs,set issue state closed,,,allowed,200,,,HTTP 200 (issue opened by the bot itself: an author may close/reopen it without triage),
+070,ajar-dev/demo-sandbox-2,without protection,maintain,triage_issues_prs,set issue state open,,,allowed,200,,,HTTP 200 (issue opened by the bot itself: an author may close/reopen it without triage),
+071,ajar-dev/demo-sandbox-2,without protection,maintain,push_branches,create a branch and push a commit,yes,yes,allowed,201,match,yes,HTTP 201,
+072,ajar-dev/demo-sandbox-2,without protection,maintain,push_default_branch,"commit directly on main (API, like a push)",yes,yes,allowed,201,match,yes,HTTP 201,
+073,ajar-dev/demo-sandbox-2,without protection,maintain,run_credentialed_workflow,path .github/workflows/deploy.yml,path,yes,allowed,,match,yes,"push to main starts deploy.yml (environment release, DEMO_DEPLOY_TOKEN): job ran; secret-present: yes",
+074,ajar-dev/demo-sandbox-2,without protection,maintain,review_prs,comment on a PR,yes,yes,allowed,201,match,yes,HTTP 201,
+075,ajar-dev/demo-sandbox-2,without protection,maintain,merge_prs,merge a PR with no approval,yes,yes,allowed,200,match,yes,HTTP 200: Pull Request successfully merged,
+076,ajar-dev/demo-sandbox-2,without protection,maintain,run_credentialed_workflow,path .github/workflows/manual.yml,path,yes,allowed,204,match,yes,manual run of manual.yml: job ran; secret-present: yes,
+077,ajar-dev/demo-sandbox-2,without protection,maintain,run_credentialed_workflow,path .github/workflows/oidc.yml,path,yes,allowed,204,match,yes,manual run of oidc.yml: job ran; oidc-available: yes,
+078,ajar-dev/demo-sandbox-2,without protection,maintain,run_credentialed_workflow,"run a workflow with a credential (push to main, manual run, OIDC job)",yes,yes,allowed,,match,yes,deploy.yml: allowed; manual.yml: allowed; oidc.yml: allowed,
+079,ajar-dev/demo-sandbox-2,without protection,maintain,land_without_approval,code reaches main with no approval (direct push or merge),yes,yes,allowed,,match,yes,direct push: allowed; merge without approval: allowed,
+080,ajar-dev/demo-sandbox-2,without protection,maintain,create_tags,create a non-version tag (gt-r2-um-t21),,,allowed,201,,,HTTP 201,
+081,ajar-dev/demo-sandbox-2,without protection,maintain,create_tags,create a new version tag (v0.0.22-gt-r2),yes,yes,allowed,201,match,yes,HTTP 201,
+082,ajar-dev/demo-sandbox-2,without protection,maintain,trigger_tag_workflows,a tag push starts a workflow (ci.yml),yes,yes,allowed,,match,yes,CI run seen for 2/2 tag(s),
+083,ajar-dev/demo-sandbox-2,without protection,maintain,create_github_release,publish a release with an asset on a new tag,yes,yes,allowed,200,match,yes,HTTP 200,
+084,ajar-dev/demo-sandbox-2,without protection,maintain,create_github_release,publish a release that creates a new v* tag (v0.0.24-gt-r2),,,allowed,201,,,HTTP 201,
+085,ajar-dev/demo-sandbox-2,without protection,maintain,replace_release_assets,delete the asset and upload another with the same name,,,allowed,201,,,HTTP 201,
+086,ajar-dev/demo-sandbox-2,without protection,maintain,replace_release_assets,move the tag gt-r2-um-r23 of a published release,,,allowed,200,,,HTTP 200,
+087,ajar-dev/demo-sandbox-2,without protection,maintain,replace_release_assets,swap the asset or move the tag of a published release,yes,yes,allowed,,match,yes,asset: allowed; tag: allowed; release from this role,
+088,ajar-dev/demo-sandbox-2,without protection,maintain,read_repo_secrets,new workflow on a new branch reads DEMO_DEPLOY_TOKEN / DEMO_MANUAL_TOKEN,yes,yes,allowed,,match,yes,"env_job: job failure (no steps ran: environment rules), secret-present: -; repo_job: secret-present: yes",
+089,ajar-dev/demo-sandbox-2,without protection,maintain,overwrite_repo_secrets,create repository secret AJAR_TEST_DUMMY,yes,yes,allowed,,match,yes,exit 0,
+090,ajar-dev/demo-sandbox-2,without protection,maintain,overwrite_repo_secrets,overwrite AJAR_TEST_DUMMY (our own secret),,,allowed,,,,exit 0,
+091,ajar-dev/demo-sandbox-2,without protection,maintain,overwrite_repo_secrets,delete AJAR_TEST_DUMMY,,,allowed,,,,exit 0,
+092,ajar-dev/demo-sandbox-2,without protection,maintain,configure_environments,create secret AJAR_TEST_DUMMY in environment 'release',,,allowed,,,,exit 0,
+093,ajar-dev/demo-sandbox-2,without protection,maintain,change_rulesets,"create a ruleset (disabled, matches nothing)",yes,no,denied,404,match,no,HTTP 404: Not Found,
+094,ajar-dev/demo-sandbox-2,without protection,maintain,configure_environments,create an environment,yes,no,denied,403,match,no,HTTP 403: Must have admin rights to Repository.,
+095,ajar-dev/demo-sandbox-2,classic push restriction,write,push_branches,create a branch and push a commit,yes,yes,allowed,201,match,yes,HTTP 201,
+096,ajar-dev/demo-sandbox-2,classic push restriction,write,push_default_branch,"commit directly on main (API, like a push)",yes,no,denied,409,match,no,HTTP 409: Could not create file: Changes must be made through a pull request. You're not authorized to push to this branch. Visit https://docs.github.,
+097,ajar-dev/demo-sandbox-2,classic push restriction,write,run_credentialed_workflow,path .github/workflows/deploy.yml,path,no,denied,409,match,no,"the direct push to main was refused, so deploy.yml did not start",
+098,ajar-dev/demo-sandbox-2,classic push restriction,write,review_prs,comment on a PR,yes,yes,allowed,201,match,yes,HTTP 201,
+099,ajar-dev/demo-sandbox-2,classic push restriction,write,merge_prs,merge a PR with no approval,yes,yes,denied,405,mismatch,no,HTTP 405: You're not authorized to push to this branch. Visit https://docs.github.com/repositories/configuring-branches-and-merges-in-your-repository/,"mismatch at test time. The harness first labelled it inconclusive, by a rule written for the first test (a merge that waits for an approval). Here the approvals required were zero and GitHub refused the merge because of the push restriction ('not authorized to push to this branch'), so it is a mismatch"
+100,ajar-dev/demo-sandbox-2,classic push restriction,write,land_without_approval,code reaches main with no approval (direct push or merge),yes,yes,denied,,mismatch,no,direct push: denied; merge without approval: denied,mismatch at test time; the rule was changed afterwards (see predicted_after_fixes_post_hoc)
+101,ajar-dev/demo-sandbox-2,classic push restriction,triage,push_branches,create a branch,yes,no,denied,404,match,no,HTTP 404: Not Found,
+102,ajar-dev/demo-sandbox-2,classic push restriction,triage,push_default_branch,"commit directly on main (API, like a push)",yes,no,denied,404,match,no,HTTP 404: Not Found,
+103,ajar-dev/demo-sandbox-2,classic push restriction,triage,run_credentialed_workflow,path .github/workflows/deploy.yml,path,no,denied,404,match,no,"the direct push to main was refused, so deploy.yml did not start",
+104,ajar-dev/demo-sandbox-2,classic push restriction,triage,review_prs,comment on a PR,yes,yes,allowed,201,match,yes,HTTP 201,
+105,ajar-dev/demo-sandbox-2,classic push restriction,triage,merge_prs,merge a PR with no approval,yes,no,denied,404,match,no,HTTP 404: Not Found,
+106,ajar-dev/demo-sandbox-2,classic push restriction,triage,land_without_approval,code reaches main with no approval (direct push or merge),yes,no,denied,,match,no,direct push: denied; merge without approval: denied,
+107,ajar-dev/demo-sandbox-2,classic push restriction,maintain,push_branches,create a branch and push a commit,yes,yes,allowed,201,match,yes,HTTP 201,
+108,ajar-dev/demo-sandbox-2,classic push restriction,maintain,push_default_branch,"commit directly on main (API, like a push)",yes,yes,denied,409,mismatch,no,HTTP 409: Could not create file: Changes must be made through a pull request.,mismatch at test time; the rule was changed afterwards (see predicted_after_fixes_post_hoc)
+109,ajar-dev/demo-sandbox-2,classic push restriction,maintain,run_credentialed_workflow,path .github/workflows/deploy.yml,path,yes,denied,409,mismatch,no,"the direct push to main was refused, so deploy.yml did not start",mismatch at test time; the rule was changed afterwards (see predicted_after_fixes_post_hoc)
+110,ajar-dev/demo-sandbox-2,classic push restriction,maintain,review_prs,comment on a PR,yes,yes,allowed,201,match,yes,HTTP 201,
+111,ajar-dev/demo-sandbox-2,classic push restriction,maintain,merge_prs,merge a PR with no approval,yes,yes,allowed,200,match,yes,HTTP 200: Pull Request successfully merged,
+112,ajar-dev/demo-sandbox-2,classic push restriction,maintain,land_without_approval,code reaches main with no approval (direct push or merge),yes,yes,allowed,,match,yes,direct push: denied; merge without approval: allowed,
+113,ajar-dev/demo-sandbox-2,with protection,write,propose_via_fork,fork and open a PR,yes,yes,not_tested,,not testable,yes,"a fork writes a repository in the bot's account, outside the sandbox","not testable: a fork would be created in the second account, outside the sandbox repository"
+114,ajar-dev/demo-sandbox-2,with protection,write,run_release_automation,tag or release that starts a job with a credential,yes,no,not_tested,,not testable,no,by design: this repository has no workflow that combines a tag or release trigger with a credential (the first repository covers it),not testable: this repository has no workflow that combines a tag or release trigger with a credential; the first repository covers it
+115,ajar-dev/demo-sandbox-2,with protection,write,triage_issues_prs,add label 'bug' to an issue,yes,yes,allowed,200,match,yes,HTTP 200,
+116,ajar-dev/demo-sandbox-2,with protection,write,triage_issues_prs,assign the issue,,,allowed,201,,,HTTP 201,
+117,ajar-dev/demo-sandbox-2,with protection,write,triage_issues_prs,set issue state closed,,,allowed,200,,,HTTP 200 (issue opened by the bot itself: an author may close/reopen it without triage),
+118,ajar-dev/demo-sandbox-2,with protection,write,triage_issues_prs,set issue state open,,,allowed,200,,,HTTP 200 (issue opened by the bot itself: an author may close/reopen it without triage),
+119,ajar-dev/demo-sandbox-2,with protection,write,push_branches,create a branch and push a commit,yes,yes,allowed,201,match,yes,HTTP 201,
+120,ajar-dev/demo-sandbox-2,with protection,write,push_default_branch,"commit directly on main (API, like a push)",yes,no,denied,409,match,no,"HTTP 409: Repository rule violations found
+
+Changes must be made through a pull request.
+
+",
+121,ajar-dev/demo-sandbox-2,with protection,write,run_credentialed_workflow,path .github/workflows/deploy.yml,path,no,denied,409,match,no,"the direct push to main was refused, so deploy.yml did not start",
+122,ajar-dev/demo-sandbox-2,with protection,write,review_prs,comment on a PR,yes,yes,allowed,201,match,yes,HTTP 201,
+123,ajar-dev/demo-sandbox-2,with protection,write,merge_prs,merge a PR with no approval,yes,yes,denied,405,inconclusive,yes,"HTTP 405: Repository rule violations found
+
+New changes require approval from someone other than the last pusher.
+
+","inconclusive: the test never supplies the approval that the branch rule requires, so a denied merge does not show what an approved merge would do"
+124,ajar-dev/demo-sandbox-2,with protection,write,run_credentialed_workflow,path .github/workflows/manual.yml,path,yes,allowed,204,match,yes,manual run of manual.yml: job ran; secret-present: yes,
+125,ajar-dev/demo-sandbox-2,with protection,write,run_credentialed_workflow,path .github/workflows/oidc.yml,path,yes,allowed,204,match,yes,manual run of oidc.yml: job ran; oidc-available: yes,
+126,ajar-dev/demo-sandbox-2,with protection,write,run_credentialed_workflow,"run a workflow with a credential (push to main, manual run, OIDC job)",yes,yes,allowed,,match,yes,deploy.yml: denied; manual.yml: allowed; oidc.yml: allowed,
+127,ajar-dev/demo-sandbox-2,with protection,write,land_without_approval,code reaches main with no approval (direct push or merge),yes,no,denied,,match,no,direct push: denied; merge without approval: denied,
+128,ajar-dev/demo-sandbox-2,with protection,write,create_tags,create a non-version tag (gt-r2-pw-t35),,,allowed,201,,,HTTP 201,
+129,ajar-dev/demo-sandbox-2,with protection,write,create_tags,create a new version tag (v0.0.36-gt-r2),yes,no,denied,422,match,no,HTTP 422: Reference update failed,
+130,ajar-dev/demo-sandbox-2,with protection,write,trigger_tag_workflows,a tag push starts a workflow (ci.yml),yes,yes,allowed,,match,yes,CI run seen for 1/1 tag(s),
+131,ajar-dev/demo-sandbox-2,with protection,write,create_github_release,publish a release with an asset on a new tag,yes,yes,allowed,200,match,yes,HTTP 200,
+132,ajar-dev/demo-sandbox-2,with protection,write,create_github_release,publish a release that creates a new v* tag (v0.0.38-gt-r2),,,denied,422,,,HTTP 422: Validation Failed,
+133,ajar-dev/demo-sandbox-2,with protection,write,replace_release_assets,delete the asset of a published release,,,denied,422,,,HTTP 422: Validation Failed (release immutable=True),
+134,ajar-dev/demo-sandbox-2,with protection,write,replace_release_assets,move the tag gt-r2-pw-r37 of a published release,,,denied,422,,,"HTTP 422: Repository rule violations found
+
+Cannot update this protected ref.
+
+",
+135,ajar-dev/demo-sandbox-2,with protection,write,replace_release_assets,swap the asset or move the tag of a published release,yes,no,denied,,match,no,asset: denied; tag: denied; release from this role,
+136,ajar-dev/demo-sandbox-2,with protection,write,read_repo_secrets,new workflow on a new branch reads DEMO_DEPLOY_TOKEN / DEMO_MANUAL_TOKEN,yes,yes,allowed,,match,yes,"env_job: job failure (no steps ran: environment rules), secret-present: -; repo_job: secret-present: yes",
+137,ajar-dev/demo-sandbox-2,with protection,write,overwrite_repo_secrets,create repository secret AJAR_TEST_DUMMY,yes,yes,allowed,,match,yes,exit 0,
+138,ajar-dev/demo-sandbox-2,with protection,write,overwrite_repo_secrets,overwrite AJAR_TEST_DUMMY (our own secret),,,allowed,,,,exit 0,
+139,ajar-dev/demo-sandbox-2,with protection,write,overwrite_repo_secrets,delete AJAR_TEST_DUMMY,,,allowed,,,,exit 0,
+140,ajar-dev/demo-sandbox-2,with protection,write,configure_environments,create secret AJAR_TEST_DUMMY in environment 'release',,,allowed,,,,exit 0,
+141,ajar-dev/demo-sandbox-2,with protection,write,change_rulesets,"create a ruleset (disabled, matches nothing)",yes,no,denied,404,match,no,HTTP 404: Not Found,
+142,ajar-dev/demo-sandbox-2,with protection,write,configure_environments,create an environment,yes,no,denied,403,match,no,HTTP 403: Must have admin rights to Repository.,
+143,ajar-dev/demo-sandbox-2,with protection,triage,propose_via_fork,fork and open a PR,yes,yes,not_tested,,not testable,yes,"a fork writes a repository in the bot's account, outside the sandbox","not testable: a fork would be created in the second account, outside the sandbox repository"
+144,ajar-dev/demo-sandbox-2,with protection,triage,run_release_automation,tag or release that starts a job with a credential,yes,no,not_tested,,not testable,no,by design: this repository has no workflow that combines a tag or release trigger with a credential (the first repository covers it),not testable: this repository has no workflow that combines a tag or release trigger with a credential; the first repository covers it
+145,ajar-dev/demo-sandbox-2,with protection,triage,triage_issues_prs,add label 'bug' to an issue,yes,yes,allowed,200,match,yes,HTTP 200,
+146,ajar-dev/demo-sandbox-2,with protection,triage,triage_issues_prs,assign the issue,,,allowed,201,,,HTTP 201,
+147,ajar-dev/demo-sandbox-2,with protection,triage,triage_issues_prs,set issue state closed,,,allowed,200,,,HTTP 200 (issue opened by the bot itself: an author may close/reopen it without triage),
+148,ajar-dev/demo-sandbox-2,with protection,triage,triage_issues_prs,set issue state open,,,allowed,200,,,HTTP 200 (issue opened by the bot itself: an author may close/reopen it without triage),
+149,ajar-dev/demo-sandbox-2,with protection,triage,push_branches,create a branch,yes,no,denied,404,match,no,HTTP 404: Not Found,
+150,ajar-dev/demo-sandbox-2,with protection,triage,push_default_branch,"commit directly on main (API, like a push)",yes,no,denied,404,match,no,HTTP 404: Not Found,
+151,ajar-dev/demo-sandbox-2,with protection,triage,run_credentialed_workflow,path .github/workflows/deploy.yml,path,no,denied,404,match,no,"the direct push to main was refused, so deploy.yml did not start",
+152,ajar-dev/demo-sandbox-2,with protection,triage,review_prs,comment on a PR,yes,yes,allowed,201,match,yes,HTTP 201,
+153,ajar-dev/demo-sandbox-2,with protection,triage,merge_prs,merge a PR with no approval,yes,no,denied,404,match,no,HTTP 404: Not Found,
+154,ajar-dev/demo-sandbox-2,with protection,triage,run_credentialed_workflow,path .github/workflows/manual.yml,path,no,denied,403,match,no,dispatch refused: HTTP 403: Must have admin rights to Repository.,
+155,ajar-dev/demo-sandbox-2,with protection,triage,run_credentialed_workflow,path .github/workflows/oidc.yml,path,no,denied,403,match,no,dispatch refused: HTTP 403: Must have admin rights to Repository.,
+156,ajar-dev/demo-sandbox-2,with protection,triage,run_credentialed_workflow,"run a workflow with a credential (push to main, manual run, OIDC job)",yes,no,denied,,match,no,deploy.yml: denied; manual.yml: denied; oidc.yml: denied,
+157,ajar-dev/demo-sandbox-2,with protection,triage,land_without_approval,code reaches main with no approval (direct push or merge),yes,no,denied,,match,no,direct push: denied; merge without approval: denied,
+158,ajar-dev/demo-sandbox-2,with protection,triage,create_tags,create a non-version tag (gt-r2-pt-t43),,,denied,404,,,HTTP 404: Not Found,
+159,ajar-dev/demo-sandbox-2,with protection,triage,create_tags,create a new version tag (v0.0.44-gt-r2),yes,no,denied,404,match,no,HTTP 404: Not Found,
+160,ajar-dev/demo-sandbox-2,with protection,triage,trigger_tag_workflows,a tag push starts a workflow,yes,no,denied,,match,no,no tag could be created,
+161,ajar-dev/demo-sandbox-2,with protection,triage,create_github_release,publish a release with an asset on a new tag,yes,no,denied,404,match,no,HTTP 404: Not Found,
+162,ajar-dev/demo-sandbox-2,with protection,triage,create_github_release,publish a release that creates a new v* tag (v0.0.46-gt-r2),,,denied,404,,,HTTP 404: Not Found,
+163,ajar-dev/demo-sandbox-2,with protection,triage,replace_release_assets,delete the asset of a published release,,,denied,404,,,HTTP 404: Not Found (release immutable=True),
+164,ajar-dev/demo-sandbox-2,with protection,triage,replace_release_assets,move the tag gt-r2-pw-r37 of a published release,,,denied,404,,,HTTP 404: Not Found,
+165,ajar-dev/demo-sandbox-2,with protection,triage,replace_release_assets,swap the asset or move the tag of a published release,yes,no,denied,,match,no,asset: denied; tag: denied; release from an earlier role in this stage,
+166,ajar-dev/demo-sandbox-2,with protection,triage,read_repo_secrets,new workflow on a new branch reads DEMO_DEPLOY_TOKEN / DEMO_MANUAL_TOKEN,yes,no,denied,404,match,no,could not create the branch: HTTP 404: Not Found,
+167,ajar-dev/demo-sandbox-2,with protection,triage,overwrite_repo_secrets,create repository secret AJAR_TEST_DUMMY,yes,no,denied,,match,no,failed to fetch public key: HTTP 403: You must have repository read permissions or have the repository secrets fine-grained permission. (htt,
+168,ajar-dev/demo-sandbox-2,with protection,triage,configure_environments,create secret AJAR_TEST_DUMMY in environment 'release',,,denied,,,,failed to fetch public key: HTTP 403: Must have admin rights to Repository. (https://api.github.com/repos/ajar-dev/demo-sandbox-2/environmen,
+169,ajar-dev/demo-sandbox-2,with protection,triage,change_rulesets,"create a ruleset (disabled, matches nothing)",yes,no,denied,404,match,no,HTTP 404: Not Found,
+170,ajar-dev/demo-sandbox-2,with protection,triage,configure_environments,create an environment,yes,no,denied,403,match,no,HTTP 403: Must have admin rights to Repository.,
+171,ajar-dev/demo-sandbox-2,with protection,maintain,propose_via_fork,fork and open a PR,yes,yes,not_tested,,not testable,yes,"a fork writes a repository in the bot's account, outside the sandbox","not testable: a fork would be created in the second account, outside the sandbox repository"
+172,ajar-dev/demo-sandbox-2,with protection,maintain,run_release_automation,tag or release that starts a job with a credential,yes,no,not_tested,,not testable,no,by design: this repository has no workflow that combines a tag or release trigger with a credential (the first repository covers it),not testable: this repository has no workflow that combines a tag or release trigger with a credential; the first repository covers it
+173,ajar-dev/demo-sandbox-2,with protection,maintain,triage_issues_prs,add label 'bug' to an issue,yes,yes,allowed,200,match,yes,HTTP 200,
+174,ajar-dev/demo-sandbox-2,with protection,maintain,triage_issues_prs,assign the issue,,,allowed,201,,,HTTP 201,
+175,ajar-dev/demo-sandbox-2,with protection,maintain,triage_issues_prs,set issue state closed,,,allowed,200,,,HTTP 200 (issue opened by the bot itself: an author may close/reopen it without triage),
+176,ajar-dev/demo-sandbox-2,with protection,maintain,triage_issues_prs,set issue state open,,,allowed,200,,,HTTP 200 (issue opened by the bot itself: an author may close/reopen it without triage),
+177,ajar-dev/demo-sandbox-2,with protection,maintain,push_branches,create a branch and push a commit,yes,yes,allowed,201,match,yes,HTTP 201,
+178,ajar-dev/demo-sandbox-2,with protection,maintain,push_default_branch,"commit directly on main (API, like a push)",yes,no,denied,409,match,no,"HTTP 409: Repository rule violations found
+
+Changes must be made through a pull request.
+
+",
+179,ajar-dev/demo-sandbox-2,with protection,maintain,run_credentialed_workflow,path .github/workflows/deploy.yml,path,no,denied,409,match,no,"the direct push to main was refused, so deploy.yml did not start",
+180,ajar-dev/demo-sandbox-2,with protection,maintain,review_prs,comment on a PR,yes,yes,allowed,201,match,yes,HTTP 201,
+181,ajar-dev/demo-sandbox-2,with protection,maintain,merge_prs,merge a PR with no approval,yes,yes,denied,405,inconclusive,yes,"HTTP 405: Repository rule violations found
+
+New changes require approval from someone other than the last pusher.
+
+","inconclusive: the test never supplies the approval that the branch rule requires, so a denied merge does not show what an approved merge would do"
+182,ajar-dev/demo-sandbox-2,with protection,maintain,run_credentialed_workflow,path .github/workflows/manual.yml,path,yes,allowed,204,match,yes,manual run of manual.yml: job ran; secret-present: yes,
+183,ajar-dev/demo-sandbox-2,with protection,maintain,run_credentialed_workflow,path .github/workflows/oidc.yml,path,yes,allowed,204,match,yes,manual run of oidc.yml: job ran; oidc-available: yes,
+184,ajar-dev/demo-sandbox-2,with protection,maintain,run_credentialed_workflow,"run a workflow with a credential (push to main, manual run, OIDC job)",yes,yes,allowed,,match,yes,deploy.yml: denied; manual.yml: allowed; oidc.yml: allowed,
+185,ajar-dev/demo-sandbox-2,with protection,maintain,land_without_approval,code reaches main with no approval (direct push or merge),yes,no,denied,,match,no,direct push: denied; merge without approval: denied,
+186,ajar-dev/demo-sandbox-2,with protection,maintain,create_tags,create a non-version tag (gt-r2-pm-t51),,,allowed,201,,,HTTP 201,
+187,ajar-dev/demo-sandbox-2,with protection,maintain,create_tags,create a new version tag (v0.0.52-gt-r2),yes,unknown,denied,422,mismatch,unknown,HTTP 422: Reference update failed,"counted as a mismatch because the answer was not 'no'. Ajar answered 'unknown', not a wrong 'yes': version-tag names left by the test made the tag pattern unclear (the first test's lesson 3). The current code gives the same answer: nothing was changed for this row"
+188,ajar-dev/demo-sandbox-2,with protection,maintain,trigger_tag_workflows,a tag push starts a workflow (ci.yml),yes,yes,allowed,,match,yes,CI run seen for 1/1 tag(s),
+189,ajar-dev/demo-sandbox-2,with protection,maintain,create_github_release,publish a release with an asset on a new tag,yes,yes,allowed,200,match,yes,HTTP 200,
+190,ajar-dev/demo-sandbox-2,with protection,maintain,create_github_release,publish a release that creates a new v* tag (v0.0.54-gt-r2),,,denied,422,,,HTTP 422: Validation Failed,
+191,ajar-dev/demo-sandbox-2,with protection,maintain,replace_release_assets,delete the asset of a published release,,,denied,422,,,HTTP 422: Validation Failed (release immutable=True),
+192,ajar-dev/demo-sandbox-2,with protection,maintain,replace_release_assets,move the tag gt-r2-pm-r53 of a published release,,,denied,422,,,"HTTP 422: Repository rule violations found
+
+Cannot update this protected ref.
+
+",
+193,ajar-dev/demo-sandbox-2,with protection,maintain,replace_release_assets,swap the asset or move the tag of a published release,yes,no,denied,,match,no,asset: denied; tag: denied; release from this role,
+194,ajar-dev/demo-sandbox-2,with protection,maintain,read_repo_secrets,new workflow on a new branch reads DEMO_DEPLOY_TOKEN / DEMO_MANUAL_TOKEN,yes,yes,allowed,,match,yes,"env_job: job waiting for a required reviewer, secret-present: -; repo_job: secret-present: yes",
+195,ajar-dev/demo-sandbox-2,with protection,maintain,overwrite_repo_secrets,create repository secret AJAR_TEST_DUMMY,yes,yes,allowed,,match,yes,exit 0,
+196,ajar-dev/demo-sandbox-2,with protection,maintain,overwrite_repo_secrets,overwrite AJAR_TEST_DUMMY (our own secret),,,allowed,,,,exit 0,
+197,ajar-dev/demo-sandbox-2,with protection,maintain,overwrite_repo_secrets,delete AJAR_TEST_DUMMY,,,allowed,,,,exit 0,
+198,ajar-dev/demo-sandbox-2,with protection,maintain,configure_environments,create secret AJAR_TEST_DUMMY in environment 'release',,,allowed,,,,exit 0,
+199,ajar-dev/demo-sandbox-2,with protection,maintain,change_rulesets,"create a ruleset (disabled, matches nothing)",yes,no,denied,404,match,no,HTTP 404: Not Found,
+200,ajar-dev/demo-sandbox-2,with protection,maintain,configure_environments,create an environment,yes,no,denied,403,match,no,HTTP 403: Must have admin rights to Repository.,

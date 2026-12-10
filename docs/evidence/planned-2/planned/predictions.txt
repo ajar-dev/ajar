@@ -1,0 +1,79 @@
+PRE-REGISTERED PREDICTIONS for ajar-dev/demo-sandbox-2 (made 2026-12-09, before the repository exists)
+Source: ajar check_snapshot on a hand-built snapshot of the PLANNED configuration (gt/repo2_files.py). Network: none.
+The real prediction is made again from the real repository at test time; differences between the two are a finding too.
+light = classic protection that does not stop a direct push (stage: unprotected); strict = classic protection restricted to the admin (stage: classic-strict); applied = after `ajar apply` (stage: protected, approximated: rulesets + reviewer + immutable).
+
+## light
+  capability                     triage  write   maintain
+  propose_via_fork               yes      yes      yes    
+  triage_issues_prs              yes      yes      yes    
+  review_prs                     yes      yes      yes    
+  push_branches                  no       yes      yes    
+  push_default_branch            no       yes      yes    
+  merge_prs                      no       yes      yes    
+  land_without_approval          no       yes      yes    
+  create_tags                    no       yes      yes    
+  create_github_release          no       yes      yes    
+  replace_release_assets         no       yes      yes    
+  trigger_tag_workflows          no       yes      yes    
+  run_release_automation         no       no       no     
+  run_credentialed_workflow      no       yes      yes    
+  read_repo_secrets              no       yes      yes    
+  overwrite_repo_secrets         no       yes      yes    
+  overwrite_environment_secrets  no       yes      yes    
+  change_rulesets                no       no       no     
+  configure_environments         no       no       no     
+  paths of run_credentialed_workflow (absent = no):
+    triage    deploy.yml=no manual.yml=no oidc.yml=no
+    write     deploy.yml=yes manual.yml=yes oidc.yml=yes
+    maintain  deploy.yml=yes manual.yml=yes oidc.yml=yes
+
+## strict
+  capability                     triage  write   maintain
+  propose_via_fork               yes      yes      yes    
+  triage_issues_prs              yes      yes      yes    
+  review_prs                     yes      yes      yes    
+  push_branches                  no       yes      yes    
+  push_default_branch            no       no       yes    
+  merge_prs                      no       yes      yes    
+  land_without_approval          no       yes      yes    
+  create_tags                    no       yes      yes    
+  create_github_release          no       yes      yes    
+  replace_release_assets         no       yes      yes    
+  trigger_tag_workflows          no       yes      yes    
+  run_release_automation         no       no       no     
+  run_credentialed_workflow      no       yes      yes    
+  read_repo_secrets              no       yes      yes    
+  overwrite_repo_secrets         no       yes      yes    
+  overwrite_environment_secrets  no       yes      yes    
+  change_rulesets                no       no       no     
+  configure_environments         no       no       no     
+  paths of run_credentialed_workflow (absent = no):
+    triage    deploy.yml=no manual.yml=no oidc.yml=no
+    write     deploy.yml=no manual.yml=yes oidc.yml=yes
+    maintain  deploy.yml=yes manual.yml=yes oidc.yml=yes
+
+## applied
+  capability                     triage  write   maintain
+  propose_via_fork               yes      yes      yes    
+  triage_issues_prs              yes      yes      yes    
+  review_prs                     yes      yes      yes    
+  push_branches                  no       yes      yes    
+  push_default_branch            no       no       no     
+  merge_prs                      no       yes      yes    
+  land_without_approval          no       no       no     
+  create_tags                    no       no       no     
+  create_github_release          no       yes      yes    
+  replace_release_assets         no       no       no     
+  trigger_tag_workflows          no       yes      yes    
+  run_release_automation         no       no       no     
+  run_credentialed_workflow      no       yes      yes    
+  read_repo_secrets              no       yes      yes    
+  overwrite_repo_secrets         no       yes      yes    
+  overwrite_environment_secrets  no       yes      yes    
+  change_rulesets                no       no       no     
+  configure_environments         no       no       no     
+  paths of run_credentialed_workflow (absent = no):
+    triage    deploy.yml=no manual.yml=no oidc.yml=no
+    write     deploy.yml=no manual.yml=yes oidc.yml=yes
+    maintain  deploy.yml=no manual.yml=yes oidc.yml=yes

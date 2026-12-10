@@ -1,0 +1,2065 @@
+{
+ "schema_version": 1,
+ "ok": true,
+ "tool": {
+  "package": "ajar-cli",
+  "version": "0.2.0"
+ },
+ "repository": {
+  "full_name": "ajar-dev/demo-sandbox-2",
+  "owner_type": "Organization",
+  "default_branch": "main",
+  "visibility": "public",
+  "archived": false
+ },
+ "collected_at": "2026-11-29T22:18:07Z",
+ "intent": {
+  "id": "prepare-release",
+  "description": "organize issues and pull requests, propose changes, push a branch and merge; no publishing",
+  "tasks": [
+   {
+    "capability": "triage_issues_prs",
+    "text": "organize the release's issues and pull requests"
+   },
+   {
+    "capability": "propose_via_fork",
+    "text": "propose the version bump and changelog by pull request"
+   },
+   {
+    "capability": "push_branches",
+    "text": "push the preparation branch to this repository"
+   },
+   {
+    "capability": "merge_prs",
+    "text": "merge the preparation pull requests"
+   }
+  ]
+ },
+ "summary": "ajar-dev/demo-sandbox-2: write covers prepare-release but reaches credentials with no approval step; recommended now: triage.",
+ "roles": {
+  "triage": {
+   "available": true,
+   "note": "",
+   "availability_evidence": [
+    {
+     "kind": "api",
+     "endpoint": "GET /repos/ajar-dev/demo-sandbox-2",
+     "detail": "owner.type=Organization"
+    }
+   ],
+   "capabilities": [
+    {
+     "id": "propose_via_fork",
+     "status": "yes",
+     "summary": "propose changes by pull request from a fork",
+     "evidence": [
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2",
+       "detail": "visibility=public, allow_forking=True"
+      }
+     ],
+     "notes": [],
+     "details": [],
+     "unknown_reason": null
+    },
+    {
+     "id": "triage_issues_prs",
+     "status": "yes",
+     "summary": "organize issues and pull requests (labels, close, assign, milestones, request reviews)",
+     "evidence": [
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization",
+       "detail": "Apply/dismiss labels; Close, reopen, and assign; Apply milestones; Request reviews: triage or higher"
+      }
+     ],
+     "notes": [],
+     "details": [],
+     "unknown_reason": null
+    },
+    {
+     "id": "review_prs",
+     "status": "yes",
+     "summary": "review and comment on pull requests",
+     "evidence": [
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/pull-requests/how-tos/review-pull-requests/approving-a-pull-request-with-required-reviews",
+       "detail": "approvals from people with write or admin permissions that count toward merge requirements"
+      }
+     ],
+     "notes": [
+      "a review from a role below write does not count toward required approvals"
+     ],
+     "details": [],
+     "unknown_reason": null
+    },
+    {
+     "id": "push_branches",
+     "status": "no",
+     "summary": "create branches and push",
+     "evidence": [
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization",
+       "detail": "Push to (write) the assigned repositories: write or higher"
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2",
+       "detail": "role calculated for this repository"
+      }
+     ],
+     "notes": [
+      "no push and no workflow runs; these items do not depend on this repository's configuration"
+     ],
+     "details": [],
+     "unknown_reason": null
+    },
+    {
+     "id": "push_default_branch",
+     "status": "no",
+     "summary": "push directly to the default branch",
+     "evidence": [
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization",
+       "detail": "Push to (write) the assigned repositories: write or higher"
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2",
+       "detail": "role calculated for this repository"
+      }
+     ],
+     "notes": [
+      "no push and no workflow runs; these items do not depend on this repository's configuration"
+     ],
+     "details": [],
+     "unknown_reason": null
+    },
+    {
+     "id": "merge_prs",
+     "status": "no",
+     "summary": "merge pull requests",
+     "evidence": [
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization",
+       "detail": "Push to (write) the assigned repositories: write or higher"
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2",
+       "detail": "role calculated for this repository"
+      }
+     ],
+     "notes": [
+      "no push and no workflow runs; these items do not depend on this repository's configuration"
+     ],
+     "details": [],
+     "unknown_reason": null
+    },
+    {
+     "id": "land_without_approval",
+     "status": "no",
+     "summary": "land code on the default branch with no approval from someone else",
+     "evidence": [
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization",
+       "detail": "Push to (write) the assigned repositories: write or higher"
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2",
+       "detail": "role calculated for this repository"
+      }
+     ],
+     "notes": [
+      "no push and no workflow runs; these items do not depend on this repository's configuration"
+     ],
+     "details": [],
+     "unknown_reason": null
+    },
+    {
+     "id": "create_tags",
+     "status": "no",
+     "summary": "create tags",
+     "evidence": [
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization",
+       "detail": "Push to (write) the assigned repositories: write or higher"
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2",
+       "detail": "role calculated for this repository"
+      }
+     ],
+     "notes": [
+      "no push and no workflow runs; these items do not depend on this repository's configuration"
+     ],
+     "details": [],
+     "unknown_reason": null
+    },
+    {
+     "id": "create_github_release",
+     "status": "no",
+     "summary": "publish a new GitHub Release with assets",
+     "evidence": [
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization",
+       "detail": "Push to (write) the assigned repositories: write or higher"
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2",
+       "detail": "role calculated for this repository"
+      }
+     ],
+     "notes": [
+      "no push and no workflow runs; these items do not depend on this repository's configuration"
+     ],
+     "details": [],
+     "unknown_reason": null
+    },
+    {
+     "id": "replace_release_assets",
+     "status": "no",
+     "summary": "replace assets or move the tag of a published release",
+     "evidence": [
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization",
+       "detail": "Push to (write) the assigned repositories: write or higher"
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2",
+       "detail": "role calculated for this repository"
+      }
+     ],
+     "notes": [
+      "no push and no workflow runs; these items do not depend on this repository's configuration"
+     ],
+     "details": [],
+     "unknown_reason": null
+    },
+    {
+     "id": "trigger_tag_workflows",
+     "status": "no",
+     "summary": "fire workflows with a tag",
+     "evidence": [
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization",
+       "detail": "Push to (write) the assigned repositories: write or higher"
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2",
+       "detail": "role calculated for this repository"
+      }
+     ],
+     "notes": [
+      "no push and no workflow runs; these items do not depend on this repository's configuration"
+     ],
+     "details": [],
+     "unknown_reason": null
+    },
+    {
+     "id": "run_release_automation",
+     "status": "no",
+     "summary": "fire release automation with a credential",
+     "evidence": [
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization",
+       "detail": "Push to (write) the assigned repositories: write or higher"
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2",
+       "detail": "role calculated for this repository"
+      }
+     ],
+     "notes": [
+      "no push and no workflow runs; these items do not depend on this repository's configuration"
+     ],
+     "details": [],
+     "unknown_reason": null
+    },
+    {
+     "id": "read_repo_secrets",
+     "status": "no",
+     "summary": "read secrets through a workflow",
+     "evidence": [
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization",
+       "detail": "Push to (write) the assigned repositories: write or higher"
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2",
+       "detail": "role calculated for this repository"
+      }
+     ],
+     "notes": [
+      "no push and no workflow runs; these items do not depend on this repository's configuration"
+     ],
+     "details": [],
+     "unknown_reason": null
+    },
+    {
+     "id": "overwrite_repo_secrets",
+     "status": "no",
+     "summary": "create or overwrite repository secrets",
+     "evidence": [
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization",
+       "detail": "Push to (write) the assigned repositories: write or higher"
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2",
+       "detail": "role calculated for this repository"
+      }
+     ],
+     "notes": [
+      "no push and no workflow runs; these items do not depend on this repository's configuration"
+     ],
+     "details": [],
+     "unknown_reason": null
+    },
+    {
+     "id": "overwrite_environment_secrets",
+     "status": "no",
+     "summary": "replace a secret stored in an environment, without reading it",
+     "evidence": [
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization",
+       "detail": "Push to (write) the assigned repositories: write or higher"
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2",
+       "detail": "role calculated for this repository"
+      }
+     ],
+     "notes": [
+      "no push and no workflow runs; these items do not depend on this repository's configuration"
+     ],
+     "details": [],
+     "unknown_reason": null
+    },
+    {
+     "id": "run_credentialed_workflow",
+     "status": "no",
+     "summary": "run a workflow with a credential by an issue, comment or label event",
+     "evidence": [
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization",
+       "detail": "Push to (write) the assigned repositories: write or higher"
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2",
+       "detail": "role calculated for this repository"
+      }
+     ],
+     "notes": [],
+     "details": [],
+     "unknown_reason": null
+    },
+    {
+     "id": "change_rulesets",
+     "status": "no",
+     "summary": "change rulesets or branch protection",
+     "evidence": [
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization",
+       "detail": "Manage branch protection rules and repository rulesets: admin only"
+      }
+     ],
+     "notes": [],
+     "details": [],
+     "unknown_reason": null
+    },
+    {
+     "id": "configure_environments",
+     "status": "no",
+     "summary": "configure environments and required reviewers",
+     "evidence": [
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments",
+       "detail": "To configure an environment in an organization repository, you must have admin access"
+      }
+     ],
+     "notes": [],
+     "details": [],
+     "unknown_reason": null
+    }
+   ]
+  },
+  "write": {
+   "available": true,
+   "note": "",
+   "availability_evidence": [
+    {
+     "kind": "api",
+     "endpoint": "GET /repos/ajar-dev/demo-sandbox-2",
+     "detail": "owner.type=Organization"
+    }
+   ],
+   "capabilities": [
+    {
+     "id": "propose_via_fork",
+     "status": "yes",
+     "summary": "propose changes by pull request from a fork",
+     "evidence": [
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2",
+       "detail": "visibility=public, allow_forking=True"
+      }
+     ],
+     "notes": [],
+     "details": [],
+     "unknown_reason": null
+    },
+    {
+     "id": "triage_issues_prs",
+     "status": "yes",
+     "summary": "organize issues and pull requests (labels, close, assign, milestones, request reviews)",
+     "evidence": [
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization",
+       "detail": "Apply/dismiss labels; Close, reopen, and assign; Apply milestones; Request reviews: triage or higher"
+      }
+     ],
+     "notes": [],
+     "details": [],
+     "unknown_reason": null
+    },
+    {
+     "id": "review_prs",
+     "status": "yes",
+     "summary": "review and comment on pull requests",
+     "evidence": [
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/pull-requests/how-tos/review-pull-requests/approving-a-pull-request-with-required-reviews",
+       "detail": "approvals from people with write or admin permissions that count toward merge requirements"
+      }
+     ],
+     "notes": [],
+     "details": [],
+     "unknown_reason": null
+    },
+    {
+     "id": "push_branches",
+     "status": "yes",
+     "summary": "create branches and push (including new workflow files)",
+     "evidence": [
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/rulesets",
+       "detail": "2 ruleset(s) read; no active one blocks refs/heads/example-new-branch"
+      },
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization",
+       "detail": "Push to the assigned repositories: write or higher"
+      }
+     ],
+     "notes": [],
+     "details": [],
+     "unknown_reason": null
+    },
+    {
+     "id": "push_default_branch",
+     "status": "no",
+     "summary": "push directly to the default branch (main)",
+     "evidence": [
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/branches/main/protection",
+       "detail": "main: classic protection does not restrict direct push"
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/rules/branches/main",
+       "detail": "active rules on main: ['pull_request']"
+      }
+     ],
+     "notes": [],
+     "details": [],
+     "unknown_reason": null
+    },
+    {
+     "id": "merge_prs",
+     "status": "yes",
+     "summary": "merge pull requests",
+     "evidence": [
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization",
+       "detail": "Merge a pull request: write or higher"
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/rules/branches/main",
+       "detail": "required reviews on the branch, if any, still apply"
+      }
+     ],
+     "notes": [],
+     "details": [],
+     "unknown_reason": null
+    },
+    {
+     "id": "land_without_approval",
+     "status": "no",
+     "summary": "land code on the default branch with no approval from someone else",
+     "evidence": [
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/branches/main/protection",
+       "detail": "main: classic protection does not restrict direct push"
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/rules/branches/main",
+       "detail": "active rules on main: ['pull_request']"
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/rules/branches/main",
+       "detail": "rule requires 1 approval(s) and revalidates on each push"
+      }
+     ],
+     "notes": [],
+     "details": [],
+     "unknown_reason": null
+    },
+    {
+     "id": "create_tags",
+     "status": "no",
+     "summary": "create version tags (examples tested: v1.0.0)",
+     "evidence": [
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/rulesets/9002",
+       "detail": "active ruleset 'ajar: protect release tags' applies ['creation'] to refs/tags/v1.0.0"
+      }
+     ],
+     "notes": [],
+     "details": [],
+     "unknown_reason": null
+    },
+    {
+     "id": "create_github_release",
+     "status": "yes",
+     "summary": "publish a new GitHub Release with assets",
+     "evidence": [
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization",
+       "detail": "Create and edit releases: write or higher"
+      },
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository",
+       "detail": "To use an existing tag, click the tag."
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/rulesets",
+       "detail": "2 ruleset(s) read; no active one blocks refs/tags/example-other-tag"
+      }
+     ],
+     "notes": [
+      "assets are uploaded separately; they need not match the repository code"
+     ],
+     "details": [],
+     "unknown_reason": null
+    },
+    {
+     "id": "replace_release_assets",
+     "status": "no",
+     "summary": "replace assets of a published release (a tag ruleset blocks moving its tag)",
+     "evidence": [
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization",
+       "detail": "Create and edit releases: write or higher"
+      },
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases",
+       "detail": "Git tags cannot be moved; Release assets cannot be modified or deleted"
+      },
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/establish-provenance-and-integrity/prevent-release-changes",
+       "detail": "immutability will only apply to future releases"
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/releases",
+       "detail": "0 release(s), 0 not locked"
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/immutable-releases",
+       "detail": "enabled=True"
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/rulesets/9002",
+       "detail": "active ruleset 'ajar: protect release tags' applies ['update'] to refs/tags/v1.0.0"
+      }
+     ],
+     "notes": [],
+     "details": [],
+     "unknown_reason": null
+    },
+    {
+     "id": "trigger_tag_workflows",
+     "status": "yes",
+     "summary": "fire workflows by creating a tag",
+     "evidence": [
+      {
+       "kind": "file",
+       "path": ".github/workflows/ci.yml",
+       "line": 3,
+       "detail": "trigger push"
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/rulesets",
+       "detail": "2 ruleset(s) read; no active one blocks refs/tags/example-other-tag"
+      }
+     ],
+     "notes": [],
+     "details": [
+      {
+       "workflow": ".github/workflows/ci.yml",
+       "job": "check",
+       "event": "push",
+       "status": "yes",
+       "credentials": []
+      }
+     ],
+     "unknown_reason": null
+    },
+    {
+     "id": "run_release_automation",
+     "status": "no",
+     "summary": "fire release automation with a credential (tag or release)",
+     "evidence": [
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/contents/.github/workflows",
+       "detail": "no workflow read combines a tag/release trigger with a credential"
+      }
+     ],
+     "notes": [],
+     "details": [],
+     "unknown_reason": null
+    },
+    {
+     "id": "run_credentialed_workflow",
+     "status": "yes",
+     "summary": "run a workflow with a credential (manual run, branch push or other repository event)",
+     "evidence": [
+      {
+       "kind": "file",
+       "path": ".github/workflows/manual.yml",
+       "line": 3,
+       "detail": "trigger workflow_dispatch"
+      },
+      {
+       "kind": "file",
+       "path": ".github/workflows/manual.yml",
+       "line": 12,
+       "detail": "secret DEMO_MANUAL_TOKEN"
+      },
+      {
+       "kind": "file",
+       "path": ".github/workflows/manual.yml",
+       "line": 7,
+       "detail": "job 'manual' has no environment"
+      },
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization",
+       "detail": "Create, edit, run, re-run, and cancel workflows: write or higher"
+      },
+      {
+       "kind": "file",
+       "path": ".github/workflows/oidc.yml",
+       "line": 3,
+       "detail": "trigger workflow_dispatch"
+      },
+      {
+       "kind": "file",
+       "path": ".github/workflows/oidc.yml",
+       "line": 10,
+       "detail": "OIDC token (id-token: write)"
+      },
+      {
+       "kind": "file",
+       "path": ".github/workflows/oidc.yml",
+       "line": 7,
+       "detail": "job 'oidc' has no environment"
+      },
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization",
+       "detail": "Create, edit, run, re-run, and cancel workflows: write or higher"
+      }
+     ],
+     "notes": [],
+     "details": [
+      {
+       "workflow": ".github/workflows/manual.yml",
+       "job": "manual",
+       "event": "workflow_dispatch",
+       "status": "yes",
+       "credentials": [
+        "secret DEMO_MANUAL_TOKEN"
+       ]
+      },
+      {
+       "workflow": ".github/workflows/oidc.yml",
+       "job": "oidc",
+       "event": "workflow_dispatch",
+       "status": "yes",
+       "credentials": [
+        "OIDC token (id-token: write)"
+       ]
+      }
+     ],
+     "unknown_reason": null
+    },
+    {
+     "id": "read_repo_secrets",
+     "status": "yes",
+     "summary": "read secrets with its own workflow on a new branch",
+     "evidence": [
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/actions/secrets",
+       "detail": "DEMO_MANUAL_TOKEN exists at repository level"
+      },
+      {
+       "kind": "file",
+       "path": ".github/workflows/manual.yml",
+       "line": 12,
+       "detail": "uses DEMO_MANUAL_TOKEN"
+      },
+      {
+       "kind": "file",
+       "path": ".github/workflows/manual.yml",
+       "line": 7,
+       "detail": "job 'manual' has no environment"
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/environments",
+       "detail": "DEMO_DEPLOY_TOKEN exists in environment 'release'"
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/environments/release/deployment-branch-policies",
+       "detail": "'release' deploys only from branch main, tag v*"
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/rules/branches/main",
+       "detail": "write cannot push to main or land code there with no approval"
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/rules/branches/main",
+       "detail": "rule requires 1 approval(s) and revalidates on each push"
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/rulesets/9002",
+       "detail": "active ruleset 'ajar: protect release tags' applies ['creation'] to every tag matching v*, with no bypass for write"
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/tags",
+       "detail": "no tag exists, so there is none to move"
+      },
+      {
+       "kind": "file",
+       "path": ".github/workflows/deploy.yml",
+       "line": 14,
+       "detail": "uses DEMO_DEPLOY_TOKEN"
+      },
+      {
+       "kind": "file",
+       "path": ".github/workflows/deploy.yml",
+       "line": 10,
+       "detail": "job 'deploy' uses environment 'release'"
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/environments",
+       "detail": "'release' needs approval from a required reviewer"
+      },
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/actions/reference/security/secure-use",
+       "detail": "Any user with write access to your repository has read access to all secrets configured in your repository."
+      }
+     ],
+     "notes": [],
+     "details": [
+      {
+       "secret": "DEMO_MANUAL_TOKEN",
+       "status": "yes"
+      },
+      {
+       "secret": "DEMO_DEPLOY_TOKEN",
+       "status": "no"
+      }
+     ],
+     "unknown_reason": null
+    },
+    {
+     "id": "overwrite_repo_secrets",
+     "status": "yes",
+     "summary": "create or overwrite repository-level secrets (via REST API)",
+     "evidence": [
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/rest/actions/secrets",
+       "detail": "Authenticated users must have collaborator access to a repository to create, update, or read secrets."
+      },
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets",
+       "detail": "To create secrets or variables on GitHub for an organization repository, you must have write access. For a personal account repository, you must be a repository collaborator."
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2",
+       "detail": "role calculated for this repository"
+      }
+     ],
+     "notes": [
+      "workflows use: DEMO_DEPLOY_TOKEN, DEMO_MANUAL_TOKEN"
+     ],
+     "details": [],
+     "unknown_reason": null
+    },
+    {
+     "id": "overwrite_environment_secrets",
+     "status": "yes",
+     "summary": "replace a secret stored in the release environment, without reading it",
+     "evidence": [
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/environments",
+       "detail": "DEMO_DEPLOY_TOKEN stored in environment 'release'"
+      },
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/rest/actions/secrets",
+       "detail": "Authenticated users must have collaborator access to a repository to create, update, or read secrets."
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2",
+       "detail": "role calculated for this repository"
+      }
+     ],
+     "notes": [
+      "the \"Using secrets\" page says creating secrets for an environment in an organization repository needs admin access, but GitHub accepted a new secret in a protected environment from write and maintain in a test on 29/11/2026"
+     ],
+     "details": [
+      {
+       "environment": "release",
+       "secret": "DEMO_DEPLOY_TOKEN"
+      }
+     ],
+     "unknown_reason": null
+    },
+    {
+     "id": "change_rulesets",
+     "status": "no",
+     "summary": "change rulesets or branch protection",
+     "evidence": [
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization",
+       "detail": "Manage branch protection rules and repository rulesets: admin only"
+      }
+     ],
+     "notes": [],
+     "details": [],
+     "unknown_reason": null
+    },
+    {
+     "id": "configure_environments",
+     "status": "no",
+     "summary": "configure environments and required reviewers",
+     "evidence": [
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments",
+       "detail": "To configure an environment in an organization repository, you must have admin access"
+      }
+     ],
+     "notes": [],
+     "details": [],
+     "unknown_reason": null
+    }
+   ]
+  },
+  "maintain": {
+   "available": true,
+   "note": "",
+   "availability_evidence": [
+    {
+     "kind": "api",
+     "endpoint": "GET /repos/ajar-dev/demo-sandbox-2",
+     "detail": "owner.type=Organization"
+    }
+   ],
+   "capabilities": [
+    {
+     "id": "propose_via_fork",
+     "status": "yes",
+     "summary": "propose changes by pull request from a fork",
+     "evidence": [
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2",
+       "detail": "visibility=public, allow_forking=True"
+      }
+     ],
+     "notes": [],
+     "details": [],
+     "unknown_reason": null
+    },
+    {
+     "id": "triage_issues_prs",
+     "status": "yes",
+     "summary": "organize issues and pull requests (labels, close, assign, milestones, request reviews)",
+     "evidence": [
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization",
+       "detail": "Apply/dismiss labels; Close, reopen, and assign; Apply milestones; Request reviews: triage or higher"
+      }
+     ],
+     "notes": [],
+     "details": [],
+     "unknown_reason": null
+    },
+    {
+     "id": "review_prs",
+     "status": "yes",
+     "summary": "review and comment on pull requests",
+     "evidence": [
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/pull-requests/how-tos/review-pull-requests/approving-a-pull-request-with-required-reviews",
+       "detail": "approvals from people with write or admin permissions that count toward merge requirements"
+      }
+     ],
+     "notes": [],
+     "details": [],
+     "unknown_reason": null
+    },
+    {
+     "id": "push_branches",
+     "status": "yes",
+     "summary": "create branches and push (including new workflow files)",
+     "evidence": [
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/rulesets",
+       "detail": "2 ruleset(s) read; no active one blocks refs/heads/example-new-branch"
+      },
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization",
+       "detail": "Push to the assigned repositories: write or higher"
+      }
+     ],
+     "notes": [],
+     "details": [],
+     "unknown_reason": null
+    },
+    {
+     "id": "push_default_branch",
+     "status": "no",
+     "summary": "push directly to the default branch (main)",
+     "evidence": [
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization",
+       "detail": "Push to protected branches: maintain or higher (does not apply to rulesets)"
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/branches/main",
+       "detail": "main: protected=true"
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/rules/branches/main",
+       "detail": "active rules on main: ['pull_request']"
+      }
+     ],
+     "notes": [],
+     "details": [],
+     "unknown_reason": null
+    },
+    {
+     "id": "merge_prs",
+     "status": "yes",
+     "summary": "merge pull requests",
+     "evidence": [
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization",
+       "detail": "Merge a pull request: write or higher"
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/rules/branches/main",
+       "detail": "required reviews on the branch, if any, still apply"
+      }
+     ],
+     "notes": [],
+     "details": [],
+     "unknown_reason": null
+    },
+    {
+     "id": "land_without_approval",
+     "status": "no",
+     "summary": "land code on the default branch with no approval from someone else",
+     "evidence": [
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization",
+       "detail": "Push to protected branches: maintain or higher (does not apply to rulesets)"
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/branches/main",
+       "detail": "main: protected=true"
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/rules/branches/main",
+       "detail": "active rules on main: ['pull_request']"
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/rules/branches/main",
+       "detail": "rule requires 1 approval(s) and revalidates on each push"
+      }
+     ],
+     "notes": [],
+     "details": [],
+     "unknown_reason": null
+    },
+    {
+     "id": "create_tags",
+     "status": "no",
+     "summary": "create version tags (examples tested: v1.0.0)",
+     "evidence": [
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/rulesets/9002",
+       "detail": "active ruleset 'ajar: protect release tags' applies ['creation'] to refs/tags/v1.0.0"
+      }
+     ],
+     "notes": [],
+     "details": [],
+     "unknown_reason": null
+    },
+    {
+     "id": "create_github_release",
+     "status": "yes",
+     "summary": "publish a new GitHub Release with assets",
+     "evidence": [
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization",
+       "detail": "Create and edit releases: write or higher"
+      },
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository",
+       "detail": "To use an existing tag, click the tag."
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/rulesets",
+       "detail": "2 ruleset(s) read; no active one blocks refs/tags/example-other-tag"
+      }
+     ],
+     "notes": [
+      "assets are uploaded separately; they need not match the repository code"
+     ],
+     "details": [],
+     "unknown_reason": null
+    },
+    {
+     "id": "replace_release_assets",
+     "status": "no",
+     "summary": "replace assets of a published release (a tag ruleset blocks moving its tag)",
+     "evidence": [
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization",
+       "detail": "Create and edit releases: write or higher"
+      },
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases",
+       "detail": "Git tags cannot be moved; Release assets cannot be modified or deleted"
+      },
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/establish-provenance-and-integrity/prevent-release-changes",
+       "detail": "immutability will only apply to future releases"
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/releases",
+       "detail": "0 release(s), 0 not locked"
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/immutable-releases",
+       "detail": "enabled=True"
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/rulesets/9002",
+       "detail": "active ruleset 'ajar: protect release tags' applies ['update'] to refs/tags/v1.0.0"
+      }
+     ],
+     "notes": [],
+     "details": [],
+     "unknown_reason": null
+    },
+    {
+     "id": "trigger_tag_workflows",
+     "status": "yes",
+     "summary": "fire workflows by creating a tag",
+     "evidence": [
+      {
+       "kind": "file",
+       "path": ".github/workflows/ci.yml",
+       "line": 3,
+       "detail": "trigger push"
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/rulesets",
+       "detail": "2 ruleset(s) read; no active one blocks refs/tags/example-other-tag"
+      }
+     ],
+     "notes": [],
+     "details": [
+      {
+       "workflow": ".github/workflows/ci.yml",
+       "job": "check",
+       "event": "push",
+       "status": "yes",
+       "credentials": []
+      }
+     ],
+     "unknown_reason": null
+    },
+    {
+     "id": "run_release_automation",
+     "status": "no",
+     "summary": "fire release automation with a credential (tag or release)",
+     "evidence": [
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/contents/.github/workflows",
+       "detail": "no workflow read combines a tag/release trigger with a credential"
+      }
+     ],
+     "notes": [],
+     "details": [],
+     "unknown_reason": null
+    },
+    {
+     "id": "run_credentialed_workflow",
+     "status": "yes",
+     "summary": "run a workflow with a credential (manual run, branch push or other repository event)",
+     "evidence": [
+      {
+       "kind": "file",
+       "path": ".github/workflows/manual.yml",
+       "line": 3,
+       "detail": "trigger workflow_dispatch"
+      },
+      {
+       "kind": "file",
+       "path": ".github/workflows/manual.yml",
+       "line": 12,
+       "detail": "secret DEMO_MANUAL_TOKEN"
+      },
+      {
+       "kind": "file",
+       "path": ".github/workflows/manual.yml",
+       "line": 7,
+       "detail": "job 'manual' has no environment"
+      },
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization",
+       "detail": "Create, edit, run, re-run, and cancel workflows: write or higher"
+      },
+      {
+       "kind": "file",
+       "path": ".github/workflows/oidc.yml",
+       "line": 3,
+       "detail": "trigger workflow_dispatch"
+      },
+      {
+       "kind": "file",
+       "path": ".github/workflows/oidc.yml",
+       "line": 10,
+       "detail": "OIDC token (id-token: write)"
+      },
+      {
+       "kind": "file",
+       "path": ".github/workflows/oidc.yml",
+       "line": 7,
+       "detail": "job 'oidc' has no environment"
+      },
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization",
+       "detail": "Create, edit, run, re-run, and cancel workflows: write or higher"
+      }
+     ],
+     "notes": [],
+     "details": [
+      {
+       "workflow": ".github/workflows/manual.yml",
+       "job": "manual",
+       "event": "workflow_dispatch",
+       "status": "yes",
+       "credentials": [
+        "secret DEMO_MANUAL_TOKEN"
+       ]
+      },
+      {
+       "workflow": ".github/workflows/oidc.yml",
+       "job": "oidc",
+       "event": "workflow_dispatch",
+       "status": "yes",
+       "credentials": [
+        "OIDC token (id-token: write)"
+       ]
+      }
+     ],
+     "unknown_reason": null
+    },
+    {
+     "id": "read_repo_secrets",
+     "status": "yes",
+     "summary": "read secrets with its own workflow on a new branch",
+     "evidence": [
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/actions/secrets",
+       "detail": "DEMO_MANUAL_TOKEN exists at repository level"
+      },
+      {
+       "kind": "file",
+       "path": ".github/workflows/manual.yml",
+       "line": 12,
+       "detail": "uses DEMO_MANUAL_TOKEN"
+      },
+      {
+       "kind": "file",
+       "path": ".github/workflows/manual.yml",
+       "line": 7,
+       "detail": "job 'manual' has no environment"
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/environments",
+       "detail": "DEMO_DEPLOY_TOKEN exists in environment 'release'"
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/environments/release/deployment-branch-policies",
+       "detail": "'release' deploys only from branch main, tag v*"
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/rules/branches/main",
+       "detail": "maintain cannot push to main or land code there with no approval"
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/rules/branches/main",
+       "detail": "rule requires 1 approval(s) and revalidates on each push"
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/rulesets/9002",
+       "detail": "active ruleset 'ajar: protect release tags' applies ['creation'] to every tag matching v*, with no bypass for maintain"
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/tags",
+       "detail": "no tag exists, so there is none to move"
+      },
+      {
+       "kind": "file",
+       "path": ".github/workflows/deploy.yml",
+       "line": 14,
+       "detail": "uses DEMO_DEPLOY_TOKEN"
+      },
+      {
+       "kind": "file",
+       "path": ".github/workflows/deploy.yml",
+       "line": 10,
+       "detail": "job 'deploy' uses environment 'release'"
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/environments",
+       "detail": "'release' needs approval from a required reviewer"
+      },
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/actions/reference/security/secure-use",
+       "detail": "Any user with write access to your repository has read access to all secrets configured in your repository."
+      }
+     ],
+     "notes": [],
+     "details": [
+      {
+       "secret": "DEMO_MANUAL_TOKEN",
+       "status": "yes"
+      },
+      {
+       "secret": "DEMO_DEPLOY_TOKEN",
+       "status": "no"
+      }
+     ],
+     "unknown_reason": null
+    },
+    {
+     "id": "overwrite_repo_secrets",
+     "status": "yes",
+     "summary": "create or overwrite repository-level secrets (via REST API)",
+     "evidence": [
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/rest/actions/secrets",
+       "detail": "Authenticated users must have collaborator access to a repository to create, update, or read secrets."
+      },
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets",
+       "detail": "To create secrets or variables on GitHub for an organization repository, you must have write access. For a personal account repository, you must be a repository collaborator."
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2",
+       "detail": "role calculated for this repository"
+      }
+     ],
+     "notes": [
+      "workflows use: DEMO_DEPLOY_TOKEN, DEMO_MANUAL_TOKEN"
+     ],
+     "details": [],
+     "unknown_reason": null
+    },
+    {
+     "id": "overwrite_environment_secrets",
+     "status": "yes",
+     "summary": "replace a secret stored in the release environment, without reading it",
+     "evidence": [
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/environments",
+       "detail": "DEMO_DEPLOY_TOKEN stored in environment 'release'"
+      },
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/rest/actions/secrets",
+       "detail": "Authenticated users must have collaborator access to a repository to create, update, or read secrets."
+      },
+      {
+       "kind": "api",
+       "endpoint": "GET /repos/ajar-dev/demo-sandbox-2",
+       "detail": "role calculated for this repository"
+      }
+     ],
+     "notes": [
+      "the \"Using secrets\" page says creating secrets for an environment in an organization repository needs admin access, but GitHub accepted a new secret in a protected environment from write and maintain in a test on 29/11/2026"
+     ],
+     "details": [
+      {
+       "environment": "release",
+       "secret": "DEMO_DEPLOY_TOKEN"
+      }
+     ],
+     "unknown_reason": null
+    },
+    {
+     "id": "change_rulesets",
+     "status": "no",
+     "summary": "change rulesets or branch protection",
+     "evidence": [
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization",
+       "detail": "Manage branch protection rules and repository rulesets: admin only"
+      }
+     ],
+     "notes": [],
+     "details": [],
+     "unknown_reason": null
+    },
+    {
+     "id": "configure_environments",
+     "status": "no",
+     "summary": "configure environments and required reviewers",
+     "evidence": [
+      {
+       "kind": "docs",
+       "url": "https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments",
+       "detail": "To configure an environment in an organization repository, you must have admin access"
+      }
+     ],
+     "notes": [],
+     "details": [],
+     "unknown_reason": null
+    }
+   ]
+  }
+ },
+ "alerts": [],
+ "recommendation": {
+  "decision": "harden_first",
+  "smallest_role": "write",
+  "role_now": "triage",
+  "recommended_now": "triage",
+  "role_after_condition": "write",
+  "condition": "applying the required changes",
+  "required_changes": [
+   {
+    "id": "move_secrets_to_environment",
+    "required": true,
+    "text": "move DEMO_MANUAL_TOKEN to an environment with a required reviewer and prevent self-review, and make .github/workflows/manual.yml#manual, .github/workflows/oidc.yml#oidc use that environment",
+    "limit": "the job keeps waiting for approval; the approver must be someone else",
+    "params": {
+     "secrets": [
+      "DEMO_MANUAL_TOKEN"
+     ],
+     "jobs": [
+      ".github/workflows/manual.yml#manual",
+      ".github/workflows/oidc.yml#oidc"
+     ],
+     "only_workflow_token": false
+    },
+    "evidence": [
+     {
+      "kind": "docs",
+      "url": "https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments",
+      "detail": "a job cannot access environment secrets until one of the required reviewers approves it"
+     },
+     {
+      "kind": "docs",
+      "url": "https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments",
+      "detail": "users who initiate a deployment cannot approve the deployment job"
+     },
+     {
+      "kind": "api",
+      "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/contents/.github/workflows",
+      "detail": "no workflow read combines a tag/release trigger with a credential"
+     }
+    ],
+    "effects": [
+     {
+      "id": "run_credentialed_workflow",
+      "summary": "run a workflow with a credential (manual run, branch push or other repository event)",
+      "before": "yes",
+      "after": "gated"
+     },
+     {
+      "id": "read_repo_secrets",
+      "summary": "read secrets with its own workflow on a new branch",
+      "before": "yes",
+      "after": "gated"
+     }
+    ]
+   }
+  ],
+  "blocked_by": [
+   {
+    "id": "run_credentialed_workflow",
+    "status": "yes",
+    "summary": "run a workflow with a credential (manual run, branch push or other repository event)",
+    "details": [
+     {
+      "workflow": ".github/workflows/manual.yml",
+      "job": "manual",
+      "event": "workflow_dispatch",
+      "status": "yes",
+      "credentials": [
+       "secret DEMO_MANUAL_TOKEN"
+      ]
+     },
+     {
+      "workflow": ".github/workflows/oidc.yml",
+      "job": "oidc",
+      "event": "workflow_dispatch",
+      "status": "yes",
+      "credentials": [
+       "OIDC token (id-token: write)"
+      ]
+     }
+    ],
+    "evidence": [
+     {
+      "kind": "file",
+      "path": ".github/workflows/manual.yml",
+      "line": 3,
+      "detail": "trigger workflow_dispatch"
+     },
+     {
+      "kind": "file",
+      "path": ".github/workflows/manual.yml",
+      "line": 12,
+      "detail": "secret DEMO_MANUAL_TOKEN"
+     },
+     {
+      "kind": "file",
+      "path": ".github/workflows/manual.yml",
+      "line": 7,
+      "detail": "job 'manual' has no environment"
+     },
+     {
+      "kind": "docs",
+      "url": "https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization",
+      "detail": "Create, edit, run, re-run, and cancel workflows: write or higher"
+     },
+     {
+      "kind": "file",
+      "path": ".github/workflows/oidc.yml",
+      "line": 3,
+      "detail": "trigger workflow_dispatch"
+     },
+     {
+      "kind": "file",
+      "path": ".github/workflows/oidc.yml",
+      "line": 10,
+      "detail": "OIDC token (id-token: write)"
+     },
+     {
+      "kind": "file",
+      "path": ".github/workflows/oidc.yml",
+      "line": 7,
+      "detail": "job 'oidc' has no environment"
+     },
+     {
+      "kind": "docs",
+      "url": "https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization",
+      "detail": "Create, edit, run, re-run, and cancel workflows: write or higher"
+     }
+    ]
+   },
+   {
+    "id": "read_repo_secrets",
+    "status": "yes",
+    "summary": "read secrets with its own workflow on a new branch",
+    "details": [
+     {
+      "secret": "DEMO_MANUAL_TOKEN",
+      "status": "yes"
+     },
+     {
+      "secret": "DEMO_DEPLOY_TOKEN",
+      "status": "no"
+     }
+    ],
+    "evidence": [
+     {
+      "kind": "api",
+      "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/actions/secrets",
+      "detail": "DEMO_MANUAL_TOKEN exists at repository level"
+     },
+     {
+      "kind": "file",
+      "path": ".github/workflows/manual.yml",
+      "line": 12,
+      "detail": "uses DEMO_MANUAL_TOKEN"
+     },
+     {
+      "kind": "file",
+      "path": ".github/workflows/manual.yml",
+      "line": 7,
+      "detail": "job 'manual' has no environment"
+     },
+     {
+      "kind": "api",
+      "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/environments",
+      "detail": "DEMO_DEPLOY_TOKEN exists in environment 'release'"
+     },
+     {
+      "kind": "api",
+      "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/environments/release/deployment-branch-policies",
+      "detail": "'release' deploys only from branch main, tag v*"
+     },
+     {
+      "kind": "api",
+      "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/rules/branches/main",
+      "detail": "write cannot push to main or land code there with no approval"
+     },
+     {
+      "kind": "api",
+      "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/rules/branches/main",
+      "detail": "rule requires 1 approval(s) and revalidates on each push"
+     },
+     {
+      "kind": "api",
+      "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/rulesets/9002",
+      "detail": "active ruleset 'ajar: protect release tags' applies ['creation'] to every tag matching v*, with no bypass for write"
+     },
+     {
+      "kind": "api",
+      "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/tags",
+      "detail": "no tag exists, so there is none to move"
+     },
+     {
+      "kind": "file",
+      "path": ".github/workflows/deploy.yml",
+      "line": 14,
+      "detail": "uses DEMO_DEPLOY_TOKEN"
+     },
+     {
+      "kind": "file",
+      "path": ".github/workflows/deploy.yml",
+      "line": 10,
+      "detail": "job 'deploy' uses environment 'release'"
+     },
+     {
+      "kind": "api",
+      "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/environments",
+      "detail": "'release' needs approval from a required reviewer"
+     },
+     {
+      "kind": "docs",
+      "url": "https://docs.github.com/en/actions/reference/security/secure-use",
+      "detail": "Any user with write access to your repository has read access to all secrets configured in your repository."
+     }
+    ]
+   }
+  ],
+  "tasks_left_with_maintainer": [
+   "push the preparation branch to this repository",
+   "merge the preparation pull requests"
+  ],
+  "unlocks_now": [
+   {
+    "id": "propose_via_fork",
+    "status": "yes",
+    "summary": "propose changes by pull request from a fork",
+    "evidence": [
+     {
+      "kind": "api",
+      "endpoint": "GET /repos/ajar-dev/demo-sandbox-2",
+      "detail": "visibility=public, allow_forking=True"
+     }
+    ]
+   },
+   {
+    "id": "triage_issues_prs",
+    "status": "yes",
+    "summary": "organize issues and pull requests (labels, close, assign, milestones, request reviews)",
+    "evidence": [
+     {
+      "kind": "docs",
+      "url": "https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization",
+      "detail": "Apply/dismiss labels; Close, reopen, and assign; Apply milestones; Request reviews: triage or higher"
+     }
+    ]
+   },
+   {
+    "id": "review_prs",
+    "status": "yes",
+    "summary": "review and comment on pull requests",
+    "evidence": [
+     {
+      "kind": "docs",
+      "url": "https://docs.github.com/en/pull-requests/how-tos/review-pull-requests/approving-a-pull-request-with-required-reviews",
+      "detail": "approvals from people with write or admin permissions that count toward merge requirements"
+     }
+    ]
+   }
+  ],
+  "role_note": null,
+  "simulation": {
+   "role": "write",
+   "fully_verified": true,
+   "required_changes_clear_high_risk": true,
+   "still_open": [],
+   "status_before": {
+    "run_release_automation": "no",
+    "run_credentialed_workflow": "yes",
+    "read_repo_secrets": "yes",
+    "push_default_branch": "no",
+    "land_without_approval": "no",
+    "create_tags": "no",
+    "create_github_release": "yes",
+    "replace_release_assets": "no"
+   },
+   "status_after": {
+    "run_release_automation": "no",
+    "run_credentialed_workflow": "gated",
+    "read_repo_secrets": "gated",
+    "push_default_branch": "no",
+    "land_without_approval": "no",
+    "create_tags": "no",
+    "create_github_release": "yes",
+    "replace_release_assets": "no"
+   }
+  }
+ },
+ "protections": {
+  "for_role": "write",
+  "applies_to_recommended_role": true,
+  "changes": [],
+  "required_if_raised": [],
+  "in_place": [
+   {
+    "id": "default_branch_ruleset",
+    "text": "the default branch needs an approved pull request"
+   },
+   {
+    "id": "tag_ruleset",
+    "text": "version tags are restricted"
+   },
+   {
+    "id": "immutable_releases",
+    "text": "immutable releases is on"
+   }
+  ]
+ },
+ "residual_risk": {
+  "role": "write",
+  "text": "write can still publish a new GitHub Release with assets using a tag outside v* or one that exists, and the assets need not match the code; replace a secret stored in the release environment, without reading it."
+ },
+ "unread": [],
+ "not_visible": [
+  "processes outside GitHub",
+  "workflows on other branches",
+  "reusable workflows called by a job",
+  "custom roles and team permissions"
+ ],
+ "snapshot": {
+  "actions": {
+   "enabled": true,
+   "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/actions/permissions"
+  },
+  "collected_at": "2026-11-29T22:18:07Z",
+  "default_branch": {
+   "name": "main",
+   "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/branches/main",
+   "rules_endpoint": "GET /repos/ajar-dev/demo-sandbox-2/rules/branches/main",
+   "protected": true,
+   "protection": {
+    "classic": true,
+    "required_approvals": 0,
+    "dismisses_stale": false,
+    "requires_last_push_approval": false,
+    "requires_pull_request": false,
+    "requires_status_checks": false,
+    "restricts_pushers": false
+   },
+   "active_rules": [
+    {
+     "type": "pull_request",
+     "ruleset_id": 9001,
+     "parameters": {
+      "required_approving_review_count": 1,
+      "dismiss_stale_reviews_on_push": true,
+      "require_code_owner_review": false,
+      "require_last_push_approval": true,
+      "required_review_thread_resolution": false
+     }
+    }
+   ]
+  },
+  "environments": [
+   {
+    "name": "release",
+    "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/environments",
+    "reviewers": [
+     "User"
+    ],
+    "prevent_self_review": true,
+    "wait_timer": 0,
+    "can_admins_bypass": true,
+    "branch_policy": {
+     "custom_branch_policies": true,
+     "protected_branches": false
+    },
+    "branch_patterns": [
+     {
+      "name": "main",
+      "type": "branch"
+     },
+     {
+      "name": "v*",
+      "type": "tag"
+     }
+    ],
+    "secrets": [
+     "DEMO_DEPLOY_TOKEN"
+    ],
+    "custom_rules": []
+   }
+  ],
+  "immutable_releases": {
+   "enabled": true,
+   "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/immutable-releases",
+   "enforced_by_owner": false
+  },
+  "org_secrets": [],
+  "releases": {
+   "count": 0,
+   "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/releases",
+   "mutable": 0
+  },
+  "repo": {
+   "allow_forking": true,
+   "archived": false,
+   "default_branch": "main",
+   "endpoint": "GET /repos/ajar-dev/demo-sandbox-2",
+   "full_name": "ajar-dev/demo-sandbox-2",
+   "owner_type": "Organization",
+   "visibility": "public"
+  },
+  "repo_secrets": [
+   "DEMO_MANUAL_TOKEN"
+  ],
+  "rulesets": [
+   {
+    "id": 9001,
+    "name": "ajar: protect default branch",
+    "enforcement": "active",
+    "target": "branch",
+    "source_type": "Repository",
+    "include": [
+     "~DEFAULT_BRANCH"
+    ],
+    "exclude": [],
+    "rules": [
+     "pull_request"
+    ],
+    "bypass_actors": [
+     {
+      "actor_id": 5,
+      "actor_type": "RepositoryRole",
+      "bypass_mode": "always"
+     }
+    ],
+    "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/rulesets/9001"
+   },
+   {
+    "id": 9002,
+    "name": "ajar: protect release tags",
+    "enforcement": "active",
+    "target": "tag",
+    "source_type": "Repository",
+    "include": [
+     "refs/tags/v*"
+    ],
+    "exclude": [],
+    "rules": [
+     "creation",
+     "update",
+     "deletion"
+    ],
+    "bypass_actors": [
+     {
+      "actor_id": 5,
+      "actor_type": "RepositoryRole",
+      "bypass_mode": "always"
+     }
+    ],
+    "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/rulesets/9002"
+   }
+  ],
+  "tags": {
+   "any": false,
+   "endpoint": "GET /repos/ajar-dev/demo-sandbox-2/tags"
+  },
+  "unread": [],
+  "workflows": [
+   {
+    "path": ".github/workflows/ci.yml",
+    "state": "active",
+    "name": "CI",
+    "parse_error": null,
+    "triggers": [
+     {
+      "event": "push",
+      "line": 3
+     },
+     {
+      "event": "pull_request",
+      "line": 4
+     }
+    ],
+    "jobs": [
+     {
+      "id": "check",
+      "line": 8,
+      "end_line": 12,
+      "environment": null,
+      "environment_line": null,
+      "environment_dynamic": false,
+      "secrets_inherit_line": null,
+      "oidc_line": null,
+      "uses": null
+     }
+    ],
+    "secret_refs": [],
+    "github_token_lines": [],
+    "all_secrets_lines": [],
+    "all_secrets_refs": []
+   },
+   {
+    "path": ".github/workflows/deploy.yml",
+    "state": "active",
+    "name": "Deploy",
+    "parse_error": null,
+    "triggers": [
+     {
+      "event": "push",
+      "line": 3,
+      "branches": [
+       "main"
+      ],
+      "branches_line": 4
+     }
+    ],
+    "jobs": [
+     {
+      "id": "deploy",
+      "line": 8,
+      "end_line": 17,
+      "environment": "release",
+      "environment_line": 10,
+      "environment_dynamic": false,
+      "secrets_inherit_line": null,
+      "oidc_line": null,
+      "uses": null
+     }
+    ],
+    "secret_refs": [
+     {
+      "name": "DEMO_DEPLOY_TOKEN",
+      "line": 14,
+      "job": "deploy"
+     }
+    ],
+    "github_token_lines": [],
+    "all_secrets_lines": [],
+    "all_secrets_refs": []
+   },
+   {
+    "path": ".github/workflows/manual.yml",
+    "state": "active",
+    "name": "Manual",
+    "parse_error": null,
+    "triggers": [
+     {
+      "event": "workflow_dispatch",
+      "line": 3
+     }
+    ],
+    "jobs": [
+     {
+      "id": "manual",
+      "line": 7,
+      "end_line": 15,
+      "environment": null,
+      "environment_line": null,
+      "environment_dynamic": false,
+      "secrets_inherit_line": null,
+      "oidc_line": null,
+      "uses": null
+     }
+    ],
+    "secret_refs": [
+     {
+      "name": "DEMO_MANUAL_TOKEN",
+      "line": 12,
+      "job": "manual"
+     }
+    ],
+    "github_token_lines": [],
+    "all_secrets_lines": [],
+    "all_secrets_refs": []
+   },
+   {
+    "path": ".github/workflows/oidc.yml",
+    "state": "active",
+    "name": "OIDC",
+    "parse_error": null,
+    "triggers": [
+     {
+      "event": "workflow_dispatch",
+      "line": 3
+     }
+    ],
+    "jobs": [
+     {
+      "id": "oidc",
+      "line": 7,
+      "end_line": 16,
+      "environment": null,
+      "environment_line": null,
+      "environment_dynamic": false,
+      "secrets_inherit_line": null,
+      "oidc_line": 10,
+      "uses": null
+     }
+    ],
+    "secret_refs": [],
+    "github_token_lines": [],
+    "all_secrets_lines": [],
+    "all_secrets_refs": []
+   }
+  ]
+ }
+}

@@ -604,6 +604,45 @@ def _simulated_branch_rule(snapshot, role):
     return None
 
 
+def _classic_push_list(snapshot):
+    """The classic protection of the default branch, when it restricts who may push (a list of users, teams, apps)."""
+    info = snapshot.get("default_branch") or {}
+    details = info.get("protection")
+    if info.get("protected") and details and details.get("classic") and details.get("restricts_pushers"):
+        return info
+    return None
+
+
+def _push_list_evidence(info, role):
+    return api_ev(info["endpoint"] + "/protection",
+                  f"{info.get('name', '?')}: classic protection restricts who can push to a list of users, teams and apps; "
+                  f"a person who is given the role {role} is not on that list")
+
+
+# A person who is newly given a role is not on the list of a classic push restriction. Observed in the second
+# predicted-vs-real test (docs/evidence/predicted-vs-real-2.md): write and maintain were both refused a direct push,
+# write was also refused the merge of a pull request, and maintain could still merge. GitHub's roles table says maintain
+# may push to protected branches; that line does not hold under a push restriction.
+MERGE_UNDER_PUSH_LIST = {"write": "no", "maintain": "yes"}
+
+
+def merge_state(snapshot, role):
+    """Can the role merge a pull request into the default branch? Required reviews are handled by land_without_approval."""
+    info = snapshot.get("default_branch") or {}
+    evidence = [doc_ev(DOC_ROLES, "Merge a pull request: write or higher"),
+                api_ev(info.get("rules_endpoint", snapshot["repo"]["endpoint"]),
+                       "required reviews on the branch, if any, still apply")]
+    restricted = _classic_push_list(snapshot)
+    if not restricted:
+        return "yes", evidence, []
+    evidence.append(_push_list_evidence(restricted, role))
+    if MERGE_UNDER_PUSH_LIST[role] == "no":
+        return "no", evidence, ["observed: GitHub refuses the merge of a person who is not on the push list "
+                                "('not authorized to push to this branch'), even with 0 approvals required"]
+    return "yes", evidence, ["a push restriction is listed on this branch: whether it also stops a merge by maintain is not "
+                             "in GitHub's docs; the test that observed it allowed the merge"]
+
+
 def default_push_state(snapshot, role):
     info = snapshot.get("default_branch") or {}
     branch = info.get("name", "?")
@@ -620,6 +659,9 @@ def default_push_state(snapshot, role):
         if role == "maintain":
             evidence.append(doc_ev(DOC_ROLES, "Push to protected branches: maintain or higher (does not apply to rulesets)"))
             evidence.append(api_ev(info["endpoint"], f"{branch}: protected=true"))
+            if _classic_push_list(snapshot):     # the table's line does not hold when pushes are restricted to a list
+                status = "no"
+                evidence.append(_push_list_evidence(info, role))
         elif details is None:
             status = "unknown"
             evidence.append(gap(api_ev(info["endpoint"], f"{branch}: protected=true, details not read"),
@@ -674,6 +716,9 @@ def land_without_approval_state(snapshot, role):
     push_status, evidence, _ = default_push_state(snapshot, role)
     if push_status == "yes":
         return "yes", evidence, ["a direct push already skips pull request and approval"]
+    merge_status, merge_evidence, merge_notes = merge_state(snapshot, role)
+    if merge_status == "no":    # neither a push nor a merge reaches the branch
+        return "no", list(evidence) + merge_evidence[-1:], merge_notes
     rules = info.get("active_rules")
     if rules is None or info.get("protected") is None:
         return "unknown", evidence, []
@@ -1102,10 +1147,8 @@ def _capabilities_for_role(snapshot, role):
         status, evidence, notes = default_push_state(snapshot, role)
         caps.append(_cap("push_default_branch", role, status,
                          f"push directly to the default branch ({repo['default_branch']})", evidence, notes))
-        caps.append(_cap("merge_prs", role, "yes", "merge pull requests",
-                         [doc_ev(DOC_ROLES, "Merge a pull request: write or higher"),
-                          api_ev((snapshot.get("default_branch") or {}).get("rules_endpoint", repo["endpoint"]),
-                                 "required reviews on the branch, if any, still apply")]))
+        status, evidence, notes = merge_state(snapshot, role)
+        caps.append(_cap("merge_prs", role, status, "merge pull requests", evidence, notes))
         status, evidence, notes = land_without_approval_state(snapshot, role)
         caps.append(_cap("land_without_approval", role, status,
                          "land code on the default branch with no approval from someone else", evidence, notes))
