@@ -6,11 +6,25 @@ Before an open source maintainer gives someone access, Ajar shows what each GitH
 
 ## Quick start (60 seconds)
 
+Windows (PowerShell):
+
 ```
-pipx install git+https://github.com/ajar-dev/ajar
-ajar demo                  # the check before and after the fix, from recorded data: no network, no token
-ajar check OWNER/REPO      # a live read of any public repository
+python -m pip install --user https://github.com/ajar-dev/ajar/archive/refs/heads/main.zip
+python -m ajar demo        # the check before and after the fix, from recorded data: no network, no token
+python -m ajar check OWNER/REPO    # a live read of any public repository
 ```
+
+(If `python` does not exist, use `py`.)
+
+macOS / Linux:
+
+```
+python3 -m venv ~/.ajar && ~/.ajar/bin/pip install https://github.com/ajar-dev/ajar/archive/refs/heads/main.zip
+~/.ajar/bin/ajar demo      # the check before and after the fix, from recorded data: no network, no token
+~/.ajar/bin/ajar check OWNER/REPO  # a live read of any public repository
+```
+
+No git or pipx needed. If you use pipx: `pipx install https://github.com/ajar-dev/ajar/archive/refs/heads/main.zip`. The rest of this page writes the command as `ajar`; on Windows, write `python -m ajar` instead.
 
 A token is optional: with the GitHub CLI logged in (`gh auth login`), Ajar uses it; otherwise it uses `GITHUB_TOKEN` if set, or reads public data with no token (60 requests per hour; settings only admins can see are listed as unknown).
 
@@ -63,8 +77,10 @@ In plain words: give triage now; give write only after the secret sits behind an
 
 Requirements: Python 3.10+. Optional: the [GitHub CLI](https://cli.github.com/) (`gh`), logged in with your own account (`gh auth login`), to read private repositories and settings that need admin, and for `apply`/`undo`. Without it, `check` reads with `GITHUB_TOKEN` (or `GH_TOKEN`) if set, or with no token.
 
+See the quick start above (Windows, or macOS / Linux). With pipx:
+
 ```
-pipx install git+https://github.com/ajar-dev/ajar
+pipx install https://github.com/ajar-dev/ajar/archive/refs/heads/main.zip
 ```
 
 or, from a local copy:

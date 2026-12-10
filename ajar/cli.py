@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
 import sys
 from pathlib import Path
 
@@ -19,9 +20,23 @@ from .recommend import DEFAULT_INTENT, INTENTS
 from .report import render_check, render_short, sanitize
 
 
+def command_name(argv0: str, platform: str, executable: str, which=shutil.which) -> str:
+    """The command to show in suggestions, so that it works on the system in use.
+
+    Windows: `python -m ajar`, because ajar.exe (like pip.exe) can be blocked by Smart App Control and the
+    scripts folder is often not on PATH. Elsewhere: the installed command (`ajar`), or, when run as a module, the
+    Python executable that is running, by name when PATH finds it (`python3 -m ajar`)."""
+    name = Path(argv0).name if argv0 else ""
+    if platform.startswith("win"):
+        return "python -m ajar"
+    if name not in ("", "__main__.py", "-c"):
+        return name
+    python = Path(executable).name if executable else ""
+    return f"{python if python and which(python) else 'python3'} -m ajar"
+
+
 def _prog() -> str:
-    name = Path(sys.argv[0]).name if sys.argv and sys.argv[0] else ""
-    return "python3 -m ajar" if name in ("", "__main__.py", "-c") else name
+    return command_name(sys.argv[0] if sys.argv else "", sys.platform, sys.executable)
 
 
 def _parser() -> argparse.ArgumentParser:
