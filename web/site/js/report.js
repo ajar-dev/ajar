@@ -1,5 +1,5 @@
 import { roles, title, modelFor, friendlyCapabilities, credentialIds, changeTitles } from './analysis.js';
-import { story, adviceLine, adviceSteps, stepsHeading, applyNote, roleGrid, gridRoles, cellWords, gridNote, withTerms } from './story.js';
+import { story, adviceLine, adviceSteps, stepsHeading, applyNote, roleGrid, gridRoles, cellWords, gridNote, withTerms, confirmedSummary, finishCommands } from './story.js';
 
 export function element(tag, cls = '', text) {
   const node = document.createElement(tag); if (cls) node.className = cls; if (text !== undefined) node.textContent = text; return node;
@@ -120,6 +120,24 @@ function renderAdvice(data, find) {
     apply.append(document.createTextNode(before), element('code', '', `ajar apply ${data.repository.full_name}`), document.createTextNode(after));
   }
 }
+const copyLabel = 'Copy';
+function copyText(text, button) {
+  const done = ok => { button.textContent = ok ? 'Copied' : 'Press Ctrl+C'; setTimeout(() => { button.textContent = copyLabel; }, 1800); };
+  try { navigator.clipboard.writeText(text).then(() => done(true), () => done(false)); } catch { done(false); }
+}
+function renderFinish(data, find) {
+  const box = find('finish'), info = finishCommands(data); box.hidden = !info;
+  const boxes = find('finish-boxes'); boxes.replaceChildren(); if (!info) return;
+  find('finish-why').textContent = info.why; find('finish-note').textContent = info.note;
+  for (const system of info.systems) {
+    const group = element('div', 'finish-system'); group.dataset.system = system.id;
+    const head = element('div', 'finish-head'), button = element('button', 'subtle-button finish-copy', copyLabel); button.type = 'button';
+    button.setAttribute('aria-label', `Copy the ${system.label} commands`); button.addEventListener('click', () => copyText(system.lines.join('\n'), button));
+    head.append(element('p', 'finish-label', system.label), button);
+    const pre = element('pre', 'finish-code'); pre.append(element('code', '', system.lines.join('\n')));
+    group.append(head, pre); boxes.append(group);
+  }
+}
 function renderGrid(data, role, find) {
   const table = find('role-grid'); table.replaceChildren();
   const caption = element('caption', 'sr-only', 'What each role could do in this repository'), head = element('thead'), hr = element('tr');
@@ -127,8 +145,13 @@ function renderGrid(data, role, find) {
   for (const r of gridRoles) { const th = element('th', r === role ? 'selected' : '', title(r)); th.setAttribute('scope', 'col'); hr.append(th); }
   head.append(hr);
   const body = element('tbody'), seen = new Set();
-  for (const row of roleGrid(data)) {
+  let divided = false; const rows = roleGrid(data), hasBoth = rows.some(r => r.confirmed) && rows.some(r => !r.confirmed);
+  for (const row of rows) {
+    if (hasBoth && !row.confirmed && !divided) {
+      divided = true; const sep = element('tr', 'grid-divider'), cell = element('th', '', 'Couldn’t confirm from public settings'); cell.setAttribute('colspan', '4'); sep.append(cell); body.append(sep);
+    }
     const tr = element('tr'), th = termText(element('th'), row.label, seen); th.setAttribute('scope', 'row'); tr.append(th);
+    if (row.reasonText) { th.append(element('span', 'row-reason', row.reasonText)); }
     row.cells.forEach((status, i) => { const td = element('td', gridRoles[i] === role ? 'selected' : ''); td.dataset.status = status; td.append(element('span', 'cell-mark', cellWords[status])); tr.append(td); });
     body.append(tr);
   }
@@ -154,8 +177,10 @@ export function renderReport(data, simulatedModel, onRole, onPreview, { mock = f
   // technical details, collapsed.
   termText(find('story'), story(data, model.role).join(' '));
   const note = find('whatif-note'); note.hidden = !whatIf; note.textContent = whatIf ? 'This report shows the repository as it is now, without the simulated protections.' : '';
+  const summary = find('confirmed-summary'), summaryText = confirmedSummary(data, model.role); summary.textContent = summaryText; summary.hidden = !summaryText;
   renderAdvice(data, find);
   renderGrid(data, model.role, find);
+  renderFinish(data, find);
   find('technical-details').open = false;
   const ladder = find('role-ladder'); ladder.replaceChildren(); roles.forEach(role => ladder.append(roleCard(data, role, model.role, onRole)));
   const admin = element('article', 'role-card'); admin.append(element('h4', '', 'Admin'));

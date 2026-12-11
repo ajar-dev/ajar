@@ -1,6 +1,6 @@
 import { config } from './config.js';
 import { parseRepo, validateResult, modelFor, roles, sourceLine } from './analysis.js';
-import { endCard } from './story.js';
+import { endCard, confirmedSummary } from './story.js';
 import { Scene } from './scene.js';
 import { renderReport } from './report.js';
 import { openExamples } from './examples.js';
@@ -158,7 +158,7 @@ function runSimulation(data, whatIf) {
   window.scrollTo({ top: 0, behavior: 'instant' });
   $('shortcuts').hidden = true; $('simulation-copy').hidden = false; $('view-report').hidden = true;
   $('simulation-kind').textContent = whatIf ? 'What-if · nothing applied' : source === 'mock' ? 'Saved demo' : 'Live check';
-  $('simulation-detail').textContent = '';
+  $('simulation-detail').textContent = ''; $('simulation-confirmed').textContent = '';
   $('skip-animation').hidden = false; $('skip-animation').textContent = 'Skip animation';
   clearLog('steps', model.steps); $('simulation-message').textContent = '';
   hero.dataset.result = 'running';
@@ -167,7 +167,7 @@ function runSimulation(data, whatIf) {
     // The result stands out, with one line for the chain when there is one.
     const card = endCard(finished), message = $('simulation-message'); delete message.dataset.status; message.textContent = card.line;
     $('simulation-count').textContent = '';
-    $('simulation-detail').textContent = card.chain;
+    $('simulation-detail').textContent = card.chain; $('simulation-confirmed').textContent = whatIf ? '' : confirmedSummary(data, finished.role);
     $('skip-animation').hidden = true; $('view-report').hidden = false;
     document.body.classList.remove('scroll-locked'); document.body.classList.add('has-result');
     renderReport(data, finished, selectRole, simulatedRole => {
@@ -185,7 +185,7 @@ $('check-form').addEventListener('submit', async event => {
   clearResult(); const token = requestId; repoInput.value = repo; updateSource(); setBusy(true); scene.prepare();
   $('shortcuts').hidden = true; clearLog('loading'); $('simulation-copy').hidden = false; $('simulation-kind').textContent = source === 'mock' ? 'Saved demo' : 'Live check';
   $('simulation-message').textContent = source === 'mock' ? 'Loading the saved check…' : 'Reading permissions and protections…';
-  $('simulation-detail').textContent = '';
+  $('simulation-detail').textContent = ''; $('simulation-confirmed').textContent = '';
   $('skip-animation').hidden = false; $('skip-animation').textContent = 'Cancel';
   const request = new AbortController(); controller = request; let timedOut = false;
   const timer = setTimeout(() => { timedOut = true; request.abort(); }, config.timeoutMs);

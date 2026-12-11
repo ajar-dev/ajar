@@ -85,7 +85,7 @@ test('our advice: the role for now and why, then at most 3 steps with a reason e
 test('the grid: Triage, Write and Maintain against the capabilities that matter for risk', () => {
   assert.deepEqual(grid(auto), ['Push code: No / Yes / Yes', 'Merge pull requests: No / Yes / Yes', 'Create release tags: No / Yes / Yes', 'Publish or replace release files: No / Yes / Yes', 'Use your secrets or tokens: No / Yes / Yes', 'Replace secrets kept in an environment: No / No / No']);
   assert.deepEqual(grid(manual), ['Push code: No / Yes / Yes', 'Merge pull requests: No / Yes / Yes', 'Create release tags: No / Yes / Yes', 'Publish or replace release files: No / Yes / Yes', 'Use your secrets or tokens: No / No / No', 'Replace secrets kept in an environment: No / No / No']);
-  assert.deepEqual(grid(admin), ['Push code: No / ? / ?', 'Merge pull requests: No / Yes / Yes', 'Create release tags: No / ? / ?', 'Publish or replace release files: No / Yes / Yes', 'Use your secrets or tokens: No / ? / ?', 'Replace secrets kept in an environment: No / ? / ?']);
+  assert.deepEqual(grid(admin), ['Merge pull requests: No / Yes / Yes', 'Publish or replace release files: No / Yes / Yes', 'Push code: No / ? / ?', 'Create release tags: No / ? / ?', 'Use your secrets or tokens: No / ? / ?', 'Replace secrets kept in an environment: No / ? / ?']);
   const j = copy(manual); j.roles.write.capabilities.find(c => c.id === 'read_repo_secrets').status = 'gated'; j.roles.maintain.available = false;
   assert.deepEqual(grid(j).at(-2), 'Use your secrets or tokens: No / With approval / Not available');
   // The environment row: named after the one environment the result lists, from the JSON.
@@ -99,7 +99,7 @@ test('the grid: Triage, Write and Maintain against the capabilities that matter 
   assert.equal(grid(old).at(-1), 'Replace secrets kept in an environment: ? / ? / ?');
   // A missing capability is never shown as "No".
   const m = copy(manual); m.roles.write.capabilities = m.roles.write.capabilities.filter(c => c.id !== 'merge_prs');
-  assert.equal(grid(m)[1], 'Merge pull requests: No / ? / Yes');
+  assert.equal(grid(m).at(-1), 'Merge pull requests: No / ? / Yes');
   assert.equal(gridNote(auto), 'Read can see the code, like anyone; Ajar doesn’t calculate it. Admin can do everything, including settings and secrets.');
   const user = copy(auto); user.repository.owner_type = 'User'; assert.match(gridNote(user), /Admin doesn’t exist on a personal account\./);
   // "Like anyone" only on a public repository.
@@ -195,4 +195,49 @@ test('plan: our advice keeps Write and warns that it is unprotected on this plan
   free.recommendation.plan_warning = { could: 'push to main, create version tags and publish releases' };
   assert.equal(adviceLine(free), 'Give Write: they can organize issues and pull requests, push code and merge pull requests, and none of it reaches a secret or token. On this GitHub plan, Write is unprotected: it could push to main, create version tags and publish releases.');
   assert.doesNotMatch(adviceLine(manual), /unprotected/);
+});
+
+// ---- Confirmed first, and the "finish on your machine" box ------------------------------------
+import { confirmedCount, confirmedSummary, finishCommands } from '../js/story.js';
+test('confirmed count: yes, no and needs-approval are answers; unknown is split by reason', () => {
+  const n = confirmedCount(admin, 'write');
+  assert.deepEqual(n, { total: 18, confirmed: 12, admin: 6, plan: 0, other: 0 });
+  assert.equal(confirmedSummary(admin, 'write'), 'Confirmed from public settings: 12 of 18 answers for Write. 6 need the repository owner’s access.');
+  assert.equal(confirmedSummary(secrets, 'write'), 'Confirmed from public settings: 17 of 18 answers for Write. 1 needs the repository owner’s access.');
+  const gated = copy(admin); gated.roles.write.capabilities.find(c => c.status === 'unknown').status = 'gated';
+  assert.equal(confirmedCount(gated, 'write').confirmed, 13);
+});
+test('confirmed count: other reasons are named apart and never counted as confirmed', () => {
+  const data = copy(admin), caps = data.roles.write.capabilities.filter(c => c.status === 'unknown');
+  caps[0].unknown_reason = 'plan'; caps[1].unknown_reason = 'other'; caps[2].unknown_reason = null;
+  assert.equal(confirmedSummary(data, 'write'), 'Confirmed from public settings: 12 of 18 answers for Write. 3 need the repository owner’s access. 1 is not available on this GitHub plan. 2 couldn’t be read.');
+});
+test('nothing unknown: no summary and no box, the screen is unchanged', () => {
+  for (const data of [auto, manual]) { assert.equal(confirmedSummary(data, 'write'), ''); assert.equal(finishCommands(data), null); }
+  assert.equal(confirmedSummary(admin, 'triage'), '');
+  assert.equal(confirmedSummary(admin, 'read'), '');
+});
+test('grid order: confirmed rows first, "?" rows after, each with its reason', () => {
+  const rows = roleGrid(admin), firstUnknown = rows.findIndex(r => !r.confirmed);
+  assert.ok(firstUnknown > 0, 'some rows are confirmed');
+  assert.ok(rows.slice(0, firstUnknown).every(r => r.confirmed && !r.cells.includes('unknown') && !r.reasonText));
+  assert.ok(rows.slice(firstUnknown).every(r => !r.confirmed && r.cells.includes('unknown') && r.reasonText === 'only the owner can see this'));
+  assert.deepEqual(roleGrid(auto).map(r => r.label), gridRowsOrder(auto));
+});
+function gridRowsOrder(data) { return roleGrid(data).map(r => r.label); }
+test('grid reasons: plan and other are not called admin', () => {
+  const data = copy(admin);
+  for (const role of ['write', 'maintain']) data.roles[role].capabilities.forEach(c => { if (c.status === 'unknown') c.unknown_reason = 'plan'; });
+  assert.ok(roleGrid(data).filter(r => r.reasonText).every(r => r.reasonText === 'not available on this GitHub plan'));
+  assert.equal(finishCommands(data), null);
+});
+test('finish box: only for missing admin access; commands carry the right repository', () => {
+  const info = finishCommands(admin); assert.ok(info);
+  assert.equal(info.repo, 'acme-demo/unknowns');
+  assert.match(info.why, /never gets admin access/);
+  assert.deepEqual(info.systems.find(s => s.id === 'windows').lines, ['python -m pip install --user https://github.com/ajar-dev/ajar/archive/refs/heads/main.zip', 'python -m ajar check acme-demo/unknowns']);
+  assert.deepEqual(info.systems.find(s => s.id === 'unix').lines, ['python3 -m venv ~/.ajar && ~/.ajar/bin/pip install https://github.com/ajar-dev/ajar/archive/refs/heads/main.zip', '~/.ajar/bin/ajar check acme-demo/unknowns']);
+  assert.equal(info.note, 'It reads with your own GitHub login (gh auth login). Nothing is sent to us.');
+  const odd = copy(admin); odd.repository.full_name = 'a/b; rm -rf ~';
+  assert.equal(finishCommands(odd).repo, 'OWNER/REPO');
 });

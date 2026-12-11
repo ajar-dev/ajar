@@ -59,6 +59,7 @@
         <div class="simulation-top"><p class="simulation-kind" id="simulation-kind">Saved demo</p><p class="simulation-count" id="simulation-count"></p></div>
         <p class="simulation-message" id="simulation-message" role="status" aria-live="polite" aria-atomic="true"></p>
         <p class="simulation-detail" id="simulation-detail"></p>
+        <p class="simulation-confirmed" id="simulation-confirmed"></p>
         <div class="simulation-actions">
           <button class="text-button" id="skip-animation" type="button" hidden>Skip animation</button>
           <a class="report-link" id="view-report" href="#report" hidden>View the access report <span aria-hidden="true">↓</span></a>
@@ -75,9 +76,10 @@
     <div class="report-inner">
       <div class="section-kicker"><span>YOUR ACCESS REPORT</span><span id="report-source"></span></div>
       <div class="report-heading"><div><h2 id="report-title" tabindex="-1"></h2><p class="report-date" id="report-date"></p></div><button class="subtle-button" id="new-check">Check another repository <span aria-hidden="true">↑</span></button></div>
-      <section class="story-section" aria-labelledby="story-title"><p class="result-badge" id="result-badge"></p><h3 id="story-title">What happened</h3><p class="story" id="story"></p><p class="fine-print" id="whatif-note" hidden></p></section>
+      <section class="story-section" aria-labelledby="story-title"><p class="result-badge" id="result-badge"></p><h3 id="story-title">What happened</h3><p class="story" id="story"></p><p class="confirmed-summary" id="confirmed-summary" hidden></p><p class="fine-print" id="whatif-note" hidden></p></section>
       <section class="advice-section" aria-labelledby="advice-title"><h3 id="advice-title">Our advice</h3><p class="advice" id="advice"></p><p class="steps-heading" id="steps-heading"></p><ol class="advice-steps" id="advice-steps"></ol><p class="apply-note" id="apply-note"></p></section>
       <section class="grid-section" aria-labelledby="grid-title"><h3 id="grid-title">What each role could do here</h3><div class="grid-wrap"><table class="role-grid" id="role-grid"></table></div><p class="grid-legend" id="grid-legend"></p><p class="grid-note" id="grid-note"></p></section>
+      <section class="finish-section" id="finish" aria-labelledby="finish-title" hidden><h3 id="finish-title">Finish the check on your machine</h3><p class="finish-why" id="finish-why"></p><div class="finish-boxes" id="finish-boxes"></div><p class="finish-note" id="finish-note"></p></section>
       <details class="technical" id="technical-details"><summary>Technical details</summary>
       <section class="checked-section" aria-labelledby="checked-title"><h3 id="checked-title">What we checked</h3><p>Every question the simulation asked, in order.</p><ol class="checked-list" id="checked-list"></ol></section>
       <div class="section-heading"><h3>Every role, every capability</h3><p>Open a role to see all it can do here, with the evidence.</p></div>

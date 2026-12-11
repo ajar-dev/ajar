@@ -17,5 +17,7 @@ export const config = Object.freeze({
   wakeTotalMs: 25000,
   wakeAttemptMs: 8000,
   wakeRetryMs: 1500,
+  // Where the terminal tool is installed from (the "finish the check on your machine" box).
+  installZip: 'https://github.com/ajar-dev/ajar/archive/refs/heads/main.zip',
   defaultRepo: 'ajar-dev/demo-autorelease',
 });

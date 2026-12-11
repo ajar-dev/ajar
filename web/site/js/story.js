@@ -4,6 +4,7 @@
 // and any live check read the same way. Unknown ids fall back to the result's own
 // summary; unknown statuses read as "couldn't confirm" and never as safe.
 import { title, modelFor, credentialIds } from './analysis.js';
+import { config } from './config.js';
 
 // What a role can do, as a verb phrase: "Can Write <verb>?"
 export const verbs = {
@@ -261,16 +262,62 @@ export function environmentRowLabel(data) {
 }
 export const gridRoles = ['triage', 'write', 'maintain'];
 export const cellWords = { yes: 'Yes', no: 'No', gated: 'With approval', unknown: '?', unavailable: 'Not available' };
+// Why a "?" is a "?", in a few words. Order of strength when several reasons meet: the owner's
+// access first (the one the terminal can fix), then the plan, then anything else.
+export const unknownReasonWords = { needs_admin: 'only the owner can see this', plan: notOnPlan, other: 'couldn’t be read' };
+const reasonRank = ['needs_admin', 'plan', 'other'];
+export function reasonOf(cap) { const r = cap?.unknown_reason; return reasonRank.includes(r) ? r : 'other'; }
+const strongest = reasons => reasonRank.find(r => reasons.includes(r)) || null;
 export function roleGrid(data) {
-  return gridRows.map(row => ({
-    label: typeof row.label === 'function' ? row.label(data) : row.label,
-    cells: gridRoles.map(role => {
+  const rows = gridRows.map(row => {
+    const reasons = [];
+    const cells = gridRoles.map(role => {
       const item = data?.roles?.[role];
       if (item?.available === false) return 'unavailable';
-      const caps = capsOf(data, role);
-      return combined(row.ids.map(id => statusOf(caps, id)));
-    }),
-  }));
+      const caps = capsOf(data, role), status = combined(row.ids.map(id => statusOf(caps, id)));
+      if (status === 'unknown') row.ids.forEach(id => { if (statusOf(caps, id) === 'unknown') reasons.push(reasonOf(caps[id])); });
+      return status;
+    });
+    const reason = strongest(reasons);
+    return { label: typeof row.label === 'function' ? row.label(data) : row.label, cells, reason, reasonText: reason ? unknownReasonWords[reason] : '', confirmed: !cells.includes('unknown') };
+  });
+  // Confirmed rows first, the "?" rows after them (each group keeps its own order).
+  return [...rows.filter(r => r.confirmed), ...rows.filter(r => !r.confirmed)];
+}
+// "Confirmed from public settings: 12 of 18 answers for Write. 6 need the repository owner's access."
+// Counted from the role's capabilities: yes, no and "needs approval" are answers; unknown is split
+// by its reason. Null when nothing is unknown, so a fully read repository looks the same as before.
+export function confirmedCount(data, role) {
+  const item = data?.roles?.[role];
+  if (!item || item.available === false || !Array.isArray(item.capabilities) || !item.capabilities.length) return null;
+  const total = item.capabilities.length, unknown = item.capabilities.filter(c => !['yes', 'no', 'gated'].includes(c?.status));
+  const admin = unknown.filter(c => reasonOf(c) === 'needs_admin').length, plan = unknown.filter(c => reasonOf(c) === 'plan').length;
+  return { total, confirmed: total - unknown.length, admin, plan, other: unknown.length - admin - plan };
+}
+export function confirmedSummary(data, role) {
+  const n = confirmedCount(data, role); if (!n || n.confirmed === n.total) return '';
+  const parts = [`Confirmed from public settings: ${n.confirmed} of ${n.total} answers for ${title(role)}.`];
+  if (n.admin) parts.push(`${n.admin} need${n.admin === 1 ? 's' : ''} the repository owner’s access.`);
+  if (n.plan) parts.push(`${n.plan} ${n.plan === 1 ? 'is' : 'are'} ${notOnPlan}.`);
+  if (n.other) parts.push(`${n.other} couldn’t be read.`);
+  return parts.join(' ');
+}
+// The "finish on your machine" box: only when something is unknown for lack of admin access.
+const repoName = /^[A-Za-z0-9](?:[A-Za-z0-9._-]*)\/[A-Za-z0-9._-]+$/;
+export function finishCommands(data) {
+  const needs = gridRoles.some(role => (data?.roles?.[role]?.capabilities || []).some(c => c?.status === 'unknown' && reasonOf(c) === 'needs_admin'));
+  if (!needs) return null;
+  const full = data?.repository?.full_name, repo = typeof full === 'string' && repoName.test(full) ? full : 'OWNER/REPO';
+  const zip = config.installZip;
+  return {
+    repo,
+    why: 'This site never gets admin access to your repository, on purpose, so it can’t see the settings only an admin can read.',
+    systems: [
+      { id: 'windows', label: 'Windows (PowerShell)', lines: [`python -m pip install --user ${zip}`, `python -m ajar check ${repo}`] },
+      { id: 'unix', label: 'macOS / Linux', lines: [`python3 -m venv ~/.ajar && ~/.ajar/bin/pip install ${zip}`, `~/.ajar/bin/ajar check ${repo}`] },
+    ],
+    note: 'It reads with your own GitHub login (gh auth login). Nothing is sent to us.',
+  };
 }
 export function gridNote(data) {
   const repo = data?.repository || {};

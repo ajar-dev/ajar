@@ -214,3 +214,32 @@ test('the repository check ends with no modal and the report link in the card', 
   assert.equal(page.root.querySelectorAll('dialog[open]').length, 0);
   assert.ok(page.$('view-report').closest('.hero-panel'));
 });
+
+test('confirmed first: demos show no summary and no box; a result with admin-only unknowns shows both', async () => {
+  // After the Write check on demo-autorelease above: nothing unknown, so the screen is unchanged.
+  assert.equal(page.$('confirmed-summary').hidden, true);
+  assert.equal(page.$('finish').hidden, true);
+  assert.equal(page.$('simulation-confirmed').textContent, '');
+  const { renderReport } = await import('../js/report.js');
+  const admin = JSON.parse(readFileSync(new URL('./fixtures/unknowns-admin.json', import.meta.url)));
+  renderReport(admin, modelFor(admin, 'write'), () => {}, () => {});
+  assert.equal(page.$('confirmed-summary').hidden, false);
+  assert.equal(page.$('confirmed-summary').textContent, 'Confirmed from public settings: 12 of 18 answers for Write. 6 need the repository owner’s access.');
+  assert.equal(page.$('finish').hidden, false);
+  const codes = page.$('finish-boxes').querySelectorAll('code').map(c => c.textContent);
+  assert.equal(codes.length, 2);
+  assert.match(codes[0], /^python -m pip install --user \S+\npython -m ajar check acme-demo\/unknowns$/);
+  assert.match(codes[1], /~\/\.ajar\/bin\/ajar check acme-demo\/unknowns$/);
+  assert.equal(page.$('finish-boxes').querySelectorAll('button').length, 2);
+  // Confirmed rows first, then the divider, then the "?" rows with their reason.
+  const rows = page.$('role-grid').querySelectorAll('tbody tr');
+  const divider = rows.findIndex(r => r.classList.contains('grid-divider'));
+  assert.ok(divider > 0 && divider < rows.length - 1);
+  assert.ok(rows.slice(divider + 1).every(r => /only the owner can see this/.test(r.textContent)));
+  assert.ok(rows.slice(0, divider).every(r => !/only the owner/.test(r.textContent)));
+  // Back to a fully read result: both disappear again.
+  renderReport(auto, modelFor(auto, 'write'), () => {}, () => {});
+  assert.equal(page.$('confirmed-summary').hidden, true);
+  assert.equal(page.$('finish').hidden, true);
+  assert.equal(page.$('finish-boxes').querySelectorAll('button').length, 0);
+});
