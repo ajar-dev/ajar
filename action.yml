@@ -1,0 +1,49 @@
+name: "Ajar watch"
+description: "Runs ajar check on this repository and opens or updates one issue when what triage, write or maintain can do changes. Reads settings only; uses the workflow's own token."
+author: "Ajar"
+branding:
+  icon: "eye"
+  color: "orange"
+
+inputs:
+  token:
+    description: >-
+      Token for reading the repository and for the issue. Leave the default (the workflow's GITHUB_TOKEN).
+      Do not pass an admin token kept as a secret: anyone with Write can read a secret from a workflow of their own.
+    required: false
+    default: ${{ github.token }}
+  ajar-source:
+    description: "What pip installs. Empty (the default) installs the copy of Ajar that came with this Action, so the version is the one in your uses: line. Set it only to install something else."
+    required: false
+    default: ""
+
+runs:
+  using: "composite"
+  steps:
+    - name: Install Ajar
+      shell: bash
+      env:
+        AJAR_SOURCE: ${{ inputs.ajar-source }}
+      run: |
+        # Empty input: install the Action's own checkout (same version as the uses: line); nothing is downloaded from main.
+        SOURCE="${AJAR_SOURCE:-$GITHUB_ACTION_PATH}"
+        python3 -m venv "$RUNNER_TEMP/ajar-venv"
+        "$RUNNER_TEMP/ajar-venv/bin/pip" install --quiet --disable-pip-version-check "$SOURCE"
+
+    - name: Check this repository
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+      run: |
+        # JSON goes to a file, never to the log. A failed check leaves a JSON error object; the next step
+        # stops on it without touching the issue.
+        "$RUNNER_TEMP/ajar-venv/bin/ajar" check "$GITHUB_REPOSITORY" --json > "$RUNNER_TEMP/ajar-check.json" || true
+
+    - name: Compare with the last result and update the issue
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      run: |
+        python3 -I "$GITHUB_ACTION_PATH/action/ajar_watch.py" \
+          --result "$RUNNER_TEMP/ajar-check.json" --repo "$GITHUB_REPOSITORY" --run-url "$RUN_URL"

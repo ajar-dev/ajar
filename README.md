@@ -126,6 +126,35 @@ ajar undo FILE                 # revert one apply; asks you to type: undo OWNER/
 - After applying, it runs the check again and shows what changed in the report, and why anything still open stays open (for example, the job does not use the environment yet).
 - Exit codes: 0 done (or `--plan`), 1 cancelled, 9 not an admin, 10 a call failed (the undo file is kept); the others as in `check` (`docs/json-output.md`).
 
+## Ajar watch (a GitHub Action)
+
+`ajar check` needs someone to run it. Ajar watch runs it for you and opens **one issue** when what triage, write or maintain can do changes (for example: "Write: publish a release with your secret — was NO, now YES"). With no change it does nothing. It only reads settings; it never changes them.
+
+Copy [`examples/ajar-watch.yml`](examples/ajar-watch.yml) to `.github/workflows/ajar-watch.yml`:
+
+```yaml
+on:
+  branch_protection_rule:
+  push: { branches: [main], paths: [".github/workflows/**"] }
+  schedule: [{ cron: "17 6 * * *" }]
+  workflow_dispatch:
+permissions: { contents: read, issues: write }
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: ajar-dev/ajar@<commit-sha>   # full 40-character SHA of a commit you reviewed
+```
+
+- **Pin the Action to a commit SHA: `uses: ajar-dev/ajar@<commit-sha>`.** A branch or tag can be moved to different code later; a SHA cannot. The Action installs Ajar from its own checkout, so the SHA fixes the version of the Action and of Ajar together (nothing is downloaded from `main`).
+- **Token: only the workflow's own `GITHUB_TOKEN`, with `contents: read` and `issues: write`.** Do not store an admin token as a repository secret for this or anything like it: anyone with Write can add a workflow of their own that reads that secret, which is exactly the kind of reach Ajar warns about. The Action has no secrets and its example workflow does not use any.
+- **What it can't read shows as NOT READ, never as safe.** `GITHUB_TOKEN` cannot see settings only an admin can read (for example the details of a classic branch protection or the secret lists), so those items appear as NOT READ, and a change from or to NOT READ is reported as a change. For the complete picture, an admin still runs `ajar check OWNER/REPO` locally.
+- **When it runs:** a branch protection rule is created, edited or deleted; a workflow file is pushed to your default branch; once a day; and by hand. GitHub has no workflow event for a collaborator being added or for rulesets and environments, so the daily run is what catches those. It is not real time.
+- **The last result** is kept as a hidden line (statuses only, no names, no evidence) in the body of the issue the Action opened. The first run opens that issue and closes it; a change adds a comment with the difference, refreshes the body and reopens it. Anyone who can edit issues can edit that line, so treat the issue as a notice, not as a record.
+- It does not check out code, does not run on `pull_request_target` and does not run anyone's code: it reads settings through the API. By default it installs the copy of Ajar that came with the Action; `ajar-source` is an optional input to install something else.
+- **An alarm, not a lock.** Anyone with Write can edit the state issue (including its hidden line) or push a workflow of their own that does the same, and so can silence or fake this Action. It tells an honest maintainer that something changed; it does not stop anyone, and it is not evidence against someone who has Write. Keep the real protections (rulesets, environments) as the lock.
+- It speaks only about settings, never about who changed them (the audit log does that).
+
 ## How it works
 
 Two parts, and only one uses AI:

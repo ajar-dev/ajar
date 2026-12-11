@@ -1,0 +1,32 @@
+# Ajar watch: copy this file to .github/workflows/ajar-watch.yml in the repository you want to watch.
+# It opens (or updates) ONE issue when what triage, write or maintain can do changes. It never changes settings.
+#
+# - Uses only the workflow's own GITHUB_TOKEN. No secrets. Do not add an admin token as a secret.
+# - No checkout and no pull_request_target: it reads settings through the API, it does not run anyone's code.
+# - Replace <commit-sha> with the full SHA of a commit of ajar-dev/ajar that you have reviewed. A tag or branch name
+#   can be moved; a SHA cannot, and the Action installs Ajar from that same commit.
+name: Ajar watch
+
+on:
+  branch_protection_rule:          # a branch protection rule was created, edited or deleted
+  push:
+    branches: [main]               # your default branch
+    paths: [".github/workflows/**"]
+  schedule:
+    - cron: "17 6 * * *"           # once a day: rulesets, environments and collaborators have no event
+  workflow_dispatch:
+
+permissions:
+  contents: read                   # read workflow files
+  issues: write                    # the one issue
+
+concurrency:
+  group: ajar-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: ajar-dev/ajar@<commit-sha>   # full 40-character SHA, not a branch or tag
