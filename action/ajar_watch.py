@@ -30,7 +30,8 @@ STATUS_WORDS = {"yes": "YES", "no": "NO", "gated": "NEEDS APPROVAL", "unknown": 
 _RANK = {"no": 0, "gated": 1, "yes": 2}
 _ID = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
 _STATE = re.compile(r"<!-- ajar-watch-state: (\{[^<>]*\}) -->")
-_REPO = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+_REPO = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")  # used with fullmatch: `$` would accept a trailing newline
+_BRANCH = re.compile(r"[A-Za-z0-9._/-]{1,100}")
 
 
 class WatchError(Exception):
@@ -47,10 +48,13 @@ class Change:
 
     @property
     def kind(self) -> str:
+        """more: the role can do more now (a read that went from NOT READ to YES counts: it is a risk that was
+        hidden, not good news). not_read: it can no longer be read. less: the role can do less. read_again: it
+        was NOT READ and is now confirmed as NO or NEEDS APPROVAL."""
         if self.after == "unknown":
             return "not_read"
         if self.before == "unknown":
-            return "read_again"
+            return "more" if self.after == "yes" else "read_again"
         return "more" if _RANK[self.after] > _RANK[self.before] else "less"
 
 
@@ -58,6 +62,7 @@ class Change:
 class Diff:
     changes: list = field(default_factory=list)
     refresh: bool = False  # ids appeared or went away (a newer Ajar): not a change, the baseline is refreshed
+    branch: str | None = None  # default branch of the repository, for the text
 
     @property
     def changed(self) -> bool:
@@ -143,20 +148,96 @@ def _line(change: Change) -> str:
     return f"- {change.role.capitalize()}: {_clean(change.summary)} — was {before}, now {after}"
 
 
-SECTIONS = (
+SECTIONS = (  # risk first: what a role can do more, then what could not be read, then the rest
     ("more", "More access than before"),
-    ("less", "Less access than before"),
     ("not_read", "Could not be read this time (never counted as safe)"),
-    ("read_again", "Could be read this time"),
+    ("less", "Less access than before"),
+    ("read_again", "Now read: not possible, or only with approval (was not read before)"),
 )
+
+# How serious a capability is when a role gains it: credentials and release first, then the default branch.
+SEVERITY = (
+    "read_repo_secrets", "run_credentialed_workflow", "run_release_automation", "trigger_tag_workflows",
+    "overwrite_environment_secrets", "overwrite_repo_secrets", "push_default_branch", "land_without_approval",
+    "replace_release_assets", "create_github_release", "create_tags", "change_rulesets", "configure_environments",
+    "merge_prs", "push_branches", "review_prs", "triage_issues_prs", "propose_via_fork",
+)
+
+# Plain English for "can <phrase>": (always, only when the answer is YES). {branch} is the default branch.
+PHRASES = {
+    "read_repo_secrets": ("read repository secrets through a workflow of its own", None),
+    "run_credentialed_workflow": ("run a workflow that uses a credential", None),
+    "run_release_automation": ("start the release automation, which uses a credential", None),
+    "trigger_tag_workflows": ("start workflows by creating a tag", None),
+    "overwrite_environment_secrets": ("replace secrets stored in an environment", None),
+    "overwrite_repo_secrets": ("replace repository secrets", None),
+    "push_default_branch": ("push directly to {branch}", "push directly to {branch} without anyone's approval"),
+    "land_without_approval": ("land code on {branch}", "land code on {branch} without anyone else's approval"),
+    "replace_release_assets": ("replace the files of a published release", None),
+    "create_github_release": ("publish a GitHub Release", None),
+    "create_tags": ("create version tags", None),
+    "change_rulesets": ("change rulesets or branch protection", None),
+    "configure_environments": ("change environments and required reviewers", None),
+    "merge_prs": ("merge pull requests", None),
+    "push_branches": ("create branches and push to them", None),
+    "review_prs": ("review pull requests", None),
+    "triage_issues_prs": ("organize issues and pull requests", None),
+    "propose_via_fork": ("propose changes by pull request from a fork", None),
+}
 
 FOOTER = (
     "This is what the Action's own token can see (`contents: read`). Settings only an admin can read show as "
-    "NOT READ, and NOT READ is never counted as safe. For the full picture, an admin can run "
-    "`ajar check OWNER/REPO` on their own machine.\n\n"
+    "NOT READ, and NOT READ is never counted as safe. For the full picture, an admin can run {check}"
+    "on their own machine.\n\n"
     "Ajar describes settings, not people: it does not say who changed something. The repository's audit "
     "log and history do."
 )
+
+
+def _severity(change: Change) -> tuple:
+    cid = change.capability
+    return (SEVERITY.index(cid) if cid in SEVERITY else len(SEVERITY), ROLES.index(change.role), cid)
+
+
+def _phrase(change: Change, branch: str) -> str:
+    """What the capability lets a role do, in plain words (its own summary when Ajar knows more than this list)."""
+    base, yes_only = PHRASES.get(change.capability, (None, None))
+    text = (yes_only if change.after == "yes" and yes_only else base) or _clean(change.summary)
+    return text.replace("{branch}", branch)
+
+
+def _word(status: str) -> str:
+    return {"yes": "yes", "no": "no", "gated": "needs approval", "unknown": "not read"}[status]
+
+
+def _roles(changes: list) -> str:
+    names = [c.role.capitalize() for c in sorted(changes, key=lambda c: ROLES.index(c.role))]
+    return " and ".join(names)
+
+
+def headline(diff: Diff) -> str:
+    """One plain sentence about the most serious change: a role that can do more comes first, then what could not
+    be read (never safe), then what got smaller. Names the role and the branch, and says what it was before."""
+    order = ("more", "not_read", "less", "read_again")
+    rank = {k: i for i, k in enumerate(order)}
+    branch = diff.branch if diff.branch and _BRANCH.fullmatch(diff.branch) else "the default branch"
+    top = min(diff.changes, key=lambda c: (rank[c.kind], _severity(c)))
+    same = [c for c in diff.changes if (c.capability, c.before, c.after) == (top.capability, top.before, top.after)]
+    who, many = _roles(same), len(same) > 1
+    what, was = _phrase(top, branch), f" (before: {_word(top.before)})"
+    if top.kind == "more":
+        if top.after == "gated":
+            return f"{who} can now {what}, but only with someone's approval{was}"
+        return f"{who} can now {what}{was}"
+    if top.kind == "not_read":
+        return f"Ajar could not read whether {who} can {what} (never counted as safe){was}"
+    if top.kind == "less":
+        if top.after == "gated":
+            return f"{who} now {'need' if many else 'needs'} approval to {what}{was}"
+        return f"{who} can no longer {what}{was}"
+    if top.after == "gated":
+        return f"Ajar can now read that {who} {'need' if many else 'needs'} approval to {what}{was}"
+    return f"Ajar can now read that {who} cannot {what}{was}"
 
 
 def _counts(state: dict) -> str:
@@ -169,13 +250,16 @@ def _counts(state: dict) -> str:
     return "\n".join(f"- {p}" for p in parts)
 
 
-def render_changes(diff: Diff, run_url: str | None = None) -> str:
-    out = ["What a role can do on this repository changed since the last check.", ""]
+def render_changes(diff: Diff, run_url: str | None = None, repo: str | None = None) -> str:
+    """The comment. `repo` (OWNER/REPO, from GITHUB_REPOSITORY) is used only when it has that exact shape;
+    otherwise the text says "on this repository" and has no placeholder."""
+    out = [headline(diff), "", "What a role can do on this repository changed since the last check.", ""]
     for kind, heading in SECTIONS:
-        items = [c for c in diff.changes if c.kind == kind]
+        items = sorted((c for c in diff.changes if c.kind == kind), key=_severity)
         if items:
             out += [f"**{heading}**", *map(_line, items), ""]
-    out.append(FOOTER.replace("OWNER/REPO", "this repository's name"))
+    check = f"`ajar check {repo}` " if repo and _REPO.fullmatch(repo) else "Ajar's `check` command on this repository, "
+    out.append(FOOTER.format(check=check))
     if run_url:
         out += ["", f"Run: {run_url}"]
     return "\n".join(out)
@@ -196,7 +280,7 @@ class Gh:
     """`gh api` with the token in GH_TOKEN. Writes only to issues (and their comments) of `repo`."""
 
     def __init__(self, repo: str, run=subprocess.run):
-        if not _REPO.match(repo or ""):
+        if not _REPO.fullmatch(repo or ""):
             raise WatchError("the repository must be OWNER/REPO")
         self.repo, self._run = repo, run
         self._writable = re.compile(rf"^repos/{re.escape(repo)}/issues(/\d+(/comments)?)?$")
@@ -240,16 +324,22 @@ def run_watch(result: dict, gh, run_url: str | None = None) -> tuple[str, Diff |
     if old is None:
         raise WatchError("the Ajar watch issue has no saved state; edit or delete that issue and run again")
     diff = compare(old, state, summaries)
+    diff.branch = _default_branch(result)
     path = f"{base}/{issue['number']}"
     if not diff.changed:
         if diff.refresh:  # a newer Ajar knows other capabilities: refresh quietly, say nothing
             gh.send("PATCH", path, {"body": render_body(state, _latest_text(issue))})
             return "refreshed", diff
         return "unchanged", diff
-    text = render_changes(diff, run_url)
+    text = render_changes(diff, run_url, gh.repo)
     gh.send("POST", f"{path}/comments", {"body": text})  # first: a failure here must not lose the difference
     gh.send("PATCH", path, {"body": render_body(state, text), "state": "open"})
     return "changed", diff
+
+
+def _default_branch(result: dict) -> str | None:
+    branch = (result.get("repository") or {}).get("default_branch") if isinstance(result, dict) else None
+    return branch if isinstance(branch, str) and _BRANCH.fullmatch(branch) else None
 
 
 def _latest_text(issue: dict) -> str | None:

@@ -115,6 +115,109 @@ class CompareTests(unittest.TestCase):
         self.assertFalse(watch.compare(old, old, summaries).changed)
 
 
+class CommentTextTests(unittest.TestCase):
+    """The comment: plain first line, risk before relief, repository name only when it has the right shape."""
+
+    @staticmethod
+    def diff(old, new, branch="main"):
+        o, _ = watch.extract(old)
+        n, summaries = watch.extract(new)
+        d = watch.compare(o, n, summaries)
+        d.branch = branch
+        return d
+
+    def test_repository_name_is_used_when_valid_and_never_a_placeholder_otherwise(self):
+        d = self.diff(result(), result(**{"write.create_tags": "yes"}))
+        good = watch.render_changes(d, None, "acme-demo/app.v2")
+        self.assertIn("`ajar check acme-demo/app.v2`", good)
+        for bad in (None, "", "acme-demo", "a/b/c", "a/b\n", "a b/c", "a/`b`", "$(x)/y", "a/b;rm"):
+            text = watch.render_changes(d, None, bad)
+            self.assertIn("Ajar's `check` command on this repository", text)
+            self.assertNotIn("ajar check ", text)
+            self.assertNotIn("OWNER", text)
+            self.assertNotIn("repository's name", text)
+
+    def test_flow_passes_the_repository_to_the_comment(self):
+        gh = FakeGh("acme-demo/app")
+        watch.run_watch(result(), gh)
+        watch.run_watch(result(**{"write.create_tags": "yes"}), gh)
+        self.assertIn("`ajar check acme-demo/app`", gh.sent[-2][2]["body"])
+
+    def test_first_line_names_role_branch_and_what_it_was(self):
+        d = self.diff(result(**{"write.push_default_branch": "unknown"}),
+                      result(**{"write.push_default_branch": "yes"}))
+        first = watch.render_changes(d).splitlines()[0]
+        self.assertEqual(first, "Write can now push directly to main without anyone's approval (before: not read)")
+
+    def test_branch_name_is_checked_before_it_goes_into_the_text(self):
+        d = self.diff(result(), result(**{"write.push_default_branch": "yes"}), branch="main`<b>@x")
+        first = watch.render_changes(d).splitlines()[0]
+        self.assertIn("push directly to the default branch without", first)
+        self.assertNotIn("<", first)
+
+    def test_same_change_for_two_roles_is_one_sentence(self):
+        d = self.diff(result(), result(**{"write.push_default_branch": "yes", "maintain.push_default_branch": "yes"}))
+        self.assertTrue(watch.headline(d).startswith("Write and Maintain can now push directly to main"))
+
+    def test_not_read_to_yes_is_a_risk_not_good_news(self):
+        d = self.diff(result(**{"write.create_tags": "unknown"}), result(**{"write.create_tags": "yes"}))
+        self.assertEqual(d.changes[0].kind, "more")
+        text = watch.render_changes(d)
+        self.assertIn("**More access than before**", text)
+        self.assertNotIn("Could be read this time", text)
+        self.assertNotIn("Now read", text)
+
+    def test_not_read_to_no_or_needs_approval_is_a_separate_relief_section(self):
+        d = self.diff(result(**{"write.create_tags": "unknown", "triage.create_tags": "unknown"}),
+                      result(**{"write.create_tags": "gated"}))
+        self.assertEqual({c.kind for c in d.changes}, {"read_again"})
+        self.assertIn("Now read: not possible, or only with approval", watch.render_changes(d))
+
+    def test_sections_come_in_risk_order_and_serious_items_first(self):
+        old = result(**{"write.create_tags": "yes", "maintain.create_tags": "yes",
+                        "triage.run_credentialed_workflow": "unknown", "write.push_default_branch": "yes"})
+        new = result(**{"write.create_tags": "no", "maintain.create_tags": "unknown",
+                        "triage.run_credentialed_workflow": "no", "write.push_default_branch": "yes",
+                        "write.run_credentialed_workflow": "yes", "maintain.push_default_branch": "yes"})
+        text = watch.render_changes(self.diff(old, new))
+        heads = [text.index(h) for h in ("**More access than before**", "**Could not be read this time",
+                                         "**Less access than before**", "**Now read:")]
+        self.assertEqual(heads, sorted(heads))
+        self.assertLess(text.index("run credentialed workflow — was NO, now YES"),
+                        text.index("do push default branch — was NO, now YES"))
+        self.assertTrue(text.startswith("Write can now run a workflow that uses a credential (before: no)"))
+
+    def test_less_access_never_leads_when_something_is_more_or_not_read(self):
+        d = self.diff(result(**{"write.create_tags": "yes", "write.push_default_branch": "yes"}),
+                      result(**{"write.create_tags": "no", "write.push_default_branch": "unknown"}))
+        first = watch.render_changes(d).splitlines()[0]
+        self.assertTrue(first.startswith("Ajar could not read whether Write can push directly to main"))
+        self.assertIn("never counted as safe", first)
+
+    def test_old_warnings_are_kept(self):
+        d = self.diff(result(), result(**{"write.create_tags": "yes"}))
+        text = watch.render_changes(d)
+        self.assertIn("what the Action's own token can see", text)
+        self.assertIn("NOT READ is never counted as safe", text)
+        self.assertIn("does not say who changed something", text)
+
+    def test_demo_json_ruleset_removed(self):
+        """with-ruleset -> without it, in the shape the Action gets from `ajar check --json`."""
+        def load(name):
+            return core.check_snapshot(json.loads((DEMO / name).read_text()), "prepare-release")
+        before, after = load("after.json"), load("before.json")  # protected, then unprotected
+        d = self.diff(before, after)
+        d.branch = watch._default_branch(after)
+        text = watch.render_changes(d, None, after["repository"]["full_name"])
+        self.assertEqual(d.branch, "main")
+        self.assertIn(after["repository"]["full_name"], text)
+        self.assertTrue(text.splitlines()[0].startswith("Write and Maintain can now ") or
+                        text.splitlines()[0].startswith("Write can now "))
+        self.assertIn("(before: no)", text.splitlines()[0])
+        self.assertNotIn("repository's name", text)
+        self.assertLess(text.find("**More access"), text.find("**Less access") if "**Less access" in text else 10**9)
+
+
 class StateTests(unittest.TestCase):
     def test_roundtrip(self):
         state, _ = watch.extract(result())
