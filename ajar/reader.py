@@ -366,6 +366,27 @@ def read_repository(full_name: str, get=gh_get, limit_is_gap: bool = False) -> d
     if actions.ok:
         snapshot["actions"] = {"enabled": actions.data.get("enabled"),
                                "endpoint": f"GET /{reader.base}/actions/permissions"}
+    # "Allow GitHub Actions to create and approve pull requests": read only where it decides an answer (the
+    # default branch requires an approval), and recorded only when the read was attempted (None: it failed).
+    branch_info = snapshot["default_branch"] or {}
+    needs_approval = any(
+        r.get("type") == "pull_request"
+        and ((r.get("parameters") or {}).get("required_approving_review_count") or 0) >= 1
+        for r in branch_info.get("active_rules") or []
+    ) or ((branch_info.get("protection") or {}).get("required_approvals") or 0) >= 1
+    if needs_approval:
+        approval_path = f"{reader.base}/actions/permissions/workflow"
+        approval = reader.fetch("whether GitHub Actions can approve pull requests", approval_path)
+        can_approve = None
+        if approval.ok:
+            value = approval.data.get("can_approve_pull_request_reviews") if isinstance(approval.data, dict) else None
+            if isinstance(value, bool):
+                can_approve = value
+            else:
+                reader.unread.append({"what": "whether GitHub Actions can approve pull requests",
+                                      "endpoint": "GET /" + approval_path, "status": 200,
+                                      "reason": "the answer has no can_approve_pull_request_reviews"})
+        snapshot["actions_pr_approval"] = {"can_approve": can_approve, "endpoint": "GET /" + approval_path}
     if reader.plan_limited:  # only when present, so results without it keep their exact shape
         snapshot["plan_limited"] = reader.plan_limited
     # Whether the account running the check has admin here (GitHub's `permissions` in the repository data):

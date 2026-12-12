@@ -164,7 +164,7 @@ Two parts, and only one uses AI:
 `ajar demo` replays the video's scenario offline. `ajar check` reads any public repository live, and your own private ones with your `gh` login.
 
 - Reading: `check` and `review` send only GET requests: through `gh api` with your own `gh` login, or, for `check` without it, straight to GitHub's API with `GITHUB_TOKEN`/`GH_TOKEN` or with no token; only `apply` and `undo` write, after the typed confirmation, and only to rulesets, environments and the immutable releases setting of that one repository. It reads the repository, workflow files, rulesets, branch protection and environments. Ajar never sees or stores your token.
-- Calculation, no AI: fixed rules based on GitHub's documentation decide what each role reaches, and every line has evidence (a workflow file and line, an API endpoint or a docs page). Protections are simulated to show what each one would change.
+- Calculation, no AI: fixed rules decide what each role reaches, and every line has evidence (a workflow file and line, an API endpoint or a docs page). Most rules come from GitHub's documentation; a few come from tests on real repositories (for example the numeric ids of base roles as bypass actors, and the effect of a push restriction on merging), and where the documentation is silent the rule takes the cautious reading and the evidence says so. Protections are simulated to show what each one would change.
 - AI: only in `review`. The conversation is sent to Claude; when it comes from GitHub, accounts are replaced by "Participant N". The answer must use a fixed list of 7 signals, each quoted excerpt must appear in the conversation, and answers with words that judge a person are rejected.
 - 3-AI panel (precomputed, `data/precomputed/panel/`): Claude Opus 5.5, GPT-5.6 Sol (called directly at OpenAI) and Gemini 4 Argon (called through OpenRouter, pinned to Google AI Studio / Google Vertex with fallbacks off) each read the same request alone, with the same frozen instructions. A signal is shown only when at least 2 of them report it; the attention level is the one at least 2 gave, otherwise "no agreement". Agreeing is not the same as being right. The website never calls an AI live. `review --provider gpt|gemini` uses keys `GENHACKS_OPENAI_KEY` and `GENHACKS_OPENROUTER_KEY`.
 
@@ -178,7 +178,7 @@ Scorecard gives a repository an overall security score. Ajar answers a narrower 
 
 ## Honest limits
 
-- Unknown never counts as safe: anything that could not be read is listed and treated as a risk.
+- Unknown is the aim, not a guarantee: anything Ajar tried to read and could not is listed and treated as a risk. Some inputs are not read or not modeled at all (see "Not modeled" below), and for those Ajar can still answer "no" when the honest answer is "unknown". An outside review in 2026-12 tested 20 hypotheses of this kind; 12 were confirmed and corrected, and 3 more now answer "unknown" ([`docs/evidence/adversarial-review-2026-12.md`](docs/evidence/adversarial-review-2026-12.md)).
 - Ajar does not understand locks written as a script inside a workflow (for example, a step that checks who started the run). It only sees what GitHub itself enforces: rulesets, branch protection and environments.
 - On someone else's repository, without admin access, several reads come back as unknown (branch protection details, secret lists, Actions settings). The report marks them "needs admin to read".
 - With no token, GitHub allows 60 requests per hour. A small repository takes about 20; a large one can run out. Then the check does not stop: what it could not read is marked "API limit", stays unknown, and the report says how to read the rest (`gh auth login` or `GITHUB_TOKEN`).
@@ -187,6 +187,19 @@ Scorecard gives a repository an overall security score. Ajar answers a narrower 
 - It is not a vulnerability scanner. It looks at access and configuration, not at the code.
 - It sees only what the GitHub API shows your account; organization settings and other people's secrets are usually out of reach.
 - The AI results on the website are precomputed 3-AI panel answers (`web/site/data/panel.json`, built by `tools/build_site_panel.py` from `data/precomputed/panel/`), not generated live. Agreement is not proof.
+
+## Not modeled
+
+Things Ajar does not read or does not calculate. An answer of "no" does not cover them:
+
+- OpenID Connect trust: a workflow of the role's own that mints a cloud token is not calculated, and the trust policy on the cloud side is not read.
+- Self-hosted runners: `runs-on` is not read, so code that runs on a persistent runner with its own credentials is not counted.
+- The repository's default permission for the workflow token: a workflow with no `permissions:` block is not counted as holding a write token.
+- Existing branches: a push to a branch that already exists (including the default branch, through an unfiltered `on: push`) is not measured against creation rules; only new branches and tags are.
+- Workflows on branches other than the default branch, CODEOWNERS contents and Dependabot secrets.
+- Teams and apps on a classic push restriction, and what a person given a role could do through a team or app named as a ruleset bypass actor (the answer is "unknown", not a calculation).
+- Anything written as a script inside a workflow (for example, a step that checks who started the run).
+- `ajar apply` simulations assume that GitHub Actions cannot approve pull requests, because that setting is read only when a real approval rule already exists.
 
 ## Evidence
 

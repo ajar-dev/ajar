@@ -370,9 +370,15 @@ class DefaultBranchRiskTests(unittest.TestCase):
             self.assertEqual(status(snap(), "write", cap), "yes")
 
     def test_pull_request_with_fresh_approval_stops_both(self):
-        snapshot = snap(rulesets=[branch_ruleset()], active_rules=[pr_rule()])
+        snapshot = snap(rulesets=[branch_ruleset()], active_rules=[pr_rule(last_push=True)])
         for cap in ("push_default_branch", "land_without_approval"):
             self.assertEqual(status(snapshot, "write", cap), "no")
+
+    def test_dismiss_stale_alone_does_not_stop_landing(self):
+        # Review 2026-12 (H3): only "approval of the most recent reviewable push" keeps the last pusher from approving.
+        snapshot = snap(rulesets=[branch_ruleset()], active_rules=[pr_rule()])
+        self.assertEqual(status(snapshot, "write", "push_default_branch"), "no")
+        self.assertEqual(status(snapshot, "write", "land_without_approval"), "yes")
 
     def test_zero_approvals_stops_push_but_not_landing(self):
         snapshot = snap(rulesets=[branch_ruleset()], active_rules=[pr_rule(approvals=0)])
@@ -400,9 +406,11 @@ class DefaultBranchRiskTests(unittest.TestCase):
         snapshot = snap(protected=True)
         snapshot["default_branch"]["protection"] = {"requires_pull_request": True, "requires_status_checks": False,
                                                     "restricts_pushers": False, "required_approvals": 1,
-                                                    "dismisses_stale": True, "requires_last_push_approval": False}
+                                                    "dismisses_stale": True, "requires_last_push_approval": True}
         self.assertEqual(status(snapshot, "write", "land_without_approval"), "no")
         self.assertEqual(status(snapshot, "maintain", "land_without_approval"), "yes")  # docs: maintain pushes past it
+        snapshot["default_branch"]["protection"]["requires_last_push_approval"] = False  # review 2026-12 (H3)
+        self.assertEqual(status(snapshot, "write", "land_without_approval"), "yes")
         snapshot["default_branch"]["protection"]["dismisses_stale"] = False
         self.assertEqual(status(snapshot, "write", "land_without_approval"), "yes")
 
@@ -463,7 +471,7 @@ class ProtectionRecommendationTests(unittest.TestCase):
         self.assertEqual(ids, ["default_branch_ruleset", "tag_ruleset", "immutable_releases"])
 
     def test_protections_already_in_place_are_not_repeated(self):
-        snapshot = snap({"ci.yml": CI}, [], rulesets=[branch_ruleset(), tag_ruleset()], active_rules=[pr_rule()], immutable=True)
+        snapshot = snap({"ci.yml": CI}, [], rulesets=[branch_ruleset(), tag_ruleset()], active_rules=[pr_rule(last_push=True)], immutable=True)
         self.assertEqual(recommend(snapshot)["config_changes"], [])
 
     def test_unreadable_immutable_setting_still_recommends_it(self):

@@ -116,6 +116,8 @@ class FakeGitHub:
             return 200, body
         if plain == f"{base}/branches/main/protection":
             return 404, {"message": "Branch not protected"}
+        if plain == f"{base}/actions/permissions/workflow":  # the setting the check reads when a rule needs approvals
+            return 200, {"default_workflow_permissions": "read", "can_approve_pull_request_reviews": False}
         if plain == f"{base}/environments":
             return 200, {"total_count": len(self.envs), "environments": list(copy.deepcopy(self.envs).values())}
         if plain.startswith(f"{base}/environments/"):

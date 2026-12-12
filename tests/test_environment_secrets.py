@@ -107,7 +107,9 @@ class EnvironmentSecretTests(unittest.TestCase):
     def test_no_secret_in_any_environment_is_no(self):
         snap = snapshot()
         snap["environments"][0]["secrets"] = []
-        self.assertEqual(cap(snap)["status"], "no")
+        # Review 2026-12 (H18): an environment secret takes precedence over a repository secret of the same name and
+        # whether this role can add one is not documented, so an empty environment is unknown, not no.
+        self.assertEqual(cap(snap)["status"], "unknown")
         snap["environments"] = []
         self.assertEqual(cap(snap)["status"], "no")
 

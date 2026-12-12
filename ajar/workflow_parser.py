@@ -13,6 +13,11 @@ SECRET_DOT = re.compile(r"\bsecrets\.([A-Za-z_][A-Za-z0-9_-]*)")
 SECRET_INDEX = re.compile(r"\bsecrets\[\s*['\"]([^'\"]+)['\"]\s*\]")
 ALL_SECRETS = re.compile(r"(?i)\btojson\(\s*secrets\s*\)")
 AUTO_SECRET = "GITHUB_TOKEN"
+# `secrets[` followed by anything but one quoted literal: the name is chosen when the run happens.
+DYNAMIC_SECRET = re.compile(r"\bsecrets\[(?!\s*['\"][^'\"]*['\"]\s*\])")
+UNTRUSTED_HEAD = ("github.event.pull_request.head", "github.head_ref", "refs/pull/",
+                  "github.event.workflow_run.head", "workflow_run.pull_requests")
+FORK_REPOSITORY = "github.event.pull_request.head"  # in `with.repository`: a fork checkout, even with no ref
 FILTER_KEYS = {
     "tags": "tags",
     "tags-ignore": "tags_ignore",
@@ -72,7 +77,38 @@ def _oidc_line(node) -> int | None:
     return None
 
 
-def _job(job_key, job_node, workflow_oidc_line) -> dict:
+def _token_write(node):
+    """(line, text) of a `permissions` value that gives the workflow token a write scope, or None.
+    `id-token` is left out (that is OIDC). No permissions block: nothing (the repository default is not read)."""
+    if isinstance(node, yaml.ScalarNode):
+        return (_line(node), "write-all") if node.value == "write-all" else None
+    if isinstance(node, yaml.MappingNode):
+        for key_node, value_node in node.value:
+            if (isinstance(key_node, yaml.ScalarNode) and key_node.value != "id-token"
+                    and isinstance(value_node, yaml.ScalarNode) and value_node.value == "write"):
+                return _line(key_node), f"{key_node.value}: write"
+    return None
+
+
+def _untrusted_checkout_line(job_node) -> int | None:
+    """Line of an actions/checkout step whose `with.ref` names the pull request head, if any."""
+    _, steps_node = _get(job_node, "steps")
+    if not isinstance(steps_node, yaml.SequenceNode):
+        return None
+    for step in steps_node.value:
+        _, uses_node = _get(step, "uses")
+        _, with_node = _get(step, "with")
+        _, ref_node = _get(with_node, "ref")
+        _, repo_node = _get(with_node, "repository")
+        head_ref = isinstance(ref_node, yaml.ScalarNode) and any(mark in ref_node.value for mark in UNTRUSTED_HEAD)
+        head_repo = isinstance(repo_node, yaml.ScalarNode) and FORK_REPOSITORY in repo_node.value
+        if (isinstance(uses_node, yaml.ScalarNode) and uses_node.value.startswith("actions/checkout")
+                and (head_ref or head_repo)):
+            return _line(uses_node)
+    return None
+
+
+def _job(job_key, job_node, workflow_oidc_line, workflow_token=None) -> dict:
     job = {
         "id": job_key.value,
         "line": _line(job_key),
@@ -97,6 +133,12 @@ def _job(job_key, job_node, workflow_oidc_line) -> dict:
     perm_key, perm_node = _get(job_node, "permissions")
     if perm_key is not None:  # job-level permissions replace the workflow-level ones
         job["oidc_line"] = _oidc_line(perm_node)
+        workflow_token = _token_write(perm_node)
+    if workflow_token:  # only when granted, so jobs without it keep their exact shape
+        job["token_write_line"], job["token_write"] = workflow_token
+    head_line = _untrusted_checkout_line(job_node)
+    if head_line:
+        job["checks_out_untrusted_head"] = head_line
     _, uses_node = _get(job_node, "uses")
     if isinstance(uses_node, yaml.ScalarNode):
         job["uses"] = uses_node.value
@@ -120,6 +162,12 @@ def _secret_refs(text: str) -> tuple[list[dict], list[int], list[int]]:
             else:
                 refs.append({"name": name, "line": number})
     return refs, auto_lines, all_lines
+
+
+def _dynamic_secret_lines(text: str) -> list[int]:
+    """Lines with `secrets[<expression>]`: a secret whose name is not a literal."""
+    return [number for number, line in enumerate(text.splitlines(), start=1)
+            if not line.lstrip().startswith("#") and DYNAMIC_SECRET.search(line)]
 
 
 def parse_workflow(path: str, text: str, state: str | None = None) -> dict:
@@ -155,7 +203,7 @@ def parse_workflow(path: str, text: str, state: str | None = None) -> dict:
     workflow_oidc = _oidc_line(perm_node) if perm_node is not None else None
     _, jobs_node = _get(root, "jobs")
     if isinstance(jobs_node, yaml.MappingNode):
-        workflow["jobs"] = [_job(k, v, workflow_oidc) for k, v in jobs_node.value]
+        workflow["jobs"] = [_job(k, v, workflow_oidc, _token_write(perm_node)) for k, v in jobs_node.value]
     for ref in refs:
         ref["job"] = next((j["id"] for j in workflow["jobs"]
                            if j["line"] <= ref["line"] <= j["end_line"]), None)
@@ -163,5 +211,10 @@ def parse_workflow(path: str, text: str, state: str | None = None) -> dict:
         {"line": line, "job": next((j["id"] for j in workflow["jobs"]
                                     if j["line"] <= line <= j["end_line"]), None)}
         for line in all_lines
+    ]
+    workflow["all_secrets_refs"] += [
+        {"line": line, "dynamic": True,
+         "job": next((j["id"] for j in workflow["jobs"] if j["line"] <= line <= j["end_line"]), None)}
+        for line in _dynamic_secret_lines(text)
     ]
     return workflow

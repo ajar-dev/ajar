@@ -144,6 +144,8 @@ class EnvironmentLockTests(unittest.TestCase):
                                  "rules": ["creation", "update"], "bypass_actors": []})
         self.assertEqual(status(snap), "gated")
         snap["rulesets"][-1]["include"] = ["refs/heads/**"]
+        self.assertEqual(status(snap), "gated")  # review 2026-12 (H6): a bare ** stays inside one path segment (FNM_PATHNAME)
+        snap["rulesets"][-1]["include"] = ["refs/heads/**/*"]
         self.assertEqual(status(snap), "no")
 
     def test_a_secret_no_workflow_cites_is_no_too(self):
@@ -187,7 +189,7 @@ class EnvironmentLockTests(unittest.TestCase):
     def test_a_rule_that_may_allow_pull_request_refs_is_not_a_lock_even_when_covered(self):
         snap = snapshot()
         snap["rulesets"].append({"id": 3, "name": "every branch", "target": "branch", "enforcement": "active",
-                                 "endpoint": f"{EP}/rulesets/3", "include": ["refs/heads/**"], "exclude": [],
+                                 "endpoint": f"{EP}/rulesets/3", "include": ["refs/heads/**/*"], "exclude": [],
                                  "rules": ["creation", "update"], "bypass_actors": []})
         env(snap)["branch_patterns"].append({"name": "deploy/*", "type": "branch"})
         self.assertEqual(status(snap), "no")  # covered, and it cannot match a pull request ref

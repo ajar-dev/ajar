@@ -53,7 +53,9 @@ class PushListTests(unittest.TestCase):
             self.assertFalse([p for p in paths if p["event"] == "push" and p["status"] == "yes"], role)
 
     def test_maintain_that_has_to_get_an_approval_does_not_land(self):
-        caps = statuses(snapshot(classic(True, approvals=1, dismisses=True)))["maintain"]
+        protection = classic(True, approvals=1, dismisses=True)
+        protection["requires_last_push_approval"] = True  # review 2026-12 (H3): dismiss-stale alone is not enough
+        caps = statuses(snapshot(protection))["maintain"]
         self.assertEqual(caps["land_without_approval"]["status"], "no")
 
     def test_triage_is_unchanged(self):
